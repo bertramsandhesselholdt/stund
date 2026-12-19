@@ -16,7 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Tilføj", "url": "./?tab=new" },
-    { "name": "Telefon", "url": "./?tab=phone" }
+    { "name": "Kalender", "url": "./?tab=cal" }
   ],
   "share_target": {
     "action": "./",

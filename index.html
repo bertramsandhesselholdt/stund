@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Medvind</title>
-<meta name="claude:search" content="Medvind er en personlig planlægger på dansk med opgaver, vaner, mål, indkøb, kalender og historik. Man kan lægge tal fra sin telefon ind, få råd ud fra dem og svare godt eller dårligt, så appen tilpasser sig. Den hed tidligere Skal gøres.">
+<meta name="claude:search" content="Medvind er en personlig planlægger på dansk med opgaver, vaner, mål, indkøb, kalender og historik. Den giver råd, man kan svare godt eller dårligt på, så appen tilpasser sig. Den hed tidligere Skal gøres.">
 <meta name="description" content="Planlægger på dansk, der giver råd og lærer af dine svar.">
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-title" content="Medvind">
@@ -53,8 +53,18 @@ progress{display:block;width:100%;height:.4rem;margin-top:.3rem;accent-color:var
 .advice p{margin:0}
 .advice button{background:var(--bg);min-height:2.75rem}
 .advice .acts{padding-bottom:0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.5rem 0}
-.grid input{width:100%}
+.mon{display:flex;align-items:center;gap:.5rem}
+.mon h2{flex:1;margin:0;color:var(--ink);font-size:1.1rem}
+.mon button{min-width:2.75rem;min-height:2.75rem}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;margin:.5rem 0}
+.cal small{text-align:center}
+.cal button{border-color:transparent;background:none;padding:.3rem 0;min-height:2.9rem;line-height:1.2}
+.cal .today{border-color:var(--acc);font-weight:700}
+.cal [aria-pressed=true]{background:var(--acc);color:#fff}
+.cal i{display:flex;justify-content:center;gap:2px;height:.4rem;margin-top:.2rem}
+.cal i b{width:.4rem;height:.4rem;border-radius:50%}
+.cal [aria-pressed=true] i b{background:#fff!important}
+.when{margin-top:.75rem;font-weight:600}
 .learn{display:flex;gap:.5rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
 .learn>div{flex:1}
 .learn input{width:5.5rem}
@@ -92,8 +102,8 @@ dialog::backdrop{background:#0006}
 <script>
 /* ---------- Grundlag ---------- */
 const $=id=>document.getElementById(id);
-const tabs={now:'I dag',all:'Opgaver',phone:'Telefon',goals:'Mål og vaner',buy:'Indkøb',cal:'Kalender',hist:'Historik',me:'Om mig',data:'Backup'};
-const look={now:'#c2410c',all:'#2563eb',phone:'#0f766e',goals:'#7c3aed',buy:'#15803d',cal:'#be185d',hist:'#475569',me:'#0f766e',data:'#475569'};
+const tabs={now:'I dag',all:'Opgaver',cal:'Kalender',goals:'Mål og vaner',buy:'Indkøb',hist:'Historik',me:'Om mig',data:'Backup'};
+const look={now:'#c2410c',all:'#2563eb',goals:'#7c3aed',buy:'#15803d',cal:'#be185d',hist:'#475569',me:'#0f766e',data:'#475569'};
 const PAL={Hjemmet:'#2563eb',Træning:'#16a34a',Indkøb:'#ea580c',Skole:'#7c3aed',Arbejde:'#0d9488',Sælge:'#db2777',Udseende:'#ca8a04',Psyke:'#4f46e5',Andet:'#6b7280'},XTRA=['#e11d48','#0891b2','#65a30d','#c026d3'];
 const col=c=>PAL[c]||XTRA[[...String(c)].reduce((a,x)=>a+x.charCodeAt(0),0)%XTRA.length];
 const CATS=Object.keys(PAL);
@@ -128,7 +138,7 @@ function norm(t){
 }
 const readTasks=()=>{const a=load('tasks',[]);return (Array.isArray(a)?a:[]).map(norm).filter(Boolean)};
 let tasks=readTasks(),tab='now',query='',sample=null,mic=null,seenDay=day(0);
-let phone=load('phone',{})||{},tune=load('tune',{})||{};
+let tune=load('tune',{})||{};
 tune.r=tune.r||{};tune.hz=tune.hz||{};
 tasks.forEach(t=>addCat(t.cat));
 const me=()=>{try{return localStorage.getItem('me')||''}catch(e){return ''}};
@@ -193,7 +203,7 @@ const CATRULES=[
   ['Psyke',/mediter|meditér|dagbog|journal|selvtillid|nye mennesker|søvn|pause/],
   ['Arbejde',new RegExp('vikar|vagt|arbejde|'+W+'løn|møde')]];
 function nextDate(d,m){const n=new Date();let x=new Date(n.getFullYear(),m,d,12);if(x.getMonth()!==m)return '';if(iso(x)<day(0))x=new Date(n.getFullYear()+1,m,d,12);return iso(x)}
-function smart(raw){
+function smart(raw,on=''){ // on: dagen valgt i kalenderen, bruges når teksten ikke selv nævner en dato
   let text=raw.trim(),date='',rep=0,goal=0,cat='Andet',price='',habit=null,auto=false,m;
   const l=text.toLowerCase();
   const take=r=>{const x=text.match(r);if(x)text=text.replace(r,' ').replace(/\s+/g,' ').trim();return x};
@@ -216,6 +226,7 @@ function smart(raw){
   if(habit)rep=0;
   else if(rep&&!date&&cat==='Træning'){habit={n:1,per:rep===1?'d':rep===7?'w':'m'};rep=0}
   if((cat==='Indkøb'||cat==='Sælge')&&(m=take(/(?:til\s+)?(\d+)\s*(?:kr\.?|kroner)(?![a-zæøå])/i)))price=m[1];
+  if(!date&&!habit&&on)date=on;
   if(rep&&!date)date=day(0);
   if(!date&&!habit){date=day(goal?Math.max(14,goal*4):hz(cat));auto=true}
   return {text:text||raw.trim(),cat,date,rep,goal,auto,...(price?{price}:{}),...(habit?{habit,sessions:[]}:{})};
@@ -236,41 +247,61 @@ async function refine(t){ // Kun inde i Claude: finpudser kategori og frist
   }catch(e){}
 }
 
-/* ---------- Telefonen ---------- */
-const FIELDS={steg:['Skridt',100000],skaerm:['Skærmtid, minutter',1440],soevn:['Søvn, timer',24],moeder:['Aftaler i kalenderen',50],traening:['Træning, minutter',1440]};
-const ALIAS=[[/^(steg|skridt|steps)$/,'steg'],[/^sk(æ|ae)rm/,'skaerm'],[/^s(ø|oe)vn$/,'soevn'],[/^(m(ø|oe)der|aftaler)$/,'moeder'],[/^tr(æ|ae)ning$/,'traening']];
-function toNum(v){v=String(v).trim().replace(/[.,]+$/,'');if(/^\d{1,3}([.,]\d{3})+$/.test(v))return Number(v.replace(/[.,]/g,''));return Number(v.replace(',','.'))}
-function parsePhone(text){
-  const out={},re=/([a-zæøå]+)"?\s*[=:]\s*"?(\d[\d.,-]*)/gi;let m,date=day(0);
-  while(m=re.exec(String(text).slice(0,5000))){
-    const k=m[1].toLowerCase(),v=m[2];
-    if(k==='dato'){if(isDay(v.slice(0,10))&&v.slice(0,10)<=day(0))date=v.slice(0,10);continue}
-    const f=ALIAS.find(([r])=>r.test(k))?.[1];if(!f)continue;
-    const n=f==='steg'?toNum(v):Number(v.replace(/[.,]+$/,'').replace(',','.'));
-    if(n>=0&&n<=FIELDS[f][1])out[f]=Math.round(n*10)/10;
-  }
-  return Object.keys(out).length?{date,values:out}:null;
-}
-function putPhone(p,msg){
-  phone[p.date]={...phone[p.date],...p.values};
-  Object.keys(phone).sort().slice(0,-120).forEach(k=>delete phone[k]);
-  const ok=store('phone',phone);toast(ok?msg||'Hentet: '+Object.entries(p.values).map(([k,v])=>FIELDS[k][0].split(',')[0].toLowerCase()+' '+num(v)).join(', '):'Kunne ikke gemme.',false);render();
-}
-function latest(){const t=day(0),y=day(-1);return phone[t]?{...phone[t],when:'i dag'}:phone[y]?{...phone[y],when:'i går'}:null}
-
 /* ---------- Råd der lærer af dine svar ---------- */
 const movable=()=>tasks.filter(t=>!t.done&&t.auto&&t.date&&t.date<=day(0));
+/* ---------- Kalender ---------- */
+let calDay=day(0),calMonth=calDay.slice(0,7),addDay='';
+function dayItems(d){
+  const today=day(0),open=tasks.filter(t=>!t.done&&!t.habit&&t.date);
+  return {
+    due:open.filter(t=>t.date===d),
+    rep:d>today?open.filter(t=>t.rep&&d>t.date&&gap(t.date>today?t.date:today,d)%t.rep===0):[], // forventede gentagelser
+    done:tasks.filter(t=>t.done&&t.at===d),
+    hab:tasks.filter(t=>t.habit&&(t.sessions||[]).includes(d))
+  };
+}
+function plain(t,label){
+  const r=el('div',null,'item'),b=btn(t.text,()=>details(t),'txt'),s=el('small'),dot=el('span',null,'dot');
+  dot.style.background=col(t.cat);s.append(dot,t.cat+' · '+label);b.append(s);r.append(b);return r;
+}
+function calView(){
+  const v=$('view'),today=day(0),[y,m]=calMonth.split('-').map(Number),first=calMonth+'-01',last=iso(new Date(y,m,0,12));
+  const move=n=>{calMonth=iso(new Date(y,m-1+n,1,12)).slice(0,7);calDay=calMonth===today.slice(0,7)?today:calMonth+'-01';render()};
+  const bar=el('div',null,'mon'),prevB=btn('‹',()=>move(-1)),nextB=btn('›',()=>move(1)),name=new Date(first+'T12:00').toLocaleDateString('da-DK',{month:'long',year:'numeric'});
+  prevB.setAttribute('aria-label','Forrige måned');nextB.setAttribute('aria-label','Næste måned');
+  bar.append(el('h2',name[0].toUpperCase()+name.slice(1)));
+  if(calDay!==today)bar.append(btn('I dag',()=>{calDay=today;calMonth=today.slice(0,7);render()}));
+  bar.append(prevB,nextB);
+  const g=el('div',null,'cal');
+  ['man','tir','ons','tor','fre','lør','søn'].forEach(x=>g.append(el('small',x)));
+  for(let d=mondayOf(first);d<first;d=day(1,d))g.append(el('span'));
+  for(let d=first;d<=last;d=day(1,d)){
+    const it=dayItems(d),todo=[...it.due,...it.rep],b=btn(Number(d.slice(8)),()=>{calDay=d;render();document.querySelector('[data-d="'+d+'"]')?.focus()},d===today?'today':''),dots=el('i');
+    [...new Set(todo.map(t=>t.cat))].slice(0,3).forEach(c=>{const x=el('b');x.style.background=col(c);dots.append(x)});
+    b.dataset.d=d;b.setAttribute('aria-pressed',d===calDay);b.setAttribute('aria-label',fmt(d)+(todo.length?', '+todo.length+' ting':''));b.append(dots);g.append(b);
+  }
+  v.append(bar,g);
+  const it=dayItems(calDay),open=openTasks();
+  head(calDay===today?'I dag':calDay===day(1)?'I morgen':fmt(calDay));
+  list(it.due);v.append(...it.rep.map(t=>plain(t,'gentages, forventet')));
+  if(!it.due.length&&!it.rep.length)v.append(el('small','Intet planlagt.'));
+  if(calDay>=today){const a=el('div',null,'acts'),d=calDay;a.append(btn('+ Tilføj denne dag',()=>openAdd(d),'main'));v.append(a)}
+  if(calDay===today){
+    const late=open.filter(t=>!t.habit&&t.date&&t.date<today),hb=open.filter(t=>t.habit&&hcount(t)<t.habit.n);
+    if(late.length){head('Over tiden');list(late)}
+    if(hb.length){head('Vaner');list(hb)}
+  }
+  if(it.done.length||it.hab.length){head('Klaret');list(it.done);v.append(...it.hab.map(t=>plain(t,'vane')))}
+  const from=calDay>today?calDay:today,by={};
+  open.filter(t=>!t.habit&&t.date>from&&t.date<=day(60,from)).forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
+  Object.keys(by).sort().forEach((d,i)=>{if(!i)v.append(el('h2','Kommende','next'));v.append(el('small',d===day(1)?'I morgen':fmt(d),'when'));list(by[d])});
+}
+
+/* ---------- Råd: små handlinger ---------- */
 const spread=()=>{movable().forEach((t,i)=>{t.date=day(1+Math.floor(i/2))});save('Forslagene er fordelt på de næste dage')};
 const spreadAct=()=>movable().length?['Flyt det, der kan vente',spread]:null;
 const RULES={
-  soevn:{name:'Søvn',lim:7,unit:'timer',step:.5,run:(L,P)=>P&&P.soevn!=null&&P.soevn<L&&{v:P.soevn,text:`Du sov ${num(P.soevn)} timer, og din grænse er ${num(L)}. Hold dagen let, og tag det vigtigste først.`,act:spreadAct()}},
-  skaerm:{name:'Skærmtid',lim:180,unit:'minutter',step:15,run:(L,P,open)=>P&&P.skaerm>L&&{v:P.skaerm,text:`Skærmtiden var ${num(P.skaerm)} minutter ${P.when}, og din grænse er ${num(L)}. ${open[0]?'Læg telefonen væk, og tag hul på: '+open[0].text+'.':'Læg telefonen væk et stykke tid.'}`}},
-  steg:{name:'Skridt',lim:7000,unit:'skridt',step:500,run:(L,P)=>P&&P.steg!=null&&P.steg<L&&(P.when==='i går'||new Date().getHours()>=16)&&{v:P.steg,text:`Du gik ${num(P.steg)} skridt ${P.when}, og din grænse er ${num(L)}. En kort gåtur hjælper.`,act:tasks.some(t=>!t.done&&t.text==='Gå en tur')?null:['Tilføj en gåtur',()=>add({text:'Gå en tur',cat:'Træning',date:day(0)})]}},
-  moeder:{name:'Travl kalender',lim:4,unit:'aftaler',step:1,run:(L,P)=>P&&P.when==='i dag'&&P.moeder>=L&&{v:P.moeder,text:`Du har ${num(P.moeder)} aftaler i dag. Planlæg højst en eller to opgaver ved siden af.`,act:spreadAct()}},
-  traening:{name:'Træning fra telefonen',lim:20,unit:'minutter',step:5,run:(L,P)=>{
-    const h=P&&P.when==='i dag'&&P.traening>=L&&tasks.find(t=>t.habit&&!t.done&&t.cat==='Træning'&&!(t.sessions||[]).includes(day(0)));
-    return h&&{v:P.traening,text:`Telefonen viser ${num(P.traening)} minutters træning i dag. Skal det tælle med i "${h.text}"?`,act:['Tæl med',()=>{countUp(h);save('Talt op')}]}}},
-  forsinket:{name:'For mange forsinkede',lim:3,unit:'opgaver',step:1,run:(L,P,open)=>{const n=open.filter(t=>t.date&&t.date<day(0)).length;return n>=L&&{v:n,text:`${n} opgaver er over tiden. Vælg en, du gør nu, og giv resten en ny dato.`,act:spreadAct()}}},
+  forsinket:{name:'For mange forsinkede',lim:3,unit:'opgaver',step:1,run:(L,open)=>{const n=open.filter(t=>t.date&&t.date<day(0)).length;return n>=L&&{v:n,text:`${n} opgaver er over tiden. Vælg en, du gør nu, og giv resten en ny dato.`,act:spreadAct()}}},
   vane:{name:'Vaner der halter',run:()=>{
     const h=tasks.find(t=>{if(!t.habit||t.done)return false;const need=t.habit.n-hcount(t);return need>0&&(t.habit.per==='d'?new Date().getHours()>=16:need>=daysLeft(t.habit.per))});
     return h&&{text:`"${h.text}" mangler ${h.habit.n-hcount(h)} ${PD[h.habit.per]}. I dag er et godt tidspunkt.`}}},
@@ -279,10 +310,9 @@ const RULES={
 const rs=id=>({w:1,lim:RULES[id].lim,cd:1,up:0,down:0,...tune.r[id]});
 function setRule(id,o){tune.r[id]={...rs(id),...o};store('tune',tune)}
 function advices(open){
-  const P=latest();
   return Object.keys(RULES).map(id=>{
     const s=rs(id);if(s.w<=0||s.ans&&gap(s.ans,day(0))<s.cd)return null;
-    const a=RULES[id].run(s.lim,P,open);return a?{id,w:s.w,...a}:null;
+    const a=RULES[id].run(s.lim,open);return a?{id,w:s.w,...a}:null;
   }).filter(Boolean).sort((a,b)=>b.w-a.w).slice(0,3);
 }
 function rate(a,kind){
@@ -295,7 +325,7 @@ function rate(a,kind){
       const st=R.step,up=a.v>=s.lim; // tættere på din virkelighed, og altid mindst ét trin
       let L=Math.round((s.lim+a.v)/2/st)*st;if(L===s.lim)L+=up?st:-st;
       o.lim=Math.max(st,L);msg='Grænsen er nu '+num(o.lim)+' '+R.unit+'.';
-    }else{o.w=0;msg='Slået fra. Du kan slå det til igen under Telefon.'}
+    }else{o.w=0;msg='Slået fra. Du kan slå det til igen under Om mig.'}
   }
   setRule(a.id,o);toast(msg,false);render();
 }
@@ -308,28 +338,8 @@ function adviceCard(a){
   }));
   return c;
 }
-function phoneView(){
-  const v=$('view'),open=openTasks(),adv=advices(open),P=phone[day(0)]||{};
-  v.append(el('h2','Råd lige nu'));
-  adv.length?v.append(...adv.map(adviceCard)):v.append(el('small',latest()?'Ingen råd lige nu.':'Læg dagens tal ind herunder, så kommer der råd.'));
-  v.append(el('h2','Dagens tal'));
-  const g=el('div',null,'grid'),ins={};
-  for(const [k,[label,max]] of Object.entries(FIELDS)){const w=el('label'),i=el('input');w.append(el('small',label),i);i.type='number';i.inputMode='decimal';i.step='any';i.min=0;i.max=max;i.id='ph-'+k;i.value=P[k]??'';ins[k]=i;g.append(w)}
-  v.append(g,btn('Gem dagens tal',()=>{const o={};for(const k in ins){const n=ins[k].value===''?NaN:Number(ins[k].value);if(n>=0&&n<=FIELDS[k][1])o[k]=n}Object.keys(o).length?putPhone({date:day(0),values:o},'Dagens tal er gemt'):toast('Skriv mindst ét gyldigt tal.',false)},'main'));
-  v.append(el('h2','Hent fra telefonen'));
-  const ta=el('textarea');ta.id='ph-paste';ta.rows=2;ta.placeholder='steg=8200 søvn=7,5 skærm=190 møder=3';ta.setAttribute('aria-label','Indsæt tal fra telefonen');
-  const take=x=>{const p=parsePhone(x);p?putPhone(p):toast('Fandt ingen tal. Skriv fx steg=8200 søvn=7,5',false)};
-  const acts=el('div',null,'acts');
-  if(!window.claude&&navigator.clipboard?.readText)acts.append(btn('Hent fra udklipsholder',async()=>{try{take(await navigator.clipboard.readText())}catch(e){toast('Kunne ikke læse udklipsholderen. Indsæt teksten i feltet.',false)}}));
-  acts.append(btn('Læs teksten i feltet',()=>take(ta.value)));
-  v.append(ta,acts);
-  const guide=(title,steps)=>{const d=el('details'),o=el('ol');steps.forEach(s=>o.append(el('li',s)));d.append(el('summary',title),o);return d};
-  v.append(
-    guide('Opsæt på iPhone',['Åbn appen Genveje, og lav en ny genvej.','Find handlingen, der henter sundhedsprøver (Find Health Samples). Vælg skridt for i dag, og læg dem sammen med Beregn statistik. Gør det samme med søvn, hvis du måler den.','Vil du have aftaler med, så find dagens kalenderbegivenheder, og tæl dem med handlingen Tæl.','Lav en tekst som denne, og sæt resultaterne ind: steg=[skridt] søvn=[timer] møder=[antal]','Slut med Kopiér til udklipsholder.','Kør genvejen, åbn Medvind, og tryk Hent fra udklipsholder. Under Automatisering kan den køre på et fast tidspunkt.','Skærmtid kan Genveje ikke læse. Den står i Indstillinger, og du skriver den selv.']),
-    guide('Opsæt på Android',['Installer Medvind fra Chrome med Føj til startskærm.','Skriv tallene ind ovenfor. Skærmtid står under Digital balance, og skridt og søvn i din sundhedsapp.','Del tekst fra en anden app til Medvind. Tal som steg=8200 bliver læst ind, og al anden tekst bliver til en ny opgave.','Bruger du en automatiseringsapp, kan den åbne Medvinds adresse med #tlf&steg=8200&skærm=190 til sidst.']));
-  const days=Object.keys(phone).sort().reverse().slice(0,7);
-  if(days.length){v.append(el('h2','Seneste dage'));days.forEach(d=>{const r=el('div',null,'learn'),w=el('div',fmt(d));w.append(el('small',Object.entries(phone[d]).filter(([k])=>FIELDS[k]).map(([k,x])=>FIELDS[k][0].split(',')[0]+' '+num(x)).join(' · ')));r.append(w,btn('Slet',()=>{delete phone[d];store('phone',phone);render()}));v.append(r)})}
-  v.append(el('h2','Det har appen lært'));
+function learnView(){
+  const v=$('view');v.append(el('h2','Råd, og hvad appen har lært'));
   for(const id in RULES){
     const R=RULES[id],s=rs(id),r=el('div',null,'learn'),w=el('div',R.name);
     w.append(el('small',s.w<=0?'Slået fra':`${s.up} gode, ${s.down} dårlige${s.cd>1?' · højst hver '+s.cd+'. dag':''}`));r.append(w);
@@ -341,7 +351,7 @@ function phoneView(){
 }
 
 /* ---------- Backup ---------- */
-const pack=()=>JSON.stringify({app:'medvind',v:1,saved:day(0),tasks,me:me(),phone,tune});
+const pack=()=>JSON.stringify({app:'medvind',v:1,saved:day(0),tasks,me:me(),tune});
 function unpack(text){
   let d;try{d=JSON.parse(text)}catch(e){return toast('Det ligner ikke en backup fra Medvind.',false)}
   const inc=(Array.isArray(d)?d:Array.isArray(d?.tasks)?d.tasks:null)?.map(norm).filter(Boolean);
@@ -349,12 +359,11 @@ function unpack(text){
   let fresh=0,upd=0;
   inc.forEach(t=>{addCat(t.cat);const i=tasks.findIndex(x=>x.id===t.id);if(i<0){tasks.push(t);fresh++}else if((t.mod||0)>(tasks[i].mod||0)){tasks[i]=t;upd++}});
   if(typeof d.me==='string'&&d.me&&!me())store('me',d.me);
-  if(d.phone&&typeof d.phone==='object')for(const k in d.phone)if(isDay(k)&&!phone[k]){const o={};for(const f in FIELDS){const n=d.phone[k]?.[f];if(typeof n==='number'&&n>=0&&n<=FIELDS[f][1])o[f]=n}if(Object.keys(o).length)phone[k]=o}
   if(d.tune&&!Object.keys(tune.r).length&&!Object.keys(tune.hz).length){
     for(const id in RULES){const s=d.tune.r?.[id];if(!s)continue;const o={};for(const k of ['w','lim','cd','up','down'])if(Number.isFinite(s[k])&&s[k]>=0)o[k]=s[k];if(isDay(s.ans))o.ans=s.ans;tune.r[id]=o}
     for(const c in d.tune.hz||{})if(d.tune.hz[c]>0&&d.tune.hz[c]<=180)tune.hz[c]=Number(d.tune.hz[c]);
   }
-  store('phone',phone);store('tune',tune);
+  store('tune',tune);
   save(`Hentet: ${fresh} nye og ${upd} opdaterede ting`);
 }
 function dataView(){
@@ -450,16 +459,16 @@ function searchList(){
 const split=v=>v.split(/\n|;/).map(l=>l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/,'').trim()).filter(Boolean);
 function pv(){
   const a=split($('text').value);
-  if(a.length>1){$('pv').textContent=a.length+' ting tilføjes, hver for sig';return}
-  if(!a.length){$('pv').textContent='Skriv fx: støvsug hver søndag, køb sko 600 kr eller løb 3 gange om ugen';return}
-  const o=smart(a[0]);$('pv').textContent='Lægges i '+o.cat+(o.date?' · '+(o.auto?'forslag: ca. ':'')+fmt(o.date):'')+(o.rep?' · gentages':'')+(o.habit?' · '+o.habit.n+' pr. '+{d:'dag',w:'uge',m:'måned'}[o.habit.per]:'')+(o.goal?' · mål på '+o.goal:'')+(o.price?' · '+o.price+' kr.':'');
+  if(a.length>1){$('pv').textContent=a.length+' ting tilføjes, hver for sig'+(addDay?' · '+fmt(addDay):'');return}
+  if(!a.length){$('pv').textContent=addDay?'Tilføjes '+fmt(addDay)+', hvis du ikke skriver en anden dag':'Skriv fx: støvsug hver søndag, køb sko 600 kr eller løb 3 gange om ugen';return}
+  const o=smart(a[0],addDay);$('pv').textContent='Lægges i '+o.cat+(o.date?' · '+(o.auto?'forslag: ca. ':'')+fmt(o.date):'')+(o.rep?' · gentages':'')+(o.habit?' · '+o.habit.n+' pr. '+{d:'dag',w:'uge',m:'måned'}[o.habit.per]:'')+(o.goal?' · mål på '+o.goal:'')+(o.price?' · '+o.price+' kr.':'');
 }
 function render(){
   const today=day(0),open=openTasks(),done=tasks.filter(t=>t.done);seenDay=today;
   $('title').textContent=tabs[tab];document.documentElement.style.setProperty('--acc',look[tab]);$('top').replaceChildren();$('view').replaceChildren();
   if($('add').open)$('micslot').replaceChildren(micBtn());
   if(tab==='now'){
-    $('top').append(btn('+ Tilføj',openAdd,'main'));
+    $('top').append(btn('+ Tilføj',()=>openAdd(),'main'));
     const active=new Set(done.map(t=>t.at));tasks.forEach(t=>(t.sessions||[]).forEach(d=>active.add(d)));
     let streak=0;const off=active.has(today)?0:1;while(active.has(day(-streak-off)))streak++;
     stats([[open.filter(t=>!t.habit).length,'tilbage'],[done.filter(t=>t.at>=day(-6)).length,'klaret på 7 dage'],[streak,streak===1?'dag i træk':'dage i træk']]);
@@ -474,65 +483,57 @@ function render(){
   }else if(tab==='all'){
     [...new Set(open.map(t=>t.cat))].forEach(c=>{head(c);list(open.filter(t=>t.cat===c))});
     if(!open.length)list([],'Listen er tom.');
-  }else if(tab==='phone')phoneView();
-  else if(tab==='data')dataView();
+  }else if(tab==='data')dataView();
   else if(tab==='goals'){
     const g=tasks.filter(t=>t.habit||t.goal).sort((a,b)=>a.done-b.done);
     [...new Set(g.map(t=>t.cat))].forEach(c=>{head(c);list(g.filter(t=>t.cat===c))});
     if(!g.length)list([],'Tilføj fx: løb 3 gange om ugen, eller løb 10 gange inden for 2 måneder.');
   }else if(tab==='me'){
     const a=el('textarea');a.id='me-text';a.rows=10;a.value=me();a.placeholder='Hvem er du? Hvad vil du blive bedre til?';a.setAttribute('aria-label','Om mig');a.oninput=()=>store('me',a.value);
-    $('view').append(a,micBtn(),el('p'),el('small',window.claude?'Teksten gemmes i denne browser. Når du tilføjer en opgave, sendes starten af den med til Claude sammen med dine åbne opgaver, så fristen passer bedre. Tal fra telefonen sendes ikke.':'Teksten gemmes kun i denne browser og sendes ingen steder.'));
+    $('view').append(a,micBtn(),el('p'),el('small',window.claude?'Teksten gemmes i denne browser. Når du tilføjer en opgave, sendes starten af den med til Claude sammen med dine åbne opgaver, så fristen passer bedre.':'Teksten gemmes kun i denne browser og sendes ingen steder.'));learnView();
   }else if(tab==='buy'){
     const b=done.filter(t=>t.cat==='Indkøb'),o=open.filter(t=>t.cat==='Indkøb'),sum=a=>num(a.reduce((s,t)=>s+(Number(t.price)||0),0));
     stats([[o.length,'skal købes'],[sum(o),'kr. på listen'],[sum(b.filter(t=>(t.at||'').startsWith(today.slice(0,7)))),'kr. denne måned']]);
     head('Skal købes');list(o,'Tilføj fx: køb sko 600 kr');
     head('Købt');list(b.slice(-50).reverse(),'Intet købt endnu.');
-  }else if(tab==='cal'){
-    const late=open.filter(t=>t.date&&t.date<today);if(late.length){head('Over tiden');list(late)}
-    const by={};open.filter(t=>t.date>=today&&t.date<=day(60)).forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
-    Object.keys(by).sort().forEach(d=>{head(d===today?'I dag':d===day(1)?'I morgen':fmt(d));list(by[d])});
-    if(!$('view').children.length)list([],'Ingen frister de næste 60 dage.');
-  }else{
+  }else if(tab==='cal')calView();
+  else{
     const s=el('input');s.type='search';s.id='search';s.placeholder='Søg, fx sko eller støvsug';s.setAttribute('aria-label','Søg i historik');s.value=query;s.style.width='100%';
     s.oninput=()=>{query=s.value.toLowerCase();searchList()};
     const out=el('div');out.id='results';$('view').append(s,el('h2','Gjort før'),out);searchList();
   }
   const mk=k=>{const b=btn(tabs[k],()=>go(k));b.setAttribute('aria-pressed',k===tab);b.style.setProperty('--c',look[k]);return b};
   $('nav').replaceChildren(...Object.keys(tabs).map(mk));
-  $('bar').replaceChildren(...['now','all','phone'].map(mk));
+  $('bar').replaceChildren(...['now','all','cal'].map(mk));
 }
-function go(k){tab=k;if($('menu').open)$('menu').close();render();scrollTo(0,0)}
-function openAdd(){$('micslot').replaceChildren(micBtn());pv();if(!$('add').open)$('add').showModal();$('text').focus()}
+function go(k){tab=k;if(k==='cal'){calDay=day(0);calMonth=calDay.slice(0,7)}if($('menu').open)$('menu').close();render();scrollTo(0,0)}
+function openAdd(d=''){addDay=d;$('micslot').replaceChildren(micBtn());pv();if(!$('add').open)$('add').showModal();$('text').focus()}
 
 /* ---------- Start ---------- */
 $('open').onclick=()=>$('menu').showModal();
 $('menu').onclick=e=>{if(e.target===$('menu'))$('menu').close()};
 $('addx').onclick=()=>$('add').close();
-$('add').onclose=()=>{if(micOn)Promise.resolve(voice?.stop()).catch(()=>{})};
+$('add').onclose=()=>{addDay='';if(micOn)Promise.resolve(voice?.stop()).catch(()=>{})};
 $('text').value=load('draft','')||'';
 $('text').oninput=()=>{store('draft',JSON.stringify($('text').value));pv()};
 $('f').onsubmit=e=>{e.preventDefault();
   const lines=split($('text').value);if(!lines.length)return;
-  const before=prev,made=lines.map(raw=>add(smart(raw)));
+  const before=prev,made=lines.map(raw=>add(smart(raw,addDay)));
   $('f').reset();store('draft','""');undoS=before;toast(made.length>1?made.length+' ting tilføjet':'Tilføjet');made.forEach(refine);$('add').close()};
 addEventListener('storage',e=>{
   if(e.key==='tasks'){if($('dlg').open)$('dlg').close();tasks=readTasks();tasks.forEach(t=>addCat(t.cat));prev=JSON.stringify(tasks);undoS=null;render()}
-  if(e.key==='phone')phone=load('phone',{})||{};
   if(e.key==='tune')tune={r:{},hz:{},...load('tune',{})};
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seenDay!==day(0)&&!typing()&&!$('dlg').open)render()});
-function incoming(){ // Tal fra telefonen i adressen (#tlf&steg=8200) eller tekst delt til appen
-  let h='';try{h=decodeURIComponent(location.hash)}catch(e){}
+function incoming(){ // Tekst delt til appen, eller en genvej fra hjemmeskærmen
   const q=new URLSearchParams(location.search),shared=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').slice(0,2000);
-  if(!/^#tlf/.test(h)&&!shared&&!q.get('tab'))return;
+  if(!shared&&!q.get('tab'))return;
   history.replaceState(null,'',location.pathname);
-  if(/^#tlf/.test(h)){tab='phone';const p=parsePhone(h);p?putPhone(p):toast('Fandt ingen tal i adressen.',false)}
-  else if(shared){const p=parsePhone(shared);if(p){tab='phone';putPhone(p)}else{tab='now';$('text').value=shared;store('draft',JSON.stringify(shared));openAdd()}}
+  if(shared){tab='now';$('text').value=shared;store('draft',JSON.stringify(shared));openAdd()}
   else if(q.get('tab')==='new'){tab='now';openAdd()}
   else if(Object.hasOwn(tabs,q.get('tab')))tab=q.get('tab');
 }
-if(!window.claude){incoming();addEventListener('hashchange',()=>{incoming();render()})}
+if(!window.claude)incoming();
 setupVoice();render();
 if(!window.claude&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
