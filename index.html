@@ -30,7 +30,8 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 input,textarea{text-align:left}
 textarea{width:100%;resize:vertical}
-#f{display:grid;gap:.5rem;margin-top:.5rem}
+#add{margin-top:calc(env(safe-area-inset-top,0px) + 3.5rem)}
+#top .main{width:100%;margin:.25rem 0 .5rem}
 #text{font-size:1.15rem;padding:.9rem;min-height:6rem}
 #pv{color:var(--mut);font-size:.9rem;min-height:1.3rem}
 .micbtn{background:none;border:2px solid var(--acc);font-weight:600}
@@ -72,7 +73,7 @@ dialog::backdrop{background:#0006}
 #nav button{border:0;background:none;text-align:left;padding:.75rem .6rem}
 #nav button::before{content:'';display:inline-block;width:.7rem;height:.7rem;border-radius:3px;background:var(--c);margin-right:.75rem}
 #nav [aria-pressed=true]{background:var(--card);font-weight:700}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;padding:.4rem max(.5rem,calc(50% - 18rem)) calc(.4rem + env(safe-area-inset-bottom,0px))}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;padding:.4rem max(.5rem,calc(50% - 18rem)) calc(.4rem + env(safe-area-inset-bottom,0px))}
 #bar button{border:0;background:none;padding:.4rem 0;min-height:2.9rem;font-size:.95rem}
 #bar [aria-pressed=true]{background:var(--card);font-weight:700}
 </style>
@@ -81,18 +82,18 @@ dialog::backdrop{background:#0006}
 <main>
 <header><h1 id="title"></h1><button type="button" id="open" aria-label="Menu">☰</button></header>
 <div id="top"></div>
-<form id="f"><textarea id="text" rows="4" placeholder="Skriv eller indtal en ting. Flere ting på én gang: én på hver linje." aria-label="Nye ting" required></textarea><div id="micslot"></div><div id="pv"></div><button class="main">Tilføj</button></form>
 <div id="view"></div>
 </main>
 <nav id="bar" aria-label="Hurtig navigation"></nav>
 <dialog id="menu"><h2>Medvind</h2><nav id="nav" aria-label="Alle sider"></nav></dialog>
+<dialog id="add" aria-label="Tilføj"><form id="f"><textarea id="text" rows="4" placeholder="Skriv eller indtal en ting. Flere ting på én gang: én på hver linje." aria-label="Nye ting" required></textarea><div id="micslot"></div><div id="pv"></div><button class="main">Tilføj</button><button type="button" id="addx">Luk</button></form></dialog>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 /* ---------- Grundlag ---------- */
 const $=id=>document.getElementById(id);
-const tabs={now:'I dag',all:'Opgaver',new:'Tilføj',phone:'Telefon',goals:'Mål og vaner',buy:'Indkøb',cal:'Kalender',hist:'Historik',me:'Om mig',data:'Backup'};
-const look={new:'#c8402f',now:'#c2410c',all:'#2563eb',phone:'#0f766e',goals:'#7c3aed',buy:'#15803d',cal:'#be185d',hist:'#475569',me:'#0f766e',data:'#475569'};
+const tabs={now:'I dag',all:'Opgaver',phone:'Telefon',goals:'Mål og vaner',buy:'Indkøb',cal:'Kalender',hist:'Historik',me:'Om mig',data:'Backup'};
+const look={now:'#c2410c',all:'#2563eb',phone:'#0f766e',goals:'#7c3aed',buy:'#15803d',cal:'#be185d',hist:'#475569',me:'#0f766e',data:'#475569'};
 const PAL={Hjemmet:'#2563eb',Træning:'#16a34a',Indkøb:'#ea580c',Skole:'#7c3aed',Arbejde:'#0d9488',Sælge:'#db2777',Udseende:'#ca8a04',Psyke:'#4f46e5',Andet:'#6b7280'},XTRA=['#e11d48','#0891b2','#65a30d','#c026d3'];
 const col=c=>PAL[c]||XTRA[[...String(c)].reduce((a,x)=>a+x.charCodeAt(0),0)%XTRA.length];
 const CATS=Object.keys(PAL);
@@ -455,11 +456,10 @@ function pv(){
 }
 function render(){
   const today=day(0),open=openTasks(),done=tasks.filter(t=>t.done);seenDay=today;
-  $('title').textContent=tabs[tab];document.documentElement.style.setProperty('--acc',look[tab]);$('f').hidden=tab!=='new';$('top').replaceChildren();$('view').replaceChildren();
-  if(tab==='new'){
-    $('micslot').replaceChildren(micBtn());pv();
-    head('Senest tilføjet');list(tasks.slice(-5).reverse(),'Ingenting endnu.');
-  }else if(tab==='now'){
+  $('title').textContent=tabs[tab];document.documentElement.style.setProperty('--acc',look[tab]);$('top').replaceChildren();$('view').replaceChildren();
+  if($('add').open)$('micslot').replaceChildren(micBtn());
+  if(tab==='now'){
+    $('top').append(btn('+ Tilføj',openAdd,'main'));
     const active=new Set(done.map(t=>t.at));tasks.forEach(t=>(t.sessions||[]).forEach(d=>active.add(d)));
     let streak=0;const off=active.has(today)?0:1;while(active.has(day(-streak-off)))streak++;
     stats([[open.filter(t=>!t.habit).length,'tilbage'],[done.filter(t=>t.at>=day(-6)).length,'klaret på 7 dage'],[streak,streak===1?'dag i træk':'dage i træk']]);
@@ -479,14 +479,14 @@ function render(){
   else if(tab==='goals'){
     const g=tasks.filter(t=>t.habit||t.goal).sort((a,b)=>a.done-b.done);
     [...new Set(g.map(t=>t.cat))].forEach(c=>{head(c);list(g.filter(t=>t.cat===c))});
-    if(!g.length)list([],'Skriv fx: løb 3 gange om ugen, eller løb 10 gange inden for 2 måneder.');
+    if(!g.length)list([],'Tilføj fx: løb 3 gange om ugen, eller løb 10 gange inden for 2 måneder.');
   }else if(tab==='me'){
     const a=el('textarea');a.id='me-text';a.rows=10;a.value=me();a.placeholder='Hvem er du? Hvad vil du blive bedre til?';a.setAttribute('aria-label','Om mig');a.oninput=()=>store('me',a.value);
     $('view').append(a,micBtn(),el('p'),el('small',window.claude?'Teksten gemmes i denne browser. Når du tilføjer en opgave, sendes starten af den med til Claude sammen med dine åbne opgaver, så fristen passer bedre. Tal fra telefonen sendes ikke.':'Teksten gemmes kun i denne browser og sendes ingen steder.'));
   }else if(tab==='buy'){
     const b=done.filter(t=>t.cat==='Indkøb'),o=open.filter(t=>t.cat==='Indkøb'),sum=a=>num(a.reduce((s,t)=>s+(Number(t.price)||0),0));
     stats([[o.length,'skal købes'],[sum(o),'kr. på listen'],[sum(b.filter(t=>(t.at||'').startsWith(today.slice(0,7)))),'kr. denne måned']]);
-    head('Skal købes');list(o,'Skriv fx: køb sko 600 kr');
+    head('Skal købes');list(o,'Tilføj fx: køb sko 600 kr');
     head('Købt');list(b.slice(-50).reverse(),'Intet købt endnu.');
   }else if(tab==='cal'){
     const late=open.filter(t=>t.date&&t.date<today);if(late.length){head('Over tiden');list(late)}
@@ -500,19 +500,22 @@ function render(){
   }
   const mk=k=>{const b=btn(tabs[k],()=>go(k));b.setAttribute('aria-pressed',k===tab);b.style.setProperty('--c',look[k]);return b};
   $('nav').replaceChildren(...Object.keys(tabs).map(mk));
-  $('bar').replaceChildren(...['now','all','new','phone'].map(mk));
+  $('bar').replaceChildren(...['now','all','phone'].map(mk));
 }
-function go(k){tab=k;if($('menu').open)$('menu').close();render();scrollTo(0,0);if(k==='new')$('text').focus()}
+function go(k){tab=k;if($('menu').open)$('menu').close();render();scrollTo(0,0)}
+function openAdd(){$('micslot').replaceChildren(micBtn());pv();if(!$('add').open)$('add').showModal();$('text').focus()}
 
 /* ---------- Start ---------- */
 $('open').onclick=()=>$('menu').showModal();
 $('menu').onclick=e=>{if(e.target===$('menu'))$('menu').close()};
+$('addx').onclick=()=>$('add').close();
+$('add').onclose=()=>{if(micOn)Promise.resolve(voice?.stop()).catch(()=>{})};
 $('text').value=load('draft','')||'';
 $('text').oninput=()=>{store('draft',JSON.stringify($('text').value));pv()};
 $('f').onsubmit=e=>{e.preventDefault();
   const lines=split($('text').value);if(!lines.length)return;
   const before=prev,made=lines.map(raw=>add(smart(raw)));
-  $('f').reset();store('draft','""');undoS=before;toast(made.length>1?made.length+' ting tilføjet':'Tilføjet');made.forEach(refine);pv()};
+  $('f').reset();store('draft','""');undoS=before;toast(made.length>1?made.length+' ting tilføjet':'Tilføjet');made.forEach(refine);$('add').close()};
 addEventListener('storage',e=>{
   if(e.key==='tasks'){if($('dlg').open)$('dlg').close();tasks=readTasks();tasks.forEach(t=>addCat(t.cat));prev=JSON.stringify(tasks);undoS=null;render()}
   if(e.key==='phone')phone=load('phone',{})||{};
@@ -525,7 +528,8 @@ function incoming(){ // Tal fra telefonen i adressen (#tlf&steg=8200) eller teks
   if(!/^#tlf/.test(h)&&!shared&&!q.get('tab'))return;
   history.replaceState(null,'',location.pathname);
   if(/^#tlf/.test(h)){tab='phone';const p=parsePhone(h);p?putPhone(p):toast('Fandt ingen tal i adressen.',false)}
-  else if(shared){const p=parsePhone(shared);if(p){tab='phone';putPhone(p)}else{tab='new';$('text').value=shared;store('draft',JSON.stringify(shared))}}
+  else if(shared){const p=parsePhone(shared);if(p){tab='phone';putPhone(p)}else{tab='now';$('text').value=shared;store('draft',JSON.stringify(shared));openAdd()}}
+  else if(q.get('tab')==='new'){tab='now';openAdd()}
   else if(Object.hasOwn(tabs,q.get('tab')))tab=q.get('tab');
 }
 if(!window.claude){incoming();addEventListener('hashchange',()=>{incoming();render()})}
