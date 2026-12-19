@@ -1,0 +1,34 @@
+// Nettet først, så nye versioner slår igennem med det samme. Kopien bruges kun uden net.
+const CACHE = 'medvind-1';
+const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  // Kun appens egne gamle kopier: andre sider på samme github.io-adresse deler lageret
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('medvind-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  e.respondWith(
+    fetch(e.request)
+      .then(res => {
+        if (res.ok && !url.search) {
+          const copy = res.clone();
+          e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const cache = await caches.open(CACHE);
+        const hit = await cache.match(e.request, { ignoreSearch: true });
+        return hit || (e.request.mode === 'navigate' && await cache.match('./')) || Response.error();
+      })
+  );
+});
