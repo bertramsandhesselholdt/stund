@@ -1,12 +1,12 @@
-# Medvind
+# Stund
 
-En planlægger på dansk med opgaver, vaner, mål, indkøb og kalender. Den giver råd ud fra dine opgaver, og den tilpasser sig, når du svarer, om rådet var godt eller dårligt.
+En planlægger på dansk med opgaver, vaner, mål, indkøb og kalender. Den regner selv ud, hvornår ting bør gøres: julegaver før den 24., vinterdæk før vinteren og lægen på den dag, du skriver. Den bruger også det, du skriver under Om mig, og den tilpasser sig, når du svarer, om et råd var godt eller dårligt.
 
 Appen er én HTML-fil uden byggetrin og uden server. Alle data bliver i din egen browser.
 
 ## Læg den på nettet
 
-Gå til Settings → Pages i dette repository. Vælg "Deploy from a branch", derefter `main` og `/ (root)`, og tryk Save. Efter et par minutter ligger appen på `https://bertramsandhesselholdt.github.io/medvind/`.
+Gå til Settings → Pages i dette repository. Vælg "Deploy from a branch", derefter `main` og `/ (root)`, og tryk Save. Efter et par minutter ligger appen på `https://bertramsandhesselholdt.github.io/stund/`.
 
 ## Få den på telefonen
 

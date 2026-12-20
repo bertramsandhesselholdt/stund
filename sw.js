@@ -1,5 +1,5 @@
 // Nettet først, så nye versioner slår igennem med det samme. Kopien bruges kun uden net.
-const CACHE = 'medvind-1';
+const CACHE = 'stund-1';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   // Kun appens egne gamle kopier: andre sider på samme github.io-adresse deler lageret
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('medvind-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => /^(stund|medvind)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

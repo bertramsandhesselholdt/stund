@@ -3,89 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Medvind</title>
-<meta name="claude:search" content="Medvind er en personlig planlægger på dansk med opgaver, vaner, mål, indkøb, kalender og historik. Den giver råd, man kan svare godt eller dårligt på, så appen tilpasser sig. Den hed tidligere Skal gøres.">
+<title>Stund</title>
+<meta name="claude:search" content="Stund er en personlig planlægger på dansk med opgaver, vaner, mål, indkøb, kalender og historik. Den foreslår selv, hvornår ting bør gøres, ud fra teksten, højtider og det, man skriver under Om mig. Roligt grønt udseende med lister i kort. Den hed tidligere Skal gøres.">
 <meta name="description" content="Planlægger på dansk, der giver råd og lærer af dine svar.">
 <meta name="theme-color" content="#0f766e">
-<meta name="apple-mobile-web-app-title" content="Medvind">
+<meta name="apple-mobile-web-app-title" content="Stund">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--bg:#fff;--card:#f4f4f4;--ink:#202020;--mut:#6b6b6b;--line:#e6e6e6;--acc:#d94f3d;--late:#c53a30;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1e1e1e;--card:#2a2a2a;--ink:#eee;--mut:#a5a5a5;--line:#3a3a3a;--late:#ff8b7d;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1e1e1e;--card:#2a2a2a;--ink:#eee;--mut:#a5a5a5;--line:#3a3a3a;--late:#ff8b7d;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{--bg:#eef2f0;--card:#fff;--soft:#e3eae7;--ink:#17211e;--mut:#5a6964;--line:#e2e8e5;--acc:#0f766e;--tint:#0f766e;--late:#b3372b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111715;--card:#1c2522;--soft:#27322e;--ink:#ecf2ef;--mut:#a0b0aa;--line:#2b3733;--tint:#6fd0c3;--late:#ff9a8c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111715;--card:#1c2522;--soft:#27322e;--ink:#ecf2ef;--mut:#a0b0aa;--line:#2b3733;--tint:#6fd0c3;--late:#ff9a8c;color-scheme:dark}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 4rem)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
-main{max-width:36rem;margin:auto;padding:0 1rem calc(6.5rem + env(safe-area-inset-bottom,0px))}
-header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;align-items:center;gap:.25rem;padding:.5rem 0;z-index:2}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
+main{max-width:36rem;margin:auto;padding:0 1rem calc(9rem + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;align-items:center;padding:.6rem 0 .4rem;z-index:2}
 header button{border:0;background:none;width:2.75rem;height:2.75rem;padding:0;font-size:1.3rem}
-h1{margin:0;flex:1;font-size:1.5rem;font-weight:800}
-h2{font-size:.95rem;font-weight:700;color:var(--mut);margin:1.5rem 0 .25rem}
+h1{margin:0;flex:1;font-size:2rem;line-height:1.1;font-weight:750;letter-spacing:-.02em}
+h2{font-size:1rem;font-weight:650;margin:1.6rem 0 .5rem;display:flex;align-items:center;gap:.5rem}
+h2 .n{color:var(--mut);font-weight:500}
+h2 button{margin-left:auto;padding:0;width:2.75rem;height:2.75rem;font-size:1.3rem;line-height:1;color:var(--tint);border:0;background:none}
 p{margin:.5rem 0}
-input,select,textarea,button,a.btn{font:inherit;color:inherit;border:1px solid var(--line);border-radius:.6rem;background:var(--card);padding:.65rem;min-width:0;text-decoration:none;text-align:center}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea,button,a.btn{font:inherit;color:inherit;border:1px solid var(--line);border-radius:.8rem;background:var(--card);padding:.65rem .8rem;min-width:0;text-decoration:none;text-align:center}
+button{cursor:pointer;min-height:2.75rem}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 input,textarea{text-align:left}
 textarea{width:100%;resize:vertical}
 #add{margin-top:calc(env(safe-area-inset-top,0px) + 3.5rem)}
-#top .main{width:100%;margin:.25rem 0 .5rem}
 #text{font-size:1.15rem;padding:.9rem;min-height:6rem}
-#pv{color:var(--mut);font-size:.9rem;min-height:1.3rem}
+#pv{color:var(--mut);font-size:.95rem;min-height:1.4rem}
 .micbtn{background:none;border:2px solid var(--acc);font-weight:600}
 .main{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
-.item{display:flex;gap:.75rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px solid var(--line)}
-.item input[type=checkbox]{appearance:none;flex:none;width:1.6rem;height:1.6rem;margin:0;padding:0;border:2px solid var(--c,var(--mut));border-radius:50%;background:none;cursor:pointer}
+.group{background:var(--card);border-radius:1.1rem;padding:0 .9rem;box-shadow:0 1px 2px #0000000d}
+.item{display:flex;gap:.85rem;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line);transition:opacity .25s .15s}
+.group>.item:last-child{border-bottom:0}
+.item input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:1.75rem;height:1.75rem;margin:0;padding:0;border:2px solid var(--c,var(--mut));border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;transition:background .15s,transform .15s}
+.item input[type=checkbox]::after{content:'';width:.42rem;height:.8rem;margin-top:-.15rem;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .2s}
 .item input[type=checkbox]:checked{background:var(--c,var(--acc))}
-.item .txt{flex:1;border:0;background:none;text-align:left;padding:0;overflow-wrap:anywhere}
-.item>button:not(.txt){padding:.35rem .65rem;background:none}
-.late .chip{color:var(--late);border-color:var(--late)}
-small{display:block;color:var(--mut);font-size:.85rem}
-.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:3px;margin-right:.35rem}
-progress{display:block;width:100%;height:.4rem;margin-top:.3rem;accent-color:var(--acc)}
-.stats{display:flex;flex-wrap:wrap;gap:.25rem 1rem;color:var(--mut);font-size:.9rem;margin:.25rem 0}
-.stats div{font-weight:700;color:var(--ink)}
-.stats small{display:inline;font-weight:400;font-size:.9rem;margin-left:.25rem}
+.item input[type=checkbox]:checked::after{transform:rotate(45deg) scale(1)}
+.item input[type=checkbox]:active{transform:scale(.88)}
+.item .txt{flex:1;border:0;background:none;text-align:left;padding:0;min-height:0;overflow-wrap:anywhere;font-size:1.06rem;font-weight:550;line-height:1.3}
+.item.ok .txt{color:var(--mut);font-weight:450}
+.item.gone{opacity:.25}
+.item.gone .txt{text-decoration:line-through}
+.item.tight{padding:.45rem 0}
+.item.tight .txt{font-weight:450;font-size:1rem}
+.item>button:not(.txt){flex:none;border:0;background:var(--soft);border-radius:2rem;padding:.3rem .75rem;min-height:2.2rem;font-size:.88rem;white-space:nowrap}
+.item>button.sug{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--mut)}
+.item.late>button.chip{color:var(--late);font-weight:600}
+small{display:block;color:var(--mut);font-size:.86rem;font-weight:400}
+.dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.4rem}
+progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:.45rem;margin-top:.4rem;border:0;border-radius:1rem;background:var(--soft);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--soft)}
+progress::-webkit-progress-value{background:var(--c,var(--acc));border-radius:1rem}
+progress::-moz-progress-bar{background:var(--c,var(--acc))}
+.day{margin:.1rem 0 1rem}
+.day b{display:block;font-size:1.15rem;font-weight:600;margin:.1rem 0 .3rem}
+.day progress{height:.65rem}
+.stats{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.25rem 0}
+.stats div{font-weight:700}
+.stats small{display:inline;font-size:.9rem;margin-left:.25rem}
 .acts{display:flex;flex-wrap:wrap;gap:.5rem;padding:.5rem 0}
-.advice{background:var(--card);border-radius:.9rem;padding:.8rem 1rem;margin:.6rem 0}
+.advice{background:var(--soft);border-radius:1.1rem;padding:.9rem 1rem .6rem;margin:.6rem 0}
 .advice p{margin:0}
-.advice button{background:var(--bg);min-height:2.75rem}
 .advice .acts{padding-bottom:0}
-.mon{display:flex;align-items:center;gap:.5rem}
-.mon h2{flex:1;margin:0;color:var(--ink);font-size:1.1rem}
-.mon button{min-width:2.75rem;min-height:2.75rem}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;margin:.5rem 0}
+.advice .acts button{border:0;font-size:.92rem;padding:.5rem .8rem}
+.seg{display:flex;gap:.2rem;background:var(--soft);border-radius:.9rem;padding:.2rem;margin:.4rem 0}
+.seg button{flex:1 1 auto;border:0;background:none;padding:.4rem .3rem;font-size:.88rem;border-radius:.75rem;white-space:nowrap}
+.seg [aria-pressed=true]{background:var(--card);font-weight:650;box-shadow:0 1px 2px #0002}
+.tick{display:flex;align-items:center;gap:.7rem;min-height:2.75rem}
+.tick input{width:1.25rem;height:1.25rem;accent-color:var(--acc)}
+.mon{display:flex;align-items:center;gap:.4rem;margin-top:.6rem}
+.mon h2{flex:1;margin:0;font-size:1.15rem}
+.mon button{min-width:2.75rem}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.15rem;margin:.6rem 0;background:var(--card);border-radius:1.1rem;padding:.6rem .4rem}
 .cal small{text-align:center}
-.cal button{border-color:transparent;background:none;padding:.3rem 0;min-height:2.9rem;line-height:1.2}
+.cal button{border:2px solid transparent;background:none;padding:.3rem 0;min-height:2.9rem;line-height:1.2}
 .cal .today{border-color:var(--acc);font-weight:700}
 .cal [aria-pressed=true]{background:var(--acc);color:#fff}
 .cal i{display:flex;justify-content:center;gap:2px;height:.4rem;margin-top:.2rem}
 .cal i b{width:.4rem;height:.4rem;border-radius:50%}
 .cal [aria-pressed=true] i b{background:#fff!important}
-.when{margin-top:.75rem;font-weight:600}
+.got{margin:.5rem 0;padding:.3rem 1rem .3rem 2rem}
 .learn{display:flex;gap:.5rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
 .learn>div{flex:1}
 .learn input{width:5.5rem}
-details{margin:.75rem 0;border-bottom:1px solid var(--line);padding-bottom:.75rem}
-summary{cursor:pointer;font-weight:600;padding:.4rem 0}
-li{margin:.35rem 0}
-code{background:var(--card);padding:.1rem .3rem;border-radius:.3rem;overflow-wrap:anywhere}
-dialog{width:min(92vw,28rem);border:0;border-radius:1rem;background:var(--bg);color:var(--ink)}
+details{margin:.4rem 0}
+summary{cursor:pointer;color:var(--mut);padding:.5rem 0}
+li{margin:.4rem 0}
+dialog{width:min(92vw,28rem);border:0;border-radius:1.3rem;background:var(--bg);color:var(--ink)}
 dialog form{display:grid;gap:.5rem}
-dialog::backdrop{background:#0006}
-#menu{margin:0 auto 0 0;height:100%;max-height:100%;width:min(80vw,18rem);border-radius:0 1rem 1rem 0;padding:calc(1rem + env(safe-area-inset-top,0px)) .75rem}
-#menu h2{margin:.5rem .5rem 1rem;font-size:1.3rem;color:var(--ink)}
-#toast{position:fixed;left:1rem;right:1rem;top:calc(env(safe-area-inset-top,0px) + 3.8rem);max-width:34rem;margin:auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem .5rem .4rem 1rem;min-height:3rem;border-radius:.6rem;background:var(--ink);color:var(--bg);box-shadow:0 4px 16px #0004}
+dialog::backdrop{background:#0007}
+#menu{margin:0 auto 0 0;height:100%;max-height:100%;width:min(80vw,18rem);border-radius:0 1.3rem 1.3rem 0;padding:calc(1rem + env(safe-area-inset-top,0px)) .75rem}
+#menu h2{margin:.5rem .5rem 1rem;font-size:1.5rem}
+#toast{position:fixed;left:1rem;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 4.5rem);max-width:34rem;margin:auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.2rem .4rem .2rem 1rem;min-height:3rem;border-radius:.9rem;background:var(--ink);color:var(--bg);box-shadow:0 4px 16px #0003}
 #toast button{border:0;background:none;color:inherit;text-decoration:underline;font-weight:700;padding:.5rem .75rem}
 #nav{display:grid;gap:.15rem}
-#nav button{border:0;background:none;text-align:left;padding:.75rem .6rem}
-#nav button::before{content:'';display:inline-block;width:.7rem;height:.7rem;border-radius:3px;background:var(--c);margin-right:.75rem}
-#nav [aria-pressed=true]{background:var(--card);font-weight:700}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem;padding:.4rem max(.5rem,calc(50% - 18rem)) calc(.4rem + env(safe-area-inset-bottom,0px))}
-#bar button{border:0;background:none;padding:.4rem 0;min-height:2.9rem;font-size:.95rem}
-#bar [aria-pressed=true]{background:var(--card);font-weight:700}
+#nav button{border:0;background:none;text-align:left;padding:.75rem .8rem}
+#nav [aria-pressed=true]{background:var(--soft);font-weight:700}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;padding:.45rem max(.5rem,calc(50% - 18rem)) calc(.45rem + env(safe-area-inset-bottom,0px))}
+#bar button{border:0;padding:.4rem 0;min-height:2.9rem;font-size:.95rem}
+#bar button:not(.main){background:none;color:var(--mut)}
+#bar [aria-pressed=true]{color:var(--tint)!important;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -95,7 +118,7 @@ dialog::backdrop{background:#0006}
 <div id="view"></div>
 </main>
 <nav id="bar" aria-label="Hurtig navigation"></nav>
-<dialog id="menu"><h2>Medvind</h2><nav id="nav" aria-label="Alle sider"></nav></dialog>
+<dialog id="menu"><h2>Stund</h2><nav id="nav" aria-label="Alle sider"></nav></dialog>
 <dialog id="add" aria-label="Tilføj"><form id="f"><textarea id="text" rows="4" placeholder="Skriv eller indtal en ting. Flere ting på én gang: én på hver linje." aria-label="Nye ting" required></textarea><div id="micslot"></div><div id="pv"></div><button class="main">Tilføj</button><button type="button" id="addx">Luk</button></form></dialog>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -103,8 +126,8 @@ dialog::backdrop{background:#0006}
 /* ---------- Grundlag ---------- */
 const $=id=>document.getElementById(id);
 const tabs={now:'I dag',all:'Opgaver',cal:'Kalender',goals:'Mål og vaner',buy:'Indkøb',hist:'Historik',me:'Om mig',data:'Backup'};
-const look={now:'#c2410c',all:'#2563eb',goals:'#7c3aed',buy:'#15803d',cal:'#be185d',hist:'#475569',me:'#0f766e',data:'#475569'};
-const PAL={Hjemmet:'#2563eb',Træning:'#16a34a',Indkøb:'#ea580c',Skole:'#7c3aed',Arbejde:'#0d9488',Sælge:'#db2777',Udseende:'#ca8a04',Psyke:'#4f46e5',Andet:'#6b7280'},XTRA=['#e11d48','#0891b2','#65a30d','#c026d3'];
+
+const PAL={Hjemmet:'#2563eb',Træning:'#16a34a',Indkøb:'#ea580c',Skole:'#7c3aed',Arbejde:'#0d9488',Sælge:'#db2777',Udseende:'#ca8a04',Psyke:'#4f46e5',Helbred:'#dc2626',Andet:'#6b7280'},XTRA=['#e11d48','#0891b2','#65a30d','#c026d3'];
 const col=c=>PAL[c]||XTRA[[...String(c)].reduce((a,x)=>a+x.charCodeAt(0),0)%XTRA.length];
 const CATS=Object.keys(PAL);
 const addCat=c=>{if(c&&!CATS.includes(c))CATS.push(c)};
@@ -114,6 +137,9 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const day=(n,from)=>{const d=from?new Date(from+'T12:00'):new Date();d.setDate(d.getDate()+n);return iso(d)};
 const gap=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 const fmt=v=>new Date(v+'T12:00').toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short'});
+const long=v=>new Date(v+'T12:00').toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const rel=v=>{const n=gap(day(0),v);return n===0?'i dag':n===1?'i morgen':n===-1?'i går':n<0?-n+' dage siden':n<7?new Date(v+'T12:00').toLocaleDateString('da-DK',{weekday:'long'}):short(v)};
 const short=v=>new Date(v+'T12:00').toLocaleDateString('da-DK',{day:'numeric',month:'short'});
 const num=n=>Number(n).toLocaleString('da-DK');
 const el=(n,t,c)=>{const e=document.createElement(n);if(t!=null)e.textContent=t;if(c)e.className=c;return e};
@@ -127,6 +153,9 @@ function norm(t){
   const o={...t,id:String(t.id||uid()),cat:typeof t.cat==='string'&&t.cat?t.cat:'Andet',done:!!t.done,n:Number(t.n)||0};
   o.date=isDay(t.date)?t.date:'';
   if(!isDay(o.created))delete o.created;
+  if(!isDay(o.by))delete o.by;
+  if(!/^\d\d:\d\d$/.test(o.time||''))delete o.time;
+  if(typeof o.why==='string')o.why=o.why.slice(0,60);else delete o.why;
   if(o.at&&!isDay(o.at))o.at='';
   if(o.goal)o.goal=Math.max(0,Number(o.goal)||0);
   if(o.habit){
@@ -137,7 +166,7 @@ function norm(t){
   return o;
 }
 const readTasks=()=>{const a=load('tasks',[]);return (Array.isArray(a)?a:[]).map(norm).filter(Boolean)};
-let tasks=readTasks(),tab='now',query='',sample=null,mic=null,seenDay=day(0);
+let tasks=readTasks(),tab='now',query='',sortBy=load('sort','tid'),sample=null,mic=null,seenDay=day(0);
 let tune=load('tune',{})||{};
 tune.r=tune.r||{};tune.hz=tune.hz||{};
 tasks.forEach(t=>addCat(t.cat));
@@ -147,7 +176,7 @@ let prev=JSON.stringify(tasks),undoS=null,tt;
 function toast(msg,undo=true){
   const e=$('toast');e.replaceChildren(el('span',msg));
   if(undo)e.append(btn('Fortryd',()=>{if(!undoS)return;tasks=JSON.parse(undoS);undoS=null;e.hidden=true;prev=JSON.stringify(tasks);store('tasks',prev);render()}));
-  e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},7000);
+  e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},5000);
 }
 const typing=()=>!!document.activeElement?.closest?.('#view input,#view textarea');
 function save(msg='Ændret'){
@@ -161,10 +190,10 @@ function save(msg='Ændret'){
 function add(o){const t={id:uid(),n:0,done:false,cat:'Andet',created:day(0),...o};tasks.push(t);save('Tilføjet');return t}
 
 /* ---------- Vaner og tidshorisont ---------- */
-const HZ={Hjemmet:3,Indkøb:7,Sælge:14,Skole:5,Arbejde:7,Træning:14,Udseende:14,Psyke:14,Andet:7};
+const HZ={Hjemmet:3,Indkøb:7,Sælge:14,Skole:5,Arbejde:7,Træning:14,Udseende:14,Psyke:14,Helbred:7,Andet:7};
 const hz=c=>tune.hz[c]||HZ[c]||7;
 function learnDate(t,date){ // Når du retter et forslag, flytter næste forslag i samme kategori sig mod dit valg
-  if(!t.auto||!isDay(date)||date===t.date)return;
+  if(!t.auto||t.by||!isDay(date)||date===t.date)return;
   const d=Math.max(1,Math.min(180,gap(day(0),date)));
   tune.hz[t.cat]=Math.max(1,Math.round(hz(t.cat)*.6+d*.4));store('tune',tune);
 }
@@ -179,7 +208,7 @@ const due=t=>!t.done&&!t.habit&&(t.goal||t.auto||t.p)&&(t.last||t.created||day(0
 
 function complete(t){
   t.done=true;t.at=day(0);
-  if(t.rep)tasks.push({id:uid(),from:t.id,text:t.text,cat:t.cat,note:t.note||'',rep:t.rep,goal:t.goal||0,n:0,done:false,auto:false,created:day(0),date:day(t.rep)});
+  if(t.rep)tasks.push({id:uid(),from:t.id,text:t.text,cat:t.cat,note:t.note||'',rep:t.rep,goal:t.goal||0,...(t.time?{time:t.time}:{}),n:0,done:false,auto:false,created:day(0),date:day(t.rep)});
 }
 function reopen(t){t.done=false;t.at='';if(t.goal)t.n=Math.min(t.n||0,t.goal-1);if(t.p>=100)t.p=75;tasks=tasks.filter(x=>x.from!==t.id||x.done)}
 function countUp(t){(t.sessions=t.sessions||[]).push(day(0));t.last=day(0)}
@@ -195,51 +224,202 @@ const WD=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],MO
 const W='(?:^|[^a-zæøå])';
 const CATRULES=[
   ['Sælge',/sælg|annoncer/],
-  ['Indkøb',new RegExp('køb|bestil|'+W+'(?:julegave|fødselsdagsgave|gave)')],
+  ['Indkøb',new RegExp('køb|bestil(?! tid)|dagligvare|handle ind|'+W+'(?:julegave|fødselsdagsgave|gave|mælk|brød)')],
+  ['Helbred',/læge|vaccin|medicin|psykolog|hospital|sygehus|apotek|fysioterap|blodprøve|tandrens|optiker/],
   ['Træning',new RegExp(W+'løb|træn|fitness|gym|styrke|svøm|fodbold|stræk')],
-  ['Hjemmet',new RegExp('støvsug|'+W+'(?:op)?ryd|vask|rengør|skrald|madlav')],
+  ['Hjemmet',new RegExp('støvsug|'+W+'(?:op)?ryd|vask|rengør|skrald|madlav|lav mad|aftensmad|juletræ|julepynt|pynte?(?![a-zæøå])')],
   ['Skole',/aflever|lektie|læs |eksamen|rapport|skole|prøve|opgave|srp/],
-  ['Udseende',new RegExp(W+'hår(?!d)|frisør|'+W+'klip|hudpleje|barber|parfume|tandlæge|tænder')],
+  ['Udseende',new RegExp(W+'hår(?!d)|frisør|'+W+'klip|hudpleje|barber|parfume|tænder')],
   ['Psyke',/mediter|meditér|dagbog|journal|selvtillid|nye mennesker|søvn|pause/],
   ['Arbejde',new RegExp('vikar|vagt|arbejde|'+W+'løn|møde')]];
 function nextDate(d,m){const n=new Date();let x=new Date(n.getFullYear(),m,d,12);if(x.getMonth()!==m)return '';if(iso(x)<day(0))x=new Date(n.getFullYear()+1,m,d,12);return iso(x)}
+/* Faste datoer i teksten: "3. marts", "21/12", "den 21.", "mandag den 21." */
+const MON='jan(?:uar)?|feb(?:ruar)?|mar(?:ts)?|apr(?:il)?|maj|juni?|juli?|aug(?:ust)?|sept?(?:ember)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const PRE='(?:^|\\s)((?:(?:senest|inden|før|til|på|'+WD.join('|')+'|den|d\\.?)\\s*)*)',NOLET='(?![a-zæøå0-9])';
+function nextDom(n){const t=new Date();for(let i=0;i<4;i++){const x=new Date(t.getFullYear(),t.getMonth()+i,n,12);if(x.getDate()===n&&iso(x)>=day(0))return iso(x)}return ''}
+function absDate(text){
+  const full=(d,m,y)=>{if(m<0||m>11||d<1)return '';if(!y)return nextDate(d,m);const x=new Date(y<100?2000+y:y,m,d,12);return x.getMonth()===m?iso(x):''};
+  const done=(m,date)=>date?{date:/før/i.test(m[1])&&date>day(0)?day(-1,date):date,rest:text.replace(m[0],' ').replace(/\s+/g,' ').trim()}:null;
+  let m,r;
+  if(m=text.match(new RegExp(PRE+'(\\d{1,2})\\.?\\s*('+MON+')'+NOLET+'\\.?(?:\\s*(\\d{4}))?','i')))if(r=done(m,full(+m[2],MO.findIndex(x=>x.startsWith(m[3].toLowerCase().slice(0,3))),+m[4])))return r;
+  if(m=text.match(new RegExp(PRE+'(\\d{1,2})([/.])(\\d{1,2})(?:[/.\\-](\\d{4}|\\d{2}))?(?!\\d)','i'))){
+    const tail=text.slice(m.index+m[0].length).trim();
+    if((m[1]||m[3]==='/'&&!tail)&&(r=done(m,full(+m[2],m[4]-1,+m[5]))))return r;
+  }
+  if((m=text.match(new RegExp(PRE+'(\\d{1,2})(?:\\.|'+NOLET+')(?!\\s*(?:gang|klasse|sal|etage|del|kapitel|\\d))','i')))&&/(?:^|\s)(?:den|d\.?)\s*$/i.test(m[1])&&(r=done(m,nextDom(+m[2]))))return r;
+  if((m=text.match(/(?:^|\s)()(\d{1,2})\.$/))&&(r=done(m,nextDom(+m[2]))))return r;
+  return null;
+}
+
+/* Højtider og andre faste dage. lead: så mange dage før er det rart at være færdig */
+function easter(y){const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return iso(new Date(y,(n/31|0)-1,n%31+1,12))}
+const on2=(m,d)=>y=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+const nthDay=(m,w,n)=>y=>iso(new Date(y,m-1,1+(w-new Date(y,m-1,1).getDay()+7)%7+7*(n-1),12));
+const EVENTS=[
+  [/julekalender|pakkekalender/,on2(12,1),3,'før 1. december'],
+  [/julekort/,on2(12,24),9,'så de når frem før jul'],
+  [/juletræ|julepynt|pynte? op til jul/,on2(12,24),12,'før juleaften'],
+  [/julemad|juleand|julesteg/,on2(12,24),2,'før juleaften'],
+  [/julefrokost/,on2(12,24),5,'før jul'],
+  [new RegExp(W+'jul(?!i|eferie)'),on2(12,24),10,'før juleaften'],
+  [/nytår(?!sfors)/,on2(12,31),4,'før nytårsaften'],
+  [/fastelavn/,y=>day(-49,easter(y)),4,'før fastelavn'],
+  [/påske(?!ferie|frokost)/,easter,6,'før påske'],
+  [/valentin/,on2(2,14),4,'før valentinsdag'],
+  [/mors dag/,nthDay(5,0,2),4,'før mors dag'],
+  [/fars dag/,on2(6,5),4,'før fars dag'],
+  [/sankt ?hans/,on2(6,23),3,'før sankthans'],
+  [/halloween/,on2(10,31),6,'før halloween'],
+  [/black friday/,y=>day(1,nthDay(11,4,4)(y)),0,'på black friday'],
+  [/årsopgørelse/,on2(5,1),21,'før fristen 1. maj'],
+  [/vinterdæk/,on2(11,15),10,'før vinteren'],
+  [/sommerdæk/,on2(4,15),7,'til foråret']];
+const TYPICAL=[ // dage til det typisk skal være gjort
+  [/skrald|opvask|aftensmad|lav mad/,0,'hører til i dag'],
+  [/dagligvare|handle ind|mælk|brød/,1,'bruges hurtigt'],
+  [/(?:^|\s)(?:ring|skriv til|svar|mail)(?![a-zæøå])/,1,'hurtigt klaret'],
+  [/regning|faktura|betal/,2,'penge bør ikke vente'],
+  [/returner|send.* retur|pakke/,3,'returfrister er korte'],
+  [/bestil tid|book/,2,'så der stadig er tider'],
+  [/eksamen|srp|projekt/,7,'kræver god tid'],
+  [/pas(?![a-zæøå])|kørekort|visum/,7,'kan tage lang tid at få'],
+  [/ferie|rejse|fly(?![a-zæøå])/,14,'bedst i god tid'],
+  [/renover|byg |mal |oprydning i/,21,'større projekt']];
+
+/* ---------- Det, appen forstår af "Om mig" ---------- */
+let profC={};
+function weekdays(c){
+  const s=new Set(),r=c.match(new RegExp('('+WD.join('|')+')\\S*\\s*(?:til|-)\\s*('+WD.join('|')+')','i'));
+  if(r){let a=WD.indexOf(r[1].toLowerCase()),b=WD.indexOf(r[2].toLowerCase());for(let i=0;i<7;i++){s.add(a);if(a===b)break;a=(a+1)%7}}
+  WD.forEach((w,i)=>{if(c.includes(w))s.add(i)});
+  if(/hverdag/.test(c))[1,2,3,4,5].forEach(i=>s.add(i));
+  if(/weekend/.test(c))[6,0].forEach(i=>s.add(i));
+  return s;
+}
+function prof(){
+  const src=me(),key=day(0)+src;if(profC.key===key)return profC;
+  const p={key,busy:new Set(),free:new Set(),train:new Set(),focus:[],born:[],facts:[],cap:0,early:false,calm:false};
+  const all=src.slice(0,6000).replace(new RegExp('(\\d)\\.\\s+(?=(?:'+MON+')'+NOLET+')','gi'),'$1 ').split(/[\n!?;]+\s*|\.+(?:\s+|$)|,\s*(?=(?:men|og|jeg|min|mit|mine)\s)|\s+(?:men|og jeg|og min)\s+/i);
+  for(const raw of all){
+    const c=(raw||'').trim(),l=c.toLowerCase();if(!l)continue;
+    let m;const neg=/(?:^|\s)(?:ikke|ingen|aldrig|mindre)(?:\s|$)/.test(l),dt=absDate(c),wd=weekdays(l);
+    if(dt&&/fødselsdag|fylder/.test(l)){
+      m=c.match(/([a-zæøå]+)\s+(?:har\s+fødselsdag|fylder)/i)||c.match(/([a-zæøå]+?)s?['’]?\s+fødselsdag/i);
+      const who=m?m[1]:'';if(who)p.born.push({who:/^(?:jeg|min)$/i.test(who)?'':who,date:dt.date});continue;
+    }
+    if(dt){const words=(l.match(/[a-zæøå]{4,}/g)||[]).filter(w=>!WD.includes(w)&&!MO.includes(w)&&!/^(?:skal|have|gerne|inden|senest|starter|slutter|holder|eller|også|min|mine|mit)$/.test(w));if(words.length)p.facts.push({words,date:dt.date,text:c});continue}
+    if(wd.size){
+      if(/(?:^|\s)fri(?:\s|$)/.test(l)||neg)wd.forEach(d=>p.free.add(d));
+      else if(/træn|fitness|fodbold|håndbold|svøm|løb|gym|sport|styrke/.test(l))wd.forEach(d=>p.train.add(d));
+      else wd.forEach(d=>p.busy.add(d));
+    }
+    if(m=l.match(/(?:højst|maks|max|kun|maksimalt)\s+(\d{1,2}|en|et|to|tre|fire|fem)\s+(?:opgave|ting)/))p.cap=Number(m[1])||{en:1,et:1,to:2,tre:3,fire:4,fem:5}[m[1]];
+    if(!neg&&/stress|travlt?(?![a-zæøå])|overvæld|for meget/.test(l)||/ikke.*overskue|overskuer ikke/.test(l))p.calm=true;
+    if(/udskyd|udsæt|sidste øjeblik|overspring|kommer for sent|glemmer|glemsom/.test(l)&&!/(?:aldrig|sjældent)/.test(l))p.early=true;
+    if(/bedre til|vil gerne|ønsker|mit mål|fokus|mere|lære|prioriter|vigtig/.test(l)&&!neg)for(const [k,r] of CATRULES)if(r.test(l)&&!p.focus.includes(k))p.focus.push(k);
+  }
+  p.free.forEach(d=>p.busy.delete(d));
+  if(!p.cap&&p.calm)p.cap=3;
+  return profC=p;
+}
+function profLines(){
+  const p=prof(),o=[],days=s=>[1,2,3,4,5,6,0].filter(d=>s.has(d)).map(d=>WD[d]).join(', ');
+  if(p.busy.size)o.push('Optaget '+days(p.busy)+'. Forslag lægges helst på andre dage.');
+  if(p.free.size)o.push('Fri '+days(p.free)+'. Her er der plads til mere.');
+  if(p.train.size)o.push('Træner '+days(p.train)+'. Træning foreslås de dage.');
+  if(p.cap)o.push('Højst '+p.cap+' ting om dagen.');
+  if(p.calm)o.push('Du har travlt, så du får færre råd ad gangen.');
+  if(p.early)o.push('Du udskyder ting, så fristerne sættes tidligere.');
+  if(p.focus.length)o.push('Vigtigt for dig: '+p.focus.join(', ').toLowerCase()+'. Det kommer først.');
+  p.born.forEach(b=>o.push((b.who?b.who[0].toUpperCase()+b.who.slice(1)+' har':'Du har')+' fødselsdag '+short(b.date)+'.'));
+  p.facts.forEach(f=>o.push(short(f.date)+': '+f.text));
+  return o.map(x=>x.replace(/\.\.$/,'.'));
+}
+
+/* ---------- Find en god dag ---------- */
+function aim(event,lead){
+  if(!lead)return event;
+  const ideal=day(-lead,event);if(ideal>=day(0))return ideal;
+  const left=gap(day(0),event)-1;return left<=0?day(0):day(Math.ceil(left/2));
+}
+function place(target,cat,last=''){ // den dag tæt på målet, hvor der er bedst plads
+  const n=gap(day(0),target),p=prof(),cap=p.cap||4;if(n<=1)return target;
+  let best=target,low=1e9;
+  for(let i=Math.max(1,n-2);i<=n+2;i++){
+    const d=day(i);if(last&&d>last)break;
+    const w=new Date(d+'T12:00').getDay(),load=tasks.filter(t=>!t.done&&!t.habit&&t.date===d).length,off=/-(12-2[456]|12-31|01-01)$/.test(d);
+    const s=Math.abs(i-n)+load*.8+(load>=cap?4:0)+(off?3:0)+(p.busy.has(w)&&cat!=='Arbejde'?2:0)-(p.free.has(w)?1.5:0)-(cat==='Træning'&&p.train.has(w)?3:0);
+    if(s<low){low=s;best=d}
+  }
+  return best;
+}
+function guess(l,cat){ // frist, når teksten ikke selv nævner en
+  const p=prof(),pull=p.early?.6:1;
+  const b=p.born.find(b=>b.who&&new RegExp(W+b.who.toLowerCase()).test(l)&&/gave|fødsel|fest|kage|ønsk|kort/.test(l));
+  let ev=null;
+  if(b)ev={e:b.date,lead:5,why:'før '+b.who+(/s$/i.test(b.who)?"'":'s')+' fødselsdag'};
+  if(!ev)for(const [r,f,lead,why] of EVENTS)if(r.test(l)){const y=new Date().getFullYear();ev={e:[f(y),f(y+1)].find(d=>d>=day(0)),lead,why};break}
+  if(!ev){const f=p.facts.find(f=>f.words.some(w=>l.includes(w)));if(f)ev={e:f.date,lead:3,why:'før '+short(f.date)+', som står i Om mig'}}
+  if(ev){const by=ev.lead&&ev.e>day(0)?day(-1,ev.e):ev.e;return {date:ev.lead?place(aim(ev.e,Math.round(ev.lead/pull)),cat,by):ev.e,by,why:ev.why}}
+  if(new RegExp(W+'(?:nu|asap|haster|akut|straks)(?![a-zæøå])|hurtigst muligt|med det samme').test(l))return {date:day(0),why:'haster'};
+  if(/(?:^|\s)snart(?![a-zæøå])/.test(l))return {date:place(day(3),cat),why:'snart'};
+  const t=TYPICAL.find(([r])=>r.test(l)),learned=Math.max(.3,Math.min(3,(tune.hz[cat]||0)/(HZ[cat]||7)||1));
+  const n=(t?t[1]*learned:hz(cat))*(p.focus.includes(cat)?.7:1)*pull;
+  return {date:place(day(Math.round(n)),cat),why:t?t[2]:p.focus.includes(cat)?'vigtigt for dig':''};
+}
+const SMALL={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6};
 function smart(raw,on=''){ // on: dagen valgt i kalenderen, bruges når teksten ikke selv nævner en dato
-  let text=raw.trim(),date='',rep=0,goal=0,cat='Andet',price='',habit=null,auto=false,m;
+  let text=raw.trim(),date='',rep=0,goal=0,cat='Andet',price='',habit=null,auto=false,time='',by='',why='',m;
   const l=text.toLowerCase();
-  const take=r=>{const x=text.match(r);if(x)text=text.replace(r,' ').replace(/\s+/g,' ').trim();return x};
+  const take=r=>{const x=text.match(r);if(x)text=text.replace(x[0],' ').replace(/\s+/g,' ').trim();return x};
   for(const [c,r] of CATRULES)if(r.test(l)){cat=c;break}
-  const per=x=>/^dag/i.test(x)?'d':/^uge/i.test(x)?'w':'m';
+  const per=x=>/^dag/i.test(x)?'d':/^uge/i.test(x)?'w':'m',wdGap=x=>(WD.indexOf(x.toLowerCase())-new Date().getDay()+7)%7;
+  if((m=text.match(/(?:^|\s)(?:kl\.?|klokken)\s*(\d{1,2})(?:[.:](\d\d))?(?!\d)|(?:^|\s)(\d{1,2}):(\d\d)(?!\d)/i))&&(m[1]||m[3])<24&&(m[2]||m[4]||0)<60){time=String(m[1]||m[3]).padStart(2,'0')+':'+(m[2]||m[4]||'00');text=text.replace(m[0],' ').replace(/\s+/g,' ').trim()}
   if(m=take(/(\d+)\s*(?:gange|x)?\s*(?:om|pr\.?|hver)\s*(dagen|dag|ugen|uge|måneden|måned)(?![a-zæøå])/i))habit={n:Math.max(1,Number(m[1])),per:per(m[2])};
-  if(m=take(/(?:hver\s+)(søndag|mandag|tirsdag|onsdag|torsdag|fredag|lørdag)/i)){rep=7;date=day((WD.indexOf(m[1].toLowerCase())-new Date().getDay()+7)%7)}
+  if(m=take(new RegExp('(?:hver\\s+)('+WD.join('|')+')','i'))){rep=7;date=day(wdGap(m[1]))}
   else if(m=take(/(?:^|\s)(hver dag|dagligt|hver uge|ugentligt|hver måned|månedligt)(?![a-zæøå])/i))rep=/dag/i.test(m[1])?1:/uge/i.test(m[1])?7:30;
   if(!date){
-    if(take(/(?:^|\s)i (?:dag|aften)(?![a-zæøå])/i))date=day(0);
+    if(m=absDate(text)){date=m.date;text=m.rest}
+    else if(take(/(?:^|\s)i (?:dag|aften|eftermiddag)(?![a-zæøå])/i))date=day(0);
     else if(take(/(?:^|\s)i overmorgen(?![a-zæøå])/i))date=day(2);
     else if(take(/(?:^|\s)i morgen(?![a-zæøå])/i))date=day(1);
     else if(take(/(?:^|\s)næste uge(?![a-zæøå])/i))date=day(7,mondayOf(day(0)));
-    else if(m=take(/(?:om|inden for|på)\s+(\d+)\s+(dage?|uger?|måneder|måned)(?![a-zæøå])/i))date=day(Math.min(3650,Number(m[1])*({d:1,w:7,m:30})[per(m[2])]));
-    else if(m=text.match(new RegExp('(?:(?:senest|inden|den|d\\.)\\s*)*(\\d{1,2})\\.?\\s+('+MO.join('|')+')','i'))){date=nextDate(Number(m[1]),MO.indexOf(m[2].toLowerCase()));if(date)text=text.replace(m[0],' ').replace(/\s+/g,' ').trim()}
-    else if((m=text.match(/(?:^|\s)(?:senest|inden|den|d\.)\s*(\d{1,2})\/(\d{1,2})(?!\d)/i))&&m[2]>=1&&m[2]<=12){date=nextDate(Number(m[1]),m[2]-1);if(date)text=text.replace(m[0],' ').replace(/\s+/g,' ').trim()}
-    else if(m=take(/(?:^|\s)(?:på\s+)?(søndag|mandag|tirsdag|onsdag|torsdag|fredag|lørdag)(?![a-zæøå])/i))date=day((WD.indexOf(m[1].toLowerCase())-new Date().getDay()+7)%7||7);
+    else if(take(/(?:^|\s)(?:i )?næste måned(?![a-zæøå])/i)){const n=new Date();date=iso(new Date(n.getFullYear(),n.getMonth()+1,1,12))}
+    else if(take(/(?:^|\s)(?:i )?denne uge(?![a-zæøå])/i))date=day(6,mondayOf(day(0)));
+    else if(m=take(/(?:^|\s)(?:i |til )?(næste )?weekend(?:en)?(?![a-zæøå])/i)){const w=new Date().getDay();date=day((w===0||w===6?0:6-w)+(m[1]?7-(w===0?1:0):0))}
+    else if(m=take(/(?:om|inden for|på)\s+(\d+|en|et|to|tre|fire|fem|seks)\s+(dage?|uger?|måneder|måned)(?![a-zæøå])/i))date=day(Math.min(3650,(SMALL[m[1].toLowerCase()]||Number(m[1]))*({d:1,w:7,m:30})[per(m[2])]));
+    else if(m=take(new RegExp('(?:^|\\s)(?:(på|inden|senest|til|før)\\s+)?('+WD.join('|')+')(?![a-zæøå])','i')))date=day(Math.max(0,(wdGap(m[2])||7)-(/før/i.test(m[1]||'')?1:0)));
   }
   if(!habit&&(m=l.match(/(\d+)\s+gange/)))goal=Number(m[1]);
   if(habit)rep=0;
   else if(rep&&!date&&cat==='Træning'){habit={n:1,per:rep===1?'d':rep===7?'w':'m'};rep=0}
   if((cat==='Indkøb'||cat==='Sælge')&&(m=take(/(?:til\s+)?(\d+)\s*(?:kr\.?|kroner)(?![a-zæøå])/i)))price=m[1];
   if(!date&&!habit&&on)date=on;
-  if(rep&&!date)date=day(0);
-  if(!date&&!habit){date=day(goal?Math.max(14,goal*4):hz(cat));auto=true}
-  return {text:text||raw.trim(),cat,date,rep,goal,auto,...(price?{price}:{}),...(habit?{habit,sessions:[]}:{})};
+  if(!date&&(rep||time&&!habit))date=day(0);
+  if(!date&&!habit){auto=true;if(goal)date=day(Math.max(14,goal*4));else({date,by='',why=''}=guess(l,cat))}
+  text=text.replace(/^(?:husk(?: at)?|jeg skal)\s+/i,'').replace(/(?:\s+(?:den|til|på|inden|senest|før|kl\.?|d\.?)|[\s,;:-]+)$/i,'').trim()||raw.trim();
+  text=text[0].toUpperCase()+text.slice(1);
+  return {text,cat,date,rep,goal,auto,...(time?{time}:{}),...(by?{by}:{}),...(why?{why}:{}),...(price?{price}:{}),...(habit?{habit,sessions:[]}:{})};
+}
+function replan(){ // regn forslagene ud igen, fx når Om mig er ændret. Datoer, du selv har valgt, røres ikke
+  let n=0;
+  tasks.filter(t=>!t.done&&t.auto&&!t.habit&&!t.rep&&!t.goal).forEach(t=>{
+    const old=t.date;t.date='';const r=smart(t.text);if(r.habit||r.rep){t.date=old;return}
+    t.date=r.date;t.auto=r.auto;if(!r.auto)t.text=r.text;if(t.cat==='Andet')t.cat=r.cat;
+    for(const k of ['by','why','time'])if(r[k])t[k]=r[k];else delete t[k];
+    if(t.date!==old)n++;
+  });
+  return n;
 }
 async function refine(t){ // Kun inde i Claude: finpudser kategori og frist
   if(!sample||t.habit)return;
   const asked=t.text,id=t.id;
   try{
-    const r=await sample.json('I dag er '+day(0)+'. Analysér denne opgave på dansk: '+JSON.stringify(asked)+'. Vælg kategori blandt '+CATS.join(', ')+' eller en ny kort kategori hvis ingen passer. date kun hvis teksten nævner en dato eller frist (YYYY-MM-DD), ellers tom streng. days er dit eget bud på, hvor mange dage der realistisk går, før en travl person når det, hvis der ikke er en frist. Personens egne rettelser peger på cirka '+hz(t.cat)+' dage for kategorien '+t.cat+'. Fordel fristerne, så de ikke ligger oven i hinanden. Om personen: '+me().slice(0,600)+' Andre åbne opgaver: '+JSON.stringify(tasks.filter(x=>!x.done&&x.id!==id).slice(0,25).map(x=>[x.text,x.date]))+'. rep er 0, 1, 7 eller 30 efter hvor ofte den gentages. goal er antal gange hvis det er et mål, ellers 0. text er opgaven uden dato og gentagelse. Svar kun med JSON: {"cat":"","date":"","days":0,"rep":0,"goal":0,"text":""}');
+    const r=await sample.json('I dag er '+day(0)+' ('+WD[new Date().getDay()]+'). Analysér denne opgave på dansk: '+JSON.stringify(asked)+'. Tænk over, hvornår den senest giver mening i virkeligheden: julegaver skal fx være klar før den 24. december, og en gave skal være købt før fødselsdagen. Vælg kategori blandt '+CATS.join(', ')+' eller en ny kort kategori hvis ingen passer. date kun hvis teksten selv nævner en dato (YYYY-MM-DD), ellers tom streng. days er dit bedste bud på, hvor mange dage fra i dag den bør ligge. '+(t.by?'Den skal ligge senest '+t.by+'. ':'')+'Et foreløbigt bud er '+t.date+'. why er højst 6 ord om hvorfor, uden punktum. Personens egne rettelser peger på cirka '+hz(t.cat)+' dage for kategorien '+t.cat+'. Fordel fristerne, så de ikke ligger oven i hinanden. Brug det, personen skriver om sig selv, til at vælge dag og prioritet: '+JSON.stringify(me().slice(0,2000))+' Andre åbne opgaver: '+JSON.stringify(tasks.filter(x=>!x.done&&x.id!==id).slice(0,25).map(x=>[x.text,x.date]))+'. rep er 0, 1, 7 eller 30 efter hvor ofte den gentages. goal er antal gange hvis det er et mål, ellers 0. text er opgaven uden dato og gentagelse, med stort begyndelsesbogstav. Svar kun med JSON: {"cat":"","date":"","days":0,"why":"","rep":0,"goal":0,"text":""}');
     const x=tasks.find(y=>y.id===id);
     if(!x||x.done||x.text!==asked||!r)return; // fortrudt eller ændret imens
     if(typeof r.cat==='string'&&r.cat.trim()){x.cat=r.cat.trim().slice(0,30);addCat(x.cat)}
-    if(x.auto){if(isDay(r.date)){x.date=r.date;x.auto=false}else if(Number(r.days)>0&&Number(r.days)<=365)x.date=day(Math.round(Number(r.days)))}
+    if(x.auto){if(isDay(r.date)){x.date=r.date;x.auto=false}else if(Number(r.days)>=0&&Number(r.days)<=365&&r.days!==''){const d=day(Math.round(Number(r.days)));x.date=x.by&&d>x.by?x.by:d;if(typeof r.why==='string'&&r.why.trim()&&!x.by)x.why=r.why.trim().slice(0,60)}}
     if([1,7,30].includes(r.rep))x.rep=r.rep;
     if(Number(r.goal)>1)x.goal=Number(r.goal);
     if(typeof r.text==='string'&&r.text.trim())x.text=r.text.trim();
@@ -262,49 +442,68 @@ function dayItems(d){
 }
 function plain(t,label){
   const r=el('div',null,'item'),b=btn(t.text,()=>details(t),'txt'),s=el('small'),dot=el('span',null,'dot');
-  dot.style.background=col(t.cat);s.append(dot,t.cat+' · '+label);b.append(s);r.append(b);return r;
+  dot.style.background=col(t.cat);s.append(dot,t.cat+' · '+label);b.append(s);r.classList.add('ok');r.append(b);return r;
+}
+const SPANS=[['1','1 dag'],['3','3 dage'],['7','7 dage'],['14','14 dage'],['m','Måned']],DETS=[['k','Kort'],['n','Normal'],['a','Alt']];
+const calset={span:'m',det:'n',done:true,rep:true,...load('calset',{})};
+if(!SPANS.some(x=>x[0]===calset.span))calset.span='m';
+if(!DETS.some(x=>x[0]===calset.det))calset.det='n';
+let calOpen=false;
+function setCal(o){Object.assign(calset,o);store('calset',calset);render()}
+function seg(opts,value,fn,label){const s=el('div',null,'seg');s.setAttribute('role','group');s.setAttribute('aria-label',label);opts.forEach(([v,l])=>{const b=btn(l,()=>fn(v));b.setAttribute('aria-pressed',v===value);s.append(b)});return s}
+function dayBlock(d){ // én dag med overskrift, ting og en plus-knap
+  const v=$('view'),today=day(0),it=dayItems(d),o={det:calset.det,day:true};
+  const h=el('h2',cap1(d===today?'i dag':d===day(1)?'i morgen':long(d)));
+  if(d===today||d===day(1))h.append(el('span',short(d),'n'));
+  if(d>=today){const b=btn('+',()=>openAdd(d));b.setAttribute('aria-label','Tilføj '+long(d));h.append(b)}
+  const rows=[...it.due.sort(byTime).map(t=>row(t,o)),...(calset.rep?it.rep.map(t=>plain(t,'gentages')):[]),...(calset.done?[...it.done.map(t=>row(t,o)),...it.hab.map(t=>plain(t,'vane, gjort'))]:[])];
+  v.append(h,rows.length?group(rows):el('small','Intet planlagt'));
 }
 function calView(){
-  const v=$('view'),today=day(0),[y,m]=calMonth.split('-').map(Number),first=calMonth+'-01',last=iso(new Date(y,m,0,12));
-  const move=n=>{calMonth=iso(new Date(y,m-1+n,1,12)).slice(0,7);calDay=calMonth===today.slice(0,7)?today:calMonth+'-01';render()};
-  const bar=el('div',null,'mon'),prevB=btn('‹',()=>move(-1)),nextB=btn('›',()=>move(1)),name=new Date(first+'T12:00').toLocaleDateString('da-DK',{month:'long',year:'numeric'});
-  prevB.setAttribute('aria-label','Forrige måned');nextB.setAttribute('aria-label','Næste måned');
-  bar.append(el('h2',name[0].toUpperCase()+name.slice(1)));
+  const v=$('view'),today=day(0),month=calset.span==='m',n=Number(calset.span)||0,[y,m]=calMonth.split('-').map(Number),first=calMonth+'-01',last=iso(new Date(y,m,0,12));
+  v.append(seg(SPANS,calset.span,s=>{calMonth=calDay.slice(0,7);setCal({span:s})},'Hvor mange dage'));
+  const more=el('details'),tick=(l,k)=>{const w=el('label',null,'tick'),i=el('input');i.type='checkbox';i.checked=calset[k];i.id='cal-'+k;i.onchange=()=>setCal({[k]:i.checked});w.append(i,l);return w};
+  more.open=calOpen;more.ontoggle=()=>{calOpen=more.open};
+  more.append(el('summary','Detaljer: '+DETS.find(x=>x[0]===calset.det)[1].toLowerCase()),seg(DETS,calset.det,s=>setCal({det:s}),'Hvor mange detaljer'),tick('Vis det, der er klaret','done'),tick('Vis kommende gentagelser','rep'));v.append(more);
+  const move=s=>{if(month){calMonth=iso(new Date(y,m-1+s,1,12)).slice(0,7);calDay=calMonth===today.slice(0,7)?today:calMonth+'-01'}else{calDay=day(s*n,calDay);calMonth=calDay.slice(0,7)}render()};
+  const bar=el('div',null,'mon'),prevB=btn('‹',()=>move(-1)),nextB=btn('›',()=>move(1));
+  prevB.setAttribute('aria-label','Tilbage');nextB.setAttribute('aria-label','Frem');
+  bar.append(el('h2',month?cap1(new Date(first+'T12:00').toLocaleDateString('da-DK',{month:'long',year:'numeric'})):n===1?cap1(long(calDay)):short(calDay)+' til '+short(day(n-1,calDay))));
   if(calDay!==today)bar.append(btn('I dag',()=>{calDay=today;calMonth=today.slice(0,7);render()}));
-  bar.append(prevB,nextB);
+  bar.append(prevB,nextB);v.append(bar);
+  const open=openTasks(),late=open.filter(t=>!t.habit&&t.date&&t.date<today),hb=open.filter(t=>t.habit&&hcount(t)<t.habit.n),o={det:calset.det};
+  const extra=()=>{if(late.length){head('Over tiden',late.length);list(late,'',o)}if(hb.length){head('Vaner');list(hb,'',o)}};
+  if(!month){for(let i=0;i<n;i++)dayBlock(day(i,calDay));if(calDay===today)extra();return}
   const g=el('div',null,'cal');
   ['man','tir','ons','tor','fre','lør','søn'].forEach(x=>g.append(el('small',x)));
   for(let d=mondayOf(first);d<first;d=day(1,d))g.append(el('span'));
   for(let d=first;d<=last;d=day(1,d)){
-    const it=dayItems(d),todo=[...it.due,...it.rep],b=btn(Number(d.slice(8)),()=>{calDay=d;render();document.querySelector('[data-d="'+d+'"]')?.focus()},d===today?'today':''),dots=el('i');
+    const it=dayItems(d),todo=[...it.due,...(calset.rep?it.rep:[])],b=btn(Number(d.slice(8)),()=>{calDay=d;render();document.querySelector('[data-d="'+d+'"]')?.focus()},d===today?'today':''),dots=el('i');
     [...new Set(todo.map(t=>t.cat))].slice(0,3).forEach(c=>{const x=el('b');x.style.background=col(c);dots.append(x)});
     b.dataset.d=d;b.setAttribute('aria-pressed',d===calDay);b.setAttribute('aria-label',fmt(d)+(todo.length?', '+todo.length+' ting':''));b.append(dots);g.append(b);
   }
-  v.append(bar,g);
-  const it=dayItems(calDay),open=openTasks();
-  head(calDay===today?'I dag':calDay===day(1)?'I morgen':fmt(calDay));
-  list(it.due);v.append(...it.rep.map(t=>plain(t,'gentages, forventet')));
-  if(!it.due.length&&!it.rep.length)v.append(el('small','Intet planlagt.'));
-  if(calDay>=today){const a=el('div',null,'acts'),d=calDay;a.append(btn('+ Tilføj denne dag',()=>openAdd(d),'main'));v.append(a)}
-  if(calDay===today){
-    const late=open.filter(t=>!t.habit&&t.date&&t.date<today),hb=open.filter(t=>t.habit&&hcount(t)<t.habit.n);
-    if(late.length){head('Over tiden');list(late)}
-    if(hb.length){head('Vaner');list(hb)}
-  }
-  if(it.done.length||it.hab.length){head('Klaret');list(it.done);v.append(...it.hab.map(t=>plain(t,'vane')))}
-  const from=calDay>today?calDay:today,by={};
-  open.filter(t=>!t.habit&&t.date>from&&t.date<=day(60,from)).forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
-  Object.keys(by).sort().forEach((d,i)=>{if(!i)v.append(el('h2','Kommende','next'));v.append(el('small',d===day(1)?'I morgen':fmt(d),'when'));list(by[d])});
+  v.append(g);dayBlock(calDay);
+  if(calDay===today)extra();
+  const from=calDay>today?calDay:today,next=open.filter(t=>!t.habit&&t.date>from&&t.date<=day(30,from));
+  if(next.length){head('Kommende',next.length);list(next,'',o)}
 }
 
 /* ---------- Råd: små handlinger ---------- */
-const spread=()=>{movable().forEach((t,i)=>{t.date=day(1+Math.floor(i/2))});save('Forslagene er fordelt på de næste dage')};
+const spread=()=>{movable().forEach((t,i)=>{const d=day(1+Math.floor(i/2));t.date=t.by&&d>t.by?(t.by>day(0)?t.by:day(0)):d});save('Forslagene er fordelt på de næste dage')};
 const spreadAct=()=>movable().length?['Flyt det, der kan vente',spread]:null;
 const RULES={
   forsinket:{name:'For mange forsinkede',lim:3,unit:'opgaver',step:1,run:(L,open)=>{const n=open.filter(t=>t.date&&t.date<day(0)).length;return n>=L&&{v:n,text:`${n} opgaver er over tiden. Vælg en, du gør nu, og giv resten en ny dato.`,act:spreadAct()}}},
   vane:{name:'Vaner der halter',run:()=>{
     const h=tasks.find(t=>{if(!t.habit||t.done)return false;const need=t.habit.n-hcount(t);return need>0&&(t.habit.per==='d'?new Date().getHours()>=16:need>=daysLeft(t.habit.per))});
     return h&&{text:`"${h.text}" mangler ${h.habit.n-hcount(h)} ${PD[h.habit.per]}. I dag er et godt tidspunkt.`}}},
+  dagen:{name:'For meget på en dag',lim:5,unit:'ting',step:1,run:(L,open)=>{const c=tune.r.dagen?.lim||prof().cap||L,n=open.filter(t=>!t.habit&&t.date===day(0)).length;return n>c&&movable().length&&{v:n,text:`Du har ${n} ting i dag, og ${c} er nok for dig. Skal resten vente?`,act:spreadAct()}}},
+  foedsel:{name:'Fødselsdage fra Om mig',run:()=>{
+    const b=prof().born.find(b=>b.who&&gap(day(0),b.date)<=14&&!tasks.some(t=>t.text.toLowerCase().includes(b.who.toLowerCase())&&(!t.done||t.at>=day(-30))));if(!b)return null;
+    const n=gap(day(0),b.date),who=b.who[0].toUpperCase()+b.who.slice(1);
+    return {text:`${who} har fødselsdag ${n?n===1?'i morgen':'om '+n+' dage':'i dag'}.`,act:['Læg gave på listen',()=>add(smart('Gave til '+b.who))]}}},
+  fokus:{name:'Det, du gerne vil mere af',run:()=>{
+    const c=prof().focus.find(c=>!tasks.some(t=>t.cat===c&&(!t.done||t.at>=day(-7))));
+    return c&&{text:`${c} er vigtigt for dig, men der er intet på planen.`,act:['Tilføj noget',()=>openAdd()]}}},
   ros:{name:'Ros',lim:3,unit:'opgaver',step:1,run:L=>{const n=tasks.filter(t=>t.done&&t.at===day(0)).length;return n>=L&&{v:n,text:`Du har klaret ${n} opgaver i dag. Det er nok til at holde fri med god samvittighed.`}}}
 };
 const rs=id=>({w:1,lim:RULES[id].lim,cd:1,up:0,down:0,...tune.r[id]});
@@ -313,7 +512,7 @@ function advices(open){
   return Object.keys(RULES).map(id=>{
     const s=rs(id);if(s.w<=0||s.ans&&gap(s.ans,day(0))<s.cd)return null;
     const a=RULES[id].run(s.lim,open);return a?{id,w:s.w,...a}:null;
-  }).filter(Boolean).sort((a,b)=>b.w-a.w).slice(0,3);
+  }).filter(Boolean).sort((a,b)=>b.w-a.w).slice(0,prof().calm?1:2);
 }
 function rate(a,kind){
   const s=rs(a.id),R=RULES[a.id],o={ans:day(0)};let msg;
@@ -351,11 +550,11 @@ function learnView(){
 }
 
 /* ---------- Backup ---------- */
-const pack=()=>JSON.stringify({app:'medvind',v:1,saved:day(0),tasks,me:me(),tune});
+const pack=()=>JSON.stringify({app:'stund',v:2,saved:day(0),tasks,me:me(),tune});
 function unpack(text){
-  let d;try{d=JSON.parse(text)}catch(e){return toast('Det ligner ikke en backup fra Medvind.',false)}
+  let d;try{d=JSON.parse(text)}catch(e){return toast('Det ligner ikke en backup fra Stund.',false)}
   const inc=(Array.isArray(d)?d:Array.isArray(d?.tasks)?d.tasks:null)?.map(norm).filter(Boolean);
-  if(!inc)return toast('Det ligner ikke en backup fra Medvind.',false);
+  if(!inc)return toast('Det ligner ikke en backup fra Stund.',false);
   let fresh=0,upd=0;
   inc.forEach(t=>{addCat(t.cat);const i=tasks.findIndex(x=>x.id===t.id);if(i<0){tasks.push(t);fresh++}else if((t.mod||0)>(tasks[i].mod||0)){tasks[i]=t;upd++}});
   if(typeof d.me==='string'&&d.me&&!me())store('me',d.me);
@@ -363,14 +562,14 @@ function unpack(text){
     for(const id in RULES){const s=d.tune.r?.[id];if(!s)continue;const o={};for(const k of ['w','lim','cd','up','down'])if(Number.isFinite(s[k])&&s[k]>=0)o[k]=s[k];if(isDay(s.ans))o.ans=s.ans;tune.r[id]=o}
     for(const c in d.tune.hz||{})if(d.tune.hz[c]>0&&d.tune.hz[c]<=180)tune.hz[c]=Number(d.tune.hz[c]);
   }
-  store('tune',tune);
+  store('tune',tune);if(!(d.v>=2))replan();
   save(`Hentet: ${fresh} nye og ${upd} opdaterede ting`);
 }
 function dataView(){
   const v=$('view'),a=el('div',null,'acts');
   v.append(el('p','Alt ligger kun i denne browser. Tag en backup, hvis du skifter telefon, eller hvis du vil have dine ting over på en anden enhed.'));
   a.append(btn('Kopiér backup',async()=>{const s=pack();try{await navigator.clipboard.writeText(s);toast('Backup er kopieret',false)}catch(e){ta.value=s;ta.select();toast('Marker og kopiér teksten i feltet',false)}},'main'));
-  if(!window.claude)a.append(btn('Gem som fil',()=>{const l=el('a');l.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));l.download='medvind-'+day(0)+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)}));
+  if(!window.claude)a.append(btn('Gem som fil',()=>{const l=el('a');l.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));l.download='stund-'+day(0)+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)}));
   const ta=el('textarea'),file=el('input');ta.id='bk';ta.rows=5;ta.placeholder='Indsæt en backup her';ta.setAttribute('aria-label','Backup');
   file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Vælg backupfil');file.onchange=async()=>{if(file.files[0])unpack(await file.files[0].text())};
   const b=el('div',null,'acts');b.append(btn('Hent ind',()=>unpack(ta.value)));
@@ -379,8 +578,8 @@ function dataView(){
 
 /* ---------- Dialoger ---------- */
 function horizon(t){
-  const d=$('dlg'),f=el('form'),h=el('h2','Tidshorisont: '+t.text);f.method='dialog';f.style.gridTemplateColumns='1fr 1fr';h.style.gridColumn='1/-1';f.append(h);
-  const set=v=>{d.close();learnDate(t,v);t.date=v;t.auto=false;save()};
+  const d=$('dlg'),f=el('form'),h=el('h2','Hvornår? '+t.text);f.method='dialog';f.style.gridTemplateColumns='1fr 1fr';h.style.gridColumn='1/-1';f.append(h);
+  const set=v=>{d.close();learnDate(t,v);t.date=v;t.auto=false;delete t.by;delete t.why;save('Flyttet')};
   [['I dag',0],['I morgen',1],['3 dage',3],['1 uge',7],['2 uger',14],['1 måned',30],['3 måneder',90]].forEach(([l,n])=>f.append(btn(l,()=>set(day(n)))));
   const di=el('input');di.type='date';di.value=t.date||'';di.setAttribute('aria-label','Vælg dato');
   f.append(btn('Ingen frist',()=>set('')),di,btn('Brug datoen',()=>{if(isDay(di.value))set(di.value)},'main'));
@@ -388,26 +587,29 @@ function horizon(t){
 }
 function details(t){
   const d=$('dlg'),f=el('form');f.method='dialog';
-  const perN=el('input'),perU=el('select'),text=el('input'),catSel=el('select'),date=el('input'),note=el('textarea'),price=el('input'),rep=el('select');
+  const perN=el('input'),perU=el('select'),text=el('input'),catSel=el('select'),date=el('input'),time=el('input'),note=el('textarea'),price=el('input'),rep=el('select');
   const lab=(l,e)=>{const w=el('label');w.append(el('small',l),e);e.style.width='100%';return w};
   perN.type='number';perN.min=1;perN.value=t.habit?t.habit.n:1;[['d','gange pr. dag'],['w','gange pr. uge'],['m','gange pr. måned']].forEach(([v,l])=>perU.add(new Option(l,v)));if(t.habit)perU.value=t.habit.per;
   const hab=t.habit?[el('small','Seneste perioder, nyeste først: '+hreport(t).join(', ')),perN,perU,btn('Fjern sidste gang',()=>{(t.sessions||[]).pop();d.close();save()})]:[];
   [[0,'Gentages ikke'],[1,'Hver dag'],[7,'Hver uge'],[30,'Hver 30. dag']].forEach(([v,l])=>rep.add(new Option(l,v)));rep.value=t.rep||0;
-  CATS.forEach(c=>catSel.add(new Option(c,c)));catSel.value=t.cat;text.value=t.text;date.type='date';date.value=t.date||'';note.value=t.note||'';note.placeholder='Fx størrelse, butik eller link';price.type='number';price.value=t.price||'';
+  CATS.forEach(c=>catSel.add(new Option(c,c)));catSel.value=t.cat;text.value=t.text;date.type='date';date.value=t.date||'';note.value=t.note||'';time.type='time';time.value=t.time||'';price.type='number';price.value=t.price||'';
   const before=tasks.filter(x=>x.done&&x.at&&x.text.toLowerCase()===t.text.toLowerCase()).map(x=>x.at).sort();
   const when=t.date||day(0),cal=el('a','Læg i Google Kalender','btn');
-  cal.target='_blank';cal.rel='noopener';cal.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.text)+'&dates='+when.replaceAll('-','')+'/'+day(1,when).replaceAll('-','');
+  cal.target='_blank';cal.rel='noopener';const gd=when.replaceAll('-',''),gt=t.time&&t.time<'23:00'?t.time.replace(':','')+'00':'';
+  cal.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.text)+'&dates='+(gt?gd+'T'+gt+'/'+gd+'T'+String(Number(gt.slice(0,2))+1).padStart(2,'0')+gt.slice(2):gd+'/'+day(1,when).replaceAll('-',''));
   const mail=el('a','Send som mail','btn');mail.href='mailto:?subject='+encodeURIComponent(t.text)+'&body='+encodeURIComponent(t.note||'');
   const keep=()=>{
     if(t.habit)t.habit={n:Math.max(1,Number(perN.value)||1),per:perU.value};
     if(catSel.value===t.cat)learnDate(t,date.value);
+    if(date.value!==t.date){delete t.by;delete t.why}
+    if(time.value)t.time=time.value;else delete t.time;
     Object.assign(t,{text:text.value.trim()||t.text,cat:catSel.value,auto:date.value===t.date&&!!t.auto,date:date.value,note:note.value,price:price.value,rep:t.habit?0:Number(rep.value)});
     d.close();save('Gemt');
   };
   f.onsubmit=e=>{e.preventDefault();keep()};
   const ok=el('button','Gem','main');
-  f.append(lab('Ting',text),lab('Kategori',catSel),...(t.habit?hab:[lab('Frist',date),lab('Gentagelse',rep)]),lab('Pris i kr.',price),lab('Noter',note),ok,
-    el('small',before.length?`Gjort ${before.length} ${before.length===1?'gang':'gange'}, sidst ${fmt(before.at(-1))}`:'Ikke gjort før'),...(t.auto?[el('small','Fristen er et forslag. Ret den, så rammer det næste forslag bedre.')]:[]),
+  f.append(lab('Ting',text),lab('Kategori',catSel),...(t.habit?hab:[lab('Dag',date),lab('Klokken',time),lab('Gentagelse',rep)]),lab('Pris i kr.',price),lab('Noter',note),ok,
+    el('small',before.length?`Gjort ${before.length} ${before.length===1?'gang':'gange'}, sidst ${fmt(before.at(-1))}`:'Ikke gjort før'),...(t.auto?[el('small','Dagen er et forslag'+(t.why?': '+t.why:'')+'. Ret den, så rammer det næste bedre.')]:[]),
     ...(t.done||t.habit?[]:[btn('Tjek ind: fremgang',()=>{d.close();checkin(t,'go')}),btn('Skub 3 dage',()=>{d.close();checkin(t,'push')})]),cal,mail,
     btn('Gør igen',()=>{d.close();add({text:t.text,cat:t.cat,date:day(0)})}),
     btn('Slet',()=>{d.close();tasks=tasks.filter(x=>x!==t);save('Slettet')}),btn('Luk',()=>d.close()));
@@ -419,7 +621,7 @@ let voice=null,micOn=false;
 function setMic(v){micOn=v;document.querySelectorAll('.micbtn').forEach(b=>b.textContent=v?'Stop':'Indtal')}
 function said(text){
   const a=$('me-text');
-  if(tab==='me'&&a){a.value=(a.value+' '+text).trim();store('me',a.value)}
+  if(tab==='me'&&a&&!$('add').open){a.value=(a.value+' '+text).trim();store('me',a.value);showGot()}
   else{const t=$('text');t.value=(t.value?t.value+'\n':'')+text.trim();store('draft',JSON.stringify(t.value));pv()}
 }
 function setupVoice(){
@@ -433,78 +635,113 @@ function micBtn(){
 }
 
 /* ---------- Visning ---------- */
-function row(t){
-  const late=!t.done&&t.date&&t.date<day(0),r=el('div',null,'item'+(late?' late':''));
+function finish(t,r,box){
+  if(t.habit){countUp(t);navigator.vibrate?.(12);save('Talt op');return}
+  if(!box.checked){reopen(t);save('Genåbnet');return}
+  complete(t);store('tasks',JSON.stringify(tasks));navigator.vibrate?.(12);r.classList.add('gone');
+  setTimeout(()=>{if(JSON.stringify(tasks)!==prev)save('Klaret')},matchMedia('(prefers-reduced-motion:reduce)').matches?0:450); // lad fluebenet nå at blive set
+}
+const REP={1:'hver dag',7:'hver uge',30:'hver måned'};
+function row(t,o={}){ // o.det: k kort, n normal, a alt. o.day: dagen står allerede i overskriften
+  const late=!t.done&&t.date&&t.date<day(0),det=o.det||'n',r=el('div',null,'item'+(late?' late':'')+(t.done?' ok':'')+(det==='k'?' tight':''));
   const box=el('input');box.type='checkbox';box.checked=t.done&&!t.habit;box.setAttribute('aria-label',(t.habit?'Tæl op: ':'Færdig: ')+t.text);
-  box.onchange=()=>{if(t.habit){countUp(t);save('Talt op');return}box.checked?complete(t):reopen(t);save(box.checked?'Klaret':'Genåbnet')};
-  const b=btn(t.text,()=>details(t),'txt'),sm=el('small'),dot=el('span',null,'dot');dot.style.background=col(t.cat);
-  sm.append(dot,[t.cat,t.done&&t.at?'klaret '+fmt(t.at):'',late?'over tiden':'',t.rep?'gentages':'',t.price?num(t.price)+' kr.':''].filter(Boolean).join(' · '));b.append(sm);r.style.setProperty('--c',col(t.cat));
-  const bar=(label,v,max)=>{const p=el('progress');p.max=max;p.value=Math.min(v,max);b.append(el('small',label),p)};
-  if(t.habit){const c=hcount(t);bar(`${c} af ${t.habit.n} ${PD[t.habit.per]}${c>=t.habit.n?' · klaret':''}`,c,t.habit.n)}
-  else if(t.goal){const c=t.done?t.goal:t.n;bar(`${c} af ${t.goal}${pace(t)}`,c,t.goal)}
-  else if(t.p&&!t.done)bar(t.p+'% færdig',t.p,100);
+  box.onchange=()=>finish(t,r,box);r.style.setProperty('--c',col(t.cat));
+  const b=btn(t.text,()=>details(t),'txt');
+  if(det!=='k'){
+    const sm=el('small'),dot=el('span',null,'dot');dot.style.background=col(t.cat);
+    sm.append(dot,[t.cat,t.done&&t.at?'klaret '+rel(t.at):'',!t.done&&t.auto&&t.why?t.why:'',REP[t.rep]||'',t.price?num(t.price)+' kr.':''].filter(Boolean).join(' · '));b.append(sm);
+    const bar=(label,v,max)=>{const p=el('progress');p.max=max;p.value=Math.min(v,max);b.append(el('small',label),p)};
+    if(t.habit){const c=hcount(t);bar(`${c} af ${t.habit.n} ${PD[t.habit.per]}${c>=t.habit.n?' · klaret':''}`,c,t.habit.n)}
+    else if(t.goal){const c=t.done?t.goal:t.n;bar(`${c} af ${t.goal}${pace(t)}`,c,t.goal)}
+    else if(t.p&&!t.done)bar(t.p+'% færdig',t.p,100);
+  }
+  if(det==='a'){
+    if(t.note)b.append(el('small',t.note));
+    b.append(el('small',[t.auto&&t.date?'foreslået dag':'',t.created?'skrevet '+short(t.created):''].filter(Boolean).join(' · ')));
+  }
   r.append(box,b);
-  if(!t.done&&!t.habit)r.append(btn(t.date?(t.auto?'ca. ':'')+short(t.date):'Frist',()=>horizon(t),'chip'));
+  if(!t.done&&!t.habit){
+    const clock=t.time?t.time.replace(':','.'):'',c=btn(o.day?clock||'Flyt':t.date?rel(t.date)+(clock?' '+clock:''):'Vælg dag',()=>horizon(t),'chip'+(t.auto&&!late?' sug':''));
+    c.setAttribute('aria-label',(t.date?fmt(t.date)+(clock?' kl. '+clock:'')+(t.auto?', forslag':''):'Ingen dag')+'. Flyt '+t.text);r.append(c);
+  }
   if(t.goal&&!t.done&&!t.habit)r.append(btn('+1',()=>{t.n=(t.n||0)+1;if(t.n>=t.goal)complete(t);save()}));
   return r;
 }
-function list(items,empty){const v=$('view');items.length?v.append(...items.map(row)):empty&&v.append(el('small',empty))}
-function head(t){$('view').append(el('h2',t))}
+function group(nodes){const g=el('div',null,'group');g.append(...nodes);return g}
+function list(items,empty,o){const v=$('view');items.length?v.append(group(items.map(t=>row(t,o)))):empty&&v.append(el('small',empty))}
+function head(t,n){const h=el('h2',t);if(n)h.append(el('span',n,'n'));$('view').append(h)}
 function stats(a){const s=el('div',null,'stats');a.forEach(([n,l])=>{const d=el('div',n);d.append(el('small',l));s.append(d)});$('top').append(s)}
-const openTasks=()=>tasks.filter(t=>!t.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+const byTime=(a,b)=>(a.time||'99').localeCompare(b.time||'99')||prof().focus.includes(b.cat)-prof().focus.includes(a.cat);
+const openTasks=()=>tasks.filter(t=>!t.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||byTime(a,b));
+function buckets(open){
+  const t0=day(0),t1=day(1),t7=day(7),a=open.filter(t=>!t.habit);
+  return {late:a.filter(t=>t.date&&t.date<t0),today:a.filter(t=>t.date===t0),habits:open.filter(t=>t.habit&&hcount(t)<t.habit.n),tomorrow:a.filter(t=>t.date===t1),week:a.filter(t=>t.date>t1&&t.date<=t7),later:a.filter(t=>t.date>t7),none:a.filter(t=>!t.date)};
+}
 function searchList(){
   const hits=tasks.filter(t=>t.done&&(t.text+' '+t.cat+' '+(t.note||'')).toLowerCase().includes(query)).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
-  $('results').replaceChildren(...(hits.length?hits.slice(0,150).map(row):[el('small','Ingen ting fundet.')]));
+  $('results').replaceChildren(hits.length?group(hits.slice(0,150).map(t=>row(t))):el('small','Ingen ting fundet.'));
 }
 const split=v=>v.split(/\n|;/).map(l=>l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/,'').trim()).filter(Boolean);
 function pv(){
   const a=split($('text').value);
   if(a.length>1){$('pv').textContent=a.length+' ting tilføjes, hver for sig'+(addDay?' · '+fmt(addDay):'');return}
-  if(!a.length){$('pv').textContent=addDay?'Tilføjes '+fmt(addDay)+', hvis du ikke skriver en anden dag':'Skriv fx: støvsug hver søndag, køb sko 600 kr eller løb 3 gange om ugen';return}
-  const o=smart(a[0],addDay);$('pv').textContent='Lægges i '+o.cat+(o.date?' · '+(o.auto?'forslag: ca. ':'')+fmt(o.date):'')+(o.rep?' · gentages':'')+(o.habit?' · '+o.habit.n+' pr. '+{d:'dag',w:'uge',m:'måned'}[o.habit.per]:'')+(o.goal?' · mål på '+o.goal:'')+(o.price?' · '+o.price+' kr.':'');
+  if(!a.length){$('pv').textContent=addDay?'Tilføjes '+fmt(addDay)+', hvis du ikke skriver en anden dag':'';return}
+  const o=smart(a[0],addDay);$('pv').textContent=o.cat+(o.date?' · '+(o.auto?'forslag: ':'')+fmt(o.date)+(o.time?' kl. '+o.time.replace(':','.'):''):'')+(o.why?' · '+o.why:'')+(o.rep?' · '+REP[o.rep]:'')+(o.habit?' · '+o.habit.n+' pr. '+{d:'dag',w:'uge',m:'måned'}[o.habit.per]:'')+(o.goal?' · mål på '+o.goal:'')+(o.price?' · '+o.price+' kr.':'');
+}
+function showGot(){
+  const g=$('got');if(!g)return;const a=profLines();
+  if(!a.length){g.replaceChildren(el('small',me().trim()?'Appen fandt ikke noget, den kan planlægge efter endnu. Ugedage, datoer, mål og et antal ting om dagen kan den bruge.':'Her kan du se, hvad appen får ud af din tekst.'));return}
+  const u=el('ul',null,'group got');a.forEach(x=>u.append(el('li',x)));g.replaceChildren(u);
 }
 function render(){
   const today=day(0),open=openTasks(),done=tasks.filter(t=>t.done);seenDay=today;
-  $('title').textContent=tabs[tab];document.documentElement.style.setProperty('--acc',look[tab]);$('top').replaceChildren();$('view').replaceChildren();
+  $('title').textContent=tabs[tab];$('top').replaceChildren();$('view').replaceChildren();
   if($('add').open)$('micslot').replaceChildren(micBtn());
   if(tab==='now'){
-    $('top').append(btn('+ Tilføj',()=>openAdd(),'main'));
-    const active=new Set(done.map(t=>t.at));tasks.forEach(t=>(t.sessions||[]).forEach(d=>active.add(d)));
-    let streak=0;const off=active.has(today)?0:1;while(active.has(day(-streak-off)))streak++;
-    stats([[open.filter(t=>!t.habit).length,'tilbage'],[done.filter(t=>t.at>=day(-6)).length,'klaret på 7 dage'],[streak,streak===1?'dag i træk':'dage i træk']]);
+    const b=buckets(open),did=done.filter(t=>t.at===today).length,left=b.late.length+b.today.length,all=did+left,d=el('div',null,'day');
+    d.append(el('small',cap1(long(today))),el('b',!all?'Intet planlagt i dag':left?`${did} af ${all} klaret`:'Alt for i dag er klaret'));
+    if(all){const p=el('progress');p.max=all;p.value=did;p.setAttribute('aria-label','Klaret i dag');d.append(p)}
+    $('top').append(d);
+    if(b.late.length){head('Over tiden',b.late.length);list(b.late)}
+    if(b.today.length){head('I dag',b.today.length);list(b.today,'',{day:true})}
+    if(b.habits.length){head('Vaner');list(b.habits)}
     $('view').append(...advices(open).map(adviceCard));
-    const hb=open.filter(t=>t.habit&&hcount(t)<t.habit.n),soon=open.filter(t=>t.date&&t.date<=day(1)),di=open.filter(t=>due(t)&&!soon.includes(t)).slice(0,3);
-    head('Haster');list(soon,'Intet haster.');
-    if(hb.length){head('Vaner');list(hb)}
-    if(di.length){head('Tjek ind');di.forEach(t=>{const q=el('div',null,'acts');q.append(btn('Har gjort fremskridt',()=>checkin(t,'go')),btn('Skub 3 dage',()=>checkin(t,'push')));$('view').append(row(t),q)})}
-    const later=open.filter(t=>!t.habit&&!soon.includes(t)&&!di.includes(t));
-    head('Senere');list(later.slice(0,6),'Ingen.');
-    if(later.length>6)$('view').append(btn('Se alle opgaver',()=>go('all')));
+    if(b.tomorrow.length){head('I morgen',b.tomorrow.length);list(b.tomorrow,'',{day:true})}
+    if(b.week.length){head('De næste 7 dage',b.week.length);list(b.week)}
+    const later=[...b.later,...b.none];
+    if(later.length){head('Senere',later.length);list(later.slice(0,5));if(later.length>5){const a=el('div',null,'acts');a.append(btn('Se alle opgaver',()=>go('all')));$('view').append(a)}}
+    const di=[...b.week,...b.later,...b.none].filter(due)[0];
+    if(di){head('Hvordan går det med den her?');const q=el('div',null,'acts');q.append(btn('Jeg er kommet videre',()=>checkin(di,'go')),btn('Skub 3 dage',()=>checkin(di,'push')));$('view').append(group([row(di)]),q)}
+    if(!open.length)$('view').append(el('small','Tryk Tilføj forneden, og skriv det, du skal huske.'));
   }else if(tab==='all'){
-    [...new Set(open.map(t=>t.cat))].forEach(c=>{head(c);list(open.filter(t=>t.cat===c))});
+    $('top').append(seg([['tid','Efter tid'],['cat','Efter kategori']],sortBy,s=>{sortBy=s;store('sort',JSON.stringify(s));render()},'Sortering'));
+    if(sortBy==='cat')[...new Set(open.map(t=>t.cat))].forEach(c=>{const a=open.filter(t=>t.cat===c);head(c,a.length);list(a)});
+    else{const b=buckets(open);[['late','Over tiden'],['today','I dag'],['tomorrow','I morgen'],['week','De næste 7 dage'],['later','Senere'],['none','Uden dag']].forEach(([k,l])=>{if(b[k].length){head(l,b[k].length);list(b[k])}});const h=open.filter(t=>t.habit);if(h.length){head('Vaner',h.length);list(h)}}
     if(!open.length)list([],'Listen er tom.');
   }else if(tab==='data')dataView();
   else if(tab==='goals'){
     const g=tasks.filter(t=>t.habit||t.goal).sort((a,b)=>a.done-b.done);
     [...new Set(g.map(t=>t.cat))].forEach(c=>{head(c);list(g.filter(t=>t.cat===c))});
-    if(!g.length)list([],'Tilføj fx: løb 3 gange om ugen, eller løb 10 gange inden for 2 måneder.');
+    if(!g.length)list([],'Ingen mål eller vaner endnu.');
   }else if(tab==='me'){
-    const a=el('textarea');a.id='me-text';a.rows=10;a.value=me();a.placeholder='Hvem er du? Hvad vil du blive bedre til?';a.setAttribute('aria-label','Om mig');a.oninput=()=>store('me',a.value);
-    $('view').append(a,micBtn(),el('p'),el('small',window.claude?'Teksten gemmes i denne browser. Når du tilføjer en opgave, sendes starten af den med til Claude sammen med dine åbne opgaver, så fristen passer bedre.':'Teksten gemmes kun i denne browser og sendes ingen steder.'));learnView();
+    const a=el('textarea');a.id='me-text';a.rows=8;a.value=me();a.placeholder='Din uge, dine mål, fødselsdage og vigtige datoer, og hvor meget du vil nå på en dag.';a.setAttribute('aria-label','Om mig');a.oninput=()=>{store('me',a.value);showGot()};
+    const got=el('div'),re=el('div',null,'acts');got.id='got';re.append(btn('Brug det på mine forslag',()=>{const n=replan();n?save(n===1?'1 forslag er flyttet':n+' forslag er flyttet'):toast('Dine forslag passer allerede.',false)},'main'));
+    $('view').append(a,micBtn(),el('h2','Sådan bruger appen det'),got,re);showGot();
+    $('view').append(el('p'),el('small',window.claude?'Teksten gemmes i denne browser. Når du tilføjer en opgave, sendes starten af den med til Claude sammen med dine åbne opgaver, så fristen passer bedre.':'Teksten gemmes kun i denne browser og sendes ingen steder.'));learnView();
   }else if(tab==='buy'){
     const b=done.filter(t=>t.cat==='Indkøb'),o=open.filter(t=>t.cat==='Indkøb'),sum=a=>num(a.reduce((s,t)=>s+(Number(t.price)||0),0));
     stats([[o.length,'skal købes'],[sum(o),'kr. på listen'],[sum(b.filter(t=>(t.at||'').startsWith(today.slice(0,7)))),'kr. denne måned']]);
-    head('Skal købes');list(o,'Tilføj fx: køb sko 600 kr');
+    head('Skal købes');list(o,'Intet på listen.');
     head('Købt');list(b.slice(-50).reverse(),'Intet købt endnu.');
   }else if(tab==='cal')calView();
   else{
-    const s=el('input');s.type='search';s.id='search';s.placeholder='Søg, fx sko eller støvsug';s.setAttribute('aria-label','Søg i historik');s.value=query;s.style.width='100%';
+    const s=el('input');s.type='search';s.id='search';s.placeholder='Søg i det, du har gjort';s.setAttribute('aria-label','Søg i historik');s.value=query;s.style.width='100%';
     s.oninput=()=>{query=s.value.toLowerCase();searchList()};
     const out=el('div');out.id='results';$('view').append(s,el('h2','Gjort før'),out);searchList();
   }
-  const mk=k=>{const b=btn(tabs[k],()=>go(k));b.setAttribute('aria-pressed',k===tab);b.style.setProperty('--c',look[k]);return b};
+  const mk=k=>{const b=btn(tabs[k],()=>go(k));b.setAttribute('aria-pressed',k===tab);return b};
   $('nav').replaceChildren(...Object.keys(tabs).map(mk));
-  $('bar').replaceChildren(...['now','all','cal'].map(mk));
+  $('bar').replaceChildren(...['now','all','cal'].map(mk),btn('+ Tilføj',()=>openAdd(tab==='cal'&&calDay>today?calDay:''),'main'));
 }
 function go(k){tab=k;if(k==='cal'){calDay=day(0);calMonth=calDay.slice(0,7)}if($('menu').open)$('menu').close();render();scrollTo(0,0)}
 function openAdd(d=''){addDay=d;$('micslot').replaceChildren(micBtn());pv();if(!$('add').open)$('add').showModal();$('text').focus()}
@@ -534,6 +771,7 @@ function incoming(){ // Tekst delt til appen, eller en genvej fra hjemmeskærmen
   else if(Object.hasOwn(tabs,q.get('tab')))tab=q.get('tab');
 }
 if(!window.claude)incoming();
+if(!(load('ver',0)>=2)){if(tasks.length&&replan()){prev=JSON.stringify(tasks);store('tasks',prev)}store('ver','2')} // ældre forslag får bedre frister
 setupVoice();render();
 if(!window.claude&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
