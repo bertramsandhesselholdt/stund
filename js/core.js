@@ -199,8 +199,8 @@ function parseText(raw,goals=[]){
   return r;
 }
 
-/* Ønsker: "Jeg ønsker mig nye løbesko 900 kr", "Ønske: rejse til Japan" */
-const WISH_RE=/^\s*(?:jeg\s+)?(?:ønsker\s+mig|ønske\s*:|ønsker\s*:|ønske\s+|vil\s+gerne\s+have|drømmer\s+om)\s*/i;
+/* Købeliste: "Køb mælk", "Skal købe løbesko 900 kr", "Jeg ønsker mig AirPods" */
+const WISH_RE=/^\s*(?:(?:jeg\s+)?(?:skal\s+købe|ønsker\s+mig|vil\s+gerne\s+have|mangler)|husk\s+(?:at\s+)?(?:købe|køb)|køb\s*:|købe\s*:|køb|ønske\s*:)\s+/i;
 const isWishText=s=>WISH_RE.test(s||'');
 function parseWish(raw,goals=[]){
   let text=' '+String(raw||'').replace(WISH_RE,'').replace(/\s+/g,' ').trim()+' ';

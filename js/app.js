@@ -31,6 +31,7 @@ const I={
   left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   wish:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6-4.5-4.1 6-.7z"/>',
+  cart:'<path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
@@ -110,7 +111,8 @@ function viewToday(){
   const hud=h('div',{class:'hud'},
     h('div',{class:'t'},h('div',{class:'label'},fmtDay(T)+' · uge '+weekNo(T)),h('h1',null,greet()),
       h('div',{class:'sub'},total?(open.length+late.length?`${open.length+late.length} ting tilbage i dag`:'Alt er klaret i dag.'):'Intet planlagt i dag.')),
-    ring(pct,'#3fd0ff',total?done.length+'/'+total:'–',80,4,true));
+    ring(pct,'#3fd0ff',total?done.length+'/'+total:'–',80,4,true),
+    h('button',{class:'icon gear','aria-label':'Indstillinger',onclick:()=>go('indstillinger')},svg(I.set)));
   hud.querySelector('.ring .v div').append(h('small',{class:'label'},'i dag'));
 
   const main=h('div',{class:'panel corner'});
@@ -118,8 +120,17 @@ function viewToday(){
   main.append(section('I dag',open.length,open.length?h('div',{class:'list'},open.map(t=>row(t))):h('div',{class:'empty'},late.length?'Resten af dagen er fri.':'Tryk på + for at tilføje noget.')));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
-  const side=h('div',{class:'stack'},goalsMini(),agenda(),undated());
+  const side=h('div',{class:'stack'},goalsMini(),buyMini(),agenda(),undated());
   return h('div',{class:'wrap fade-in'},hud,h('div',{class:'grid2'},main,side));
+}
+function buyMini(){
+  const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
+  const q=h('input',{placeholder:'Skal købes …','aria-label':'Ny ting at købe'});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'&&q.value.trim()){e.preventDefault();const v=q.value;commit(()=>{const w=normWish({...parseWish(v,DB.goals),id:uid(),created:today()});if(w)DB.wishes.push(w)},'Sat på købelisten')}});
+  return h('div',{class:'panel'},h('h2',null,'Skal købes',h('span',{class:'n'},open.length||'')),
+    h('div',{class:'quick'},q),
+    open.length?h('div',{class:'list'},open.slice(0,5).map(wishRow)):null,
+    open.length>5?h('button',{class:'btn sm ghost',onclick:()=>go('kob')},'Se alle '+open.length,svg(I.right)):null);
 }
 function goalsMini(){
   const p=h('div',{class:'panel'},h('h2',null,'Mål',h('span',{class:'n'},DB.goals.length||'')));
@@ -263,18 +274,16 @@ function goalCard(g){
   const bits=[];
   if(s.once.length)bits.push(`${s.done}/${s.once.length} opgaver`);
   if(s.chores.length)bits.push(`${s.onTrack}/${s.chores.length} gøremål i rute`);
-  const ws=DB.wishes.filter(w=>!w.got&&w.goals.includes(g.id)).length;if(ws)bits.push(ws+(ws>1?' ønsker':' ønske'));
+  const ws=DB.wishes.filter(w=>!w.got&&w.goals.includes(g.id)).length;if(ws)bits.push(ws+' at købe');
   if(s.left!=null)bits.push(s.left<0?'deadline overskredet':s.left===0?'deadline i dag':s.left+' dage tilbage');
   return h('button',{class:'panel goal',style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},
     ring(s.pct,g.color,'',56,4),
     h('div',{class:'g'},h('div',{class:'name'},g.name),g.desc?h('div',{class:'desc'},g.desc):null,h('small',null,bits.join(' · ')||'Ingen opgaver endnu'),
       open||s.chores.length?h('div',{class:'bar'},h('i',{style:{width:s.pct+'%'}})):null));
 }
-const goalTabs=cur=>h('div',{class:'seg',style:{marginBottom:'1rem'}},[['maal','Mål'],['onsker','Ønsker']].map(([k,l])=>h('button',{'aria-pressed':cur===k,onclick:()=>go(k)},l)));
 function viewGoals(){
   return h('div',{class:'wrap fade-in'},
-    goalTabs('maal'),
-    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Mål'),h('h1',null,'Det du arbejder hen imod'),h('div',{class:'sub'},'Opgaver, gøremål og ønsker kobles til et mål, og målet viser fremdriften.'))),
+    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Mål'),h('h1',null,'Det du arbejder hen imod'),h('div',{class:'sub'},'Opgaver, gøremål og ting at købe kobles til et mål, og målet viser fremdriften.'))),
     h('div',{class:'goals'},DB.goals.map(goalCard),h('button',{class:'newgoal',onclick:()=>openGoal()},svg(I.plus),'Nyt mål')),
     unlinked());
 }
@@ -306,7 +315,7 @@ function viewGoal(id){
         goalWishes(g),
         agenda(t=>t.goals.includes(g.id),14,'Plan · næste 14 dage'))));
 }
-/* ---------- Ønsker ---------- */
+/* ---------- Skal købes (gemt som 'wishes') ---------- */
 const WISHC='#ff6b8b';
 const wishColor=w=>{const g=w.goals.map(goalById).find(Boolean);return g?g.color:WISHC};
 function wishRow(w){
@@ -324,50 +333,49 @@ function wishRow(w){
 function viewWishes(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio||(a.created<b.created?1:-1)),got=DB.wishes.filter(w=>w.got);
   const sum=open.reduce((a,w)=>a+w.price,0);
-  const q=h('input',{placeholder:'Nyt ønske, fx "Nye løbesko 900 kr #form"','aria-label':'Nyt ønske'});
+  const q=h('input',{placeholder:'Fx "Mælk" eller "Løbesko 900 kr"','aria-label':'Ny ting at købe'});
   const add=()=>{const lines=q.value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
-    commit(()=>lines.forEach(l=>{const w=normWish({...parseWish(l,DB.goals),id:uid(),created:today()});if(w)DB.wishes.push(w)}),'Ønske tilføjet');q.value=''};
+    commit(()=>lines.forEach(l=>{const w=normWish({...parseWish(l,DB.goals),id:uid(),created:today()});if(w)DB.wishes.push(w)}),'Sat på købelisten');q.value=''};
   q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
   const groups=[...DB.goals.map(g=>[g,open.filter(w=>w.goals[0]===g.id)]),[null,open.filter(w=>!w.goals.length||!goalById(w.goals[0]))]].filter(([,ws])=>ws.length);
   return h('div',{class:'wrap fade-in'},
-    goalTabs('onsker'),
-    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label',style:{color:WISHC}},'Ønsker'),h('h1',null,'Ting du gerne vil købe'),
-      h('div',{class:'sub'},open.length?`${open.length} ${open.length>1?'ønsker':'ønske'}`+(sum?' · i alt '+kr(sum):''):'Ingen ønsker endnu.'))),
+    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label',style:{color:WISHC}},'Skal købes'),h('h1',null,'Ting du skal købe'),
+      h('div',{class:'sub'},open.length?`${open.length} ting`+(sum?' · i alt '+kr(sum):''):'Listen er tom.'))),
     h('div',{class:'grid2'},
       h('div',{class:'panel corner'},
         h('div',{class:'quick'},q,h('button',{class:'btn main',onclick:add},'Tilføj')),
-        groups.length?groups.map(([g,ws])=>section(g?g.name:'Uden mål',ws.length,h('div',{class:'list'},ws.map(wishRow)))):h('div',{class:'empty'},'Skriv noget, du gerne vil købe, ovenfor. Pris og link er valgfrit.'),
+        groups.length?groups.map(([g,ws])=>section(g?g.name:(groups.length>1?'Andet':'Liste'),ws.length,h('div',{class:'list'},ws.map(wishRow)))):h('div',{class:'empty'},'Skriv noget, du gerne vil købe, ovenfor. Pris og link er valgfrit.'),
         got.length?h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Købt · '+got.length),h('div',{class:'list'},got.map(wishRow))):null),
-      h('div',{class:'panel'},h('h2',null,'Sådan bruges ønsker'),
-        h('p',{class:'mut',style:{margin:0,fontSize:'.92rem'}},'En enkel liste over ting, du gerne vil købe. Skriv en pris som "900 kr" og sæt evt. et link ind. Sæt flueben, når du har købt det. Med # kan du koble et ønske til et mål, fx "#form". Du kan også skrive "Jeg ønsker mig …" i den store plus-knap.'))));
+      h('div',{class:'panel'},h('h2',null,'Sådan bruges listen'),
+        h('p',{class:'mut',style:{margin:0,fontSize:'.92rem'}},'Alt det, du skal have købt, fra mælk til nye løbesko. Skriv en pris som "900 kr" og sæt evt. et link ind. Sæt flueben, når det er købt. Med # kobler du til et mål, fx "#form". I plus-knappen kan du også bare skrive "Køb mælk".'))));
 }
 function goalWishes(g){
   const ws=DB.wishes.filter(w=>w.goals.includes(g.id)&&!w.got);
-  return h('div',{class:'panel'},section('Ønsker',ws.length,ws.length?h('div',{class:'list'},ws.map(wishRow)):h('div',{class:'empty'},'Ønsker, der hører til målet.')),
-    h('button',{class:'btn sm ghost',onclick:()=>openTask(null,{kind:'wish',goals:[g.id]})},svg(I.plus),'Nyt ønske'));
+  return h('div',{class:'panel'},section('Skal købes',ws.length,ws.length?h('div',{class:'list'},ws.map(wishRow)):h('div',{class:'empty'},'Ting at købe, der hører til målet.')),
+    h('button',{class:'btn sm ghost',onclick:()=>openTask(null,{kind:'wish',goals:[g.id]})},svg(I.plus),'Tilføj til købelisten'));
 }
 function openWish(w){
   const dlg=$('#sheet'),st={goals:[...w.goals],prio:w.prio};
-  const title=h('input',{class:'big',value:w.title,required:true,'aria-label':'Ønske'});
+  const title=h('input',{class:'big',value:w.title,required:true,'aria-label':'Ting at købe'});
   const price=h('input',{type:'number',min:0,value:w.price||'',placeholder:'Pris i kr.'}),link=h('input',{type:'url',value:w.url,placeholder:'https://'});
   const note=h('textarea',{rows:3,value:w.note,placeholder:'Note, fx størrelse eller farve'});
   const goalsBox=h('div',{class:'chips'}),prioBtn=h('button',{type:'button',class:'chip',style:{'--c':'#ffb547'}});
-  const drawP=()=>{prioBtn.setAttribute('aria-pressed',!!st.prio);prioBtn.textContent=st.prio?'★ Højt ønsket':'☆ Markér som højt ønsket'};prioBtn.onclick=()=>{st.prio=st.prio?0:1;drawP()};
+  const drawP=()=>{prioBtn.setAttribute('aria-pressed',!!st.prio);prioBtn.textContent=st.prio?'★ Vigtig':'☆ Markér som vigtig'};prioBtn.onclick=()=>{st.prio=st.prio?0:1;drawP()};
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)));
   const vals=()=>({...w,title:title.value,price:+price.value||0,url:link.value,note:note.value,goals:st.goals,prio:st.prio});
   const save=(fn,msg)=>commit(()=>{const i=DB.wishes.findIndex(x=>x.id===w.id);const n=normWish(vals());if(i>=0&&n)DB.wishes[i]=n;fn&&fn(n)},msg);
   const form=h('form',{method:'dialog'},
-    h('header',null,h('h3',{style:{color:WISHC}},'Ønske'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
+    h('header',null,h('h3',{style:{color:WISHC}},'Skal købes'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
     title,
     h('div',{class:'dtrow'},h('label',{class:'field'},h('span',{class:'label'},'Pris'),price),h('label',{class:'field',style:{gridColumn:'span 2'}},h('span',{class:'label'},'Link'),link)),
     h('div',{class:'chips'},prioBtn),
     DB.goals.length?h('div',{class:'field'},h('span',{class:'label'},'Mål'),goalsBox):null,
     h('label',{class:'field'},h('span',{class:'label'},'Note'),note),
     h('div',{class:'field'},h('span',{class:'label'},'Planlæg købet'),h('div',{class:'row'},
-      h('button',{type:'button',class:'btn sm',onclick:()=>{dlg.close();save(n=>{const t=normTask({id:uid(),title:'Køb '+n.title[0].toLowerCase()+n.title.slice(1),kind:'once',goals:n.goals,note:[n.url,n.note].filter(Boolean).join('\n'),created:today()});DB.tasks.push(t)},'Opgave oprettet. Den står under "Når der er tid".')}},'Lav en købe-opgave'),
+      h('button',{type:'button',class:'btn sm',onclick:()=>{dlg.close();save(n=>{const t=normTask({id:uid(),title:'Køb '+n.title[0].toLowerCase()+n.title.slice(1),kind:'once',goals:n.goals,note:[n.url,n.note].filter(Boolean).join('\n'),created:today()});DB.tasks.push(t)},'Købe-opgave oprettet')}},'Lav en købe-opgave'),
       )),
     h('div',{class:'acts'},
-      h('button',{type:'button',class:'btn danger grow',onclick:()=>{dlg.close();commit(()=>DB.wishes=DB.wishes.filter(x=>x.id!==w.id),'Ønsket er slettet')}},'Slet'),
+      h('button',{type:'button',class:'btn danger grow',onclick:()=>{dlg.close();commit(()=>DB.wishes=DB.wishes.filter(x=>x.id!==w.id),'Fjernet fra købelisten')}},'Slet'),
       h('button',{type:'button',class:'btn',onclick:()=>{dlg.close();save(n=>{n.got=!w.got;n.gotAt=n.got?nowStamp():'';DB.wishes[DB.wishes.findIndex(x=>x.id===n.id)]=n},w.got?'Åbnet igen':'Købt')}},w.got?'Åbn igen':'Købt'),
       h('button',{class:'btn main'},'Gem')));
   form.addEventListener('submit',e=>{e.preventDefault();if(!title.value.trim())return;dlg.close();save(null,'Gemt')});
@@ -416,9 +424,9 @@ function openTask(t,preset={}){
   [[price,'price'],[link,'url']].forEach(([x,k])=>x.addEventListener('input',()=>touched.add(k)));
 
   const drawKind=()=>{
-    kindSeg.replaceChildren(...[['once','Opgave'],['chore','Gøremål'],...(isNew?[['wish','Ønske']]:[])].map(([k,l])=>h('button',{type:'button','aria-pressed':st.kind===k,onclick:()=>{st.kind=k;touched.add('kind');live();drawKind()}},k==='chore'?svg(I.rep,'rep'):k==='wish'?svg(I.wish,'rep'):null,' ',l)));
+    kindSeg.replaceChildren(...[['once','Opgave'],['chore','Gøremål'],...(isNew?[['wish','Køb']]:[])].map(([k,l])=>h('button',{type:'button','aria-pressed':st.kind===k,onclick:()=>{st.kind=k;touched.add('kind');live();drawKind()}},k==='chore'?svg(I.rep,'rep'):k==='wish'?svg(I.cart,'rep'):null,' ',l)));
     anchorSeg.replaceChildren(...[['done','Regn fra sidst gjort'],['fixed','Fast rytme']].map(([k,l])=>h('button',{type:'button','aria-pressed':st.anchor===k,onclick:()=>{st.anchor=k;drawKind()}},l)));
-    if(isNew)head3.textContent=st.kind==='wish'?'Nyt ønske':st.kind==='chore'?'Nyt gøremål':'Ny opgave';
+    if(isNew)head3.textContent=st.kind==='wish'?'Ny ting at købe':st.kind==='chore'?'Nyt gøremål':'Ny opgave';
     choreBox.hidden=st.kind!=='chore';wishBox.hidden=st.kind!=='wish';dtBox.hidden=st.kind==='wish';dateLab.textContent=st.kind==='chore'?(isNew?'Første gang':'Næste gang'):'Dato';
   };
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];touched.add('goals');drawGoals()}},h('i'),g.name)),
@@ -427,15 +435,15 @@ function openTask(t,preset={}){
     if(!isNew)return;
     const p=parseText(title.value.split('\n')[0],DB.goals);
     const first=title.value.split('\n')[0];
-    if(!touched.has('kind'))st.kind=isWishText(first)?'wish':p.chore?'chore':'once';
+    if(!touched.has('kind'))st.kind=isWishText(first)&&!p.date&&!p.time&&!p.chore?'wish':p.chore?'chore':'once';
     if(st.kind==='wish'){
       const w=parseWish(first,DB.goals);
       if(!touched.has('price'))price.value=w.price||'';
       if(!touched.has('url'))link.value=w.url||'';
       if(w.goals.length){st.goals=[...new Set([...st.goals,...w.goals])];drawGoals()}
       const n=title.value.split('\n').filter(s=>s.trim()).length;
-      pv.replaceChildren(...[w.title?h('span',{class:'chip',style:{'--c':'#ff6b8b'}},svg(I.wish,'rep'),'Ønske: '+w.title):null,w.price?h('span',{class:'chip'},kr(w.price)):null,
-        ...w.goals.map(goalById).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)),n>1?h('span',{class:'chip',style:{'--c':'#ffb547'}},n+' ønsker'):null].filter(Boolean));
+      pv.replaceChildren(...[w.title?h('span',{class:'chip',style:{'--c':'#ff6b8b'}},svg(I.cart,'rep'),'Køb: '+w.title):null,w.price?h('span',{class:'chip'},kr(w.price)):null,
+        ...w.goals.map(goalById).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)),n>1?h('span',{class:'chip',style:{'--c':'#ffb547'}},n+' ting'):null].filter(Boolean));
       drawKind();return;
     }
     if(p.chore){every.value=p.chore.every;unit.value=p.chore.unit;st.anchor=p.chore.anchor;plural()}
@@ -487,7 +495,7 @@ function openTask(t,preset={}){
         const w=parseWish(l,DB.goals);if(!w.title)return;
         const x=normWish({...w,id:uid(),created:today(),note:i?'':note.value,price:i?w.price:+price.value||0,url:i?w.url:link.value,goals:[...new Set([...(i?preset.goals||[]:st.goals),...w.goals])]});
         if(x)DB.wishes.push(x);
-      }),lines.length>1?lines.length+' ønsker tilføjet':'Ønske tilføjet');
+      }),lines.length>1?lines.length+' ting sat på købelisten':'Sat på købelisten');
       return;
     }
     if(isNew){
@@ -572,14 +580,14 @@ function viewSettings(){
       hasStund?h('div',{class:'panel'},h('h2',null,'Fra Stund'),h('small',null,`Der ligger ${hasStund} ting fra den gamle app. Gentagne og vaner bliver til gøremål.`),
         h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra Stund');toast(n?n+' ting hentet fra Stund':'Alt fra Stund er allerede hentet.')}},'Hent fra Stund')):null,
       h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
-        h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?onske=Nye løbesko 900 kr')),h('div',null,h('code',null,'?vis=kalender')),
+        h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?vis=kalender')),
         h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
       h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,'Fjerner alle mål og opgaver fra denne enhed.'),
-        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og ønsker på denne enhed?'))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[]},'Alt er slettet')}},'Slet alt'))));
+        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på denne enhed?'))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[]},'Alt er slettet')}},'Slet alt'))));
 }
 
 /* ---------- Navigation ---------- */
-const ROUTES={idag:['I dag',I.today],kalender:['Kalender',I.cal],maal:['Mål',I.goal],graf:['Graf',I.graph],indstillinger:['Mere',I.set]};
+const ROUTES={idag:['I dag',I.today],kalender:['Kalender',I.cal],maal:['Mål',I.goal],kob:['Køb',I.cart],graf:['Graf',I.graph],indstillinger:['Mere',I.set]};
 let route='idag',unmount=null;
 function go(r){if(location.hash!=='#'+r)location.hash=r;else render()}
 function render(){
@@ -589,20 +597,20 @@ function render(){
   rail.replaceChildren(
     h('div',{class:'brand',html:'<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" stroke="#3fd0ff" stroke-opacity=".4" fill="none"/><circle cx="20" cy="20" r="11" stroke="#3fd0ff" stroke-width="2" fill="none" style="filter:drop-shadow(0 0 4px #3fd0ff)"/><circle cx="20" cy="20" r="4" fill="#7de9ff"/></svg>'}),
     ...Object.entries(ROUTES).map(([k,[l,ic]],i)=>{
-      const b=h('button',{class:'nav','aria-current':base===k||k==='maal'&&base==='onsker'?'page':null,onclick:()=>go(k)},svg(ic),l);
-      return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openTask(null,base==='onsker'?{kind:'wish'}:base==='maal'&&arg?{goals:[arg]}:base==='kalender'&&CAL.mode==='day'?{date:CAL.date}:{})},svg(I.plus)),b]:b;
+      const b=h('button',{class:'nav'+(k==='indstillinger'?' more':''),'aria-current':base===k?'page':null,onclick:()=>go(k)},svg(ic),l);
+      return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openTask(null,base==='kob'?{kind:'wish'}:base==='maal'&&arg?{goals:[arg]}:base==='kalender'&&CAL.mode==='day'?{date:CAL.date}:{})},svg(I.plus)),b]:b;
     }).flat());
   if(unmount){unmount();unmount=null}
   const main=$('#main');
   let v;
   if(base==='kalender')v=viewCal();
   else if(base==='maal')v=arg?viewGoal(arg):viewGoals();
-  else if(base==='onsker')v=viewWishes();
+  else if(base==='kob'||base==='onsker')v=viewWishes();
   else if(base==='graf'){v=h('div',{class:'wrap fade-in'});unmount=mountGraph(v,{openTask,openGoal:g=>go('maal/'+g.id)})}
   else if(base==='indstillinger')v=viewSettings();
   else v=viewToday();
   main.replaceChildren(v);
-  document.title='Jarvis · '+(base==='onsker'?'Ønsker':(ROUTES[base]||ROUTES.idag)[0]);
+  document.title='Jarvis · '+(ROUTES[base]||ROUTES.idag)[0];
 }
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
@@ -610,14 +618,14 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
   const q=new URLSearchParams(location.search);if(![...q.keys()].length)return;
   history.replaceState(null,'',location.pathname+location.hash);
-  const vis={idag:'idag',kalender:'kalender',maal:'maal','mål':'maal',graf:'graf',onsker:'onsker','ønsker':'onsker'}[q.get('vis')];
+  const vis={idag:'idag',kalender:'kalender',maal:'maal','mål':'maal',graf:'graf',kob:'kob','køb':'kob',onsker:'kob','ønsker':'kob'}[q.get('vis')];
   if(vis)location.hash=vis;
   let goalIds=[];
   const mn=q.get('maal')||q.get('mål');
   if(mn){let g=DB.goals.find(g=>g.name.toLowerCase()===mn.trim().toLowerCase());if(!g){g=normGoal({id:uid(),name:mn,color:COLORS[DB.goals.length%COLORS.length]});DB.goals.push(g)}goalIds=[g.id]}
   if(q.get('ny'))quickAdd(q.get('ny').slice(0,2000),goalIds);
-  const ow=q.get('onske')||q.get('ønske');
-  if(ow)commit(()=>ow.slice(0,2000).split('\n').forEach(l=>{const w=normWish({...parseWish(l,DB.goals),id:uid(),created:today()});if(w){w.goals=[...new Set([...goalIds,...w.goals])];DB.wishes.push(w)}}),'Ønske tilføjet');
+  const ow=q.get('kob')||q.get('køb')||q.get('indkoeb')||q.get('onske')||q.get('ønske');
+  if(ow)commit(()=>ow.slice(0,2000).split(/\n|,\s*/).forEach(l=>{const w=normWish({...parseWish(l,DB.goals),id:uid(),created:today()});if(w){w.goals=[...new Set([...goalIds,...w.goals])];DB.wishes.push(w)}}),'Sat på købelisten');
   const shared=[q.get('tale'),q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').slice(0,2000);
   if(shared)setTimeout(()=>{openTask(null,goalIds.length?{goals:goalIds}:{});const ta=$('#sheet textarea');ta.value=shared;ta.dispatchEvent(new Event('input'))},50);
 }

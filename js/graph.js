@@ -11,7 +11,7 @@ function mountGraph(root,{openTask,openGoal}){
       h('span',null,h('i',{style:{width:'14px',height:'14px',border:'2px solid #3fd0ff',boxShadow:'0 0 8px #3fd0ff'}}),'Mål'),
       h('span',null,h('i',{style:{width:'7px',height:'7px',background:'#3fd0ff'}}),'Opgave'),
       h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed #3fd0ff'}}),'Gøremål'),
-      h('span',null,h('i',{style:{width:'8px',height:'8px',background:'#ff6b8b',borderRadius:'1px',transform:'rotate(45deg)'}}),'Ønske')));
+      h('span',null,h('i',{style:{width:'8px',height:'8px',background:'#ff6b8b',borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb')));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen'))),panel);
   const openGoal2=()=>window.openGoal&&window.openGoal();
 
