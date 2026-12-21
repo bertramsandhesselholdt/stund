@@ -8,6 +8,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Engangsopgaver** forsvinder, når de er klaret. **Gøremål** kommer igen med et frit interval (hver 3. dag, hver 2. uge, hver måned). De kan regnes fra sidst, du gjorde dem, eller følge en fast rytme.
 - **I dag** samler det, der skal gøres nu, med det, der venter fra før, øverst. Ved siden af står målene, de næste 7 dage og ting uden dato.
 - **Kalender** med dag- og ugevisning og tidsrum. Tryk på et tomt tidsrum for at lægge noget ind, og træk en opgave for at flytte den (på telefonen holder du fingeren på den først).
+- **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
 - **Graf**, hvor mål er store glødende knuder og opgaver er prikker forbundet til dem. Den kan trækkes, zoomes og knibes.
 - Appen lærer det reelle interval for gøremål og foreslår det, når du gør tingene oftere eller sjældnere end planlagt. Den viser også, hvornår på ugen du plejer at gøre dem.
 
@@ -28,7 +29,8 @@ Flere linjer på én gang bliver til flere opgaver.
 | --- | --- |
 | `?ny=Køb mælk i morgen` | Tilføjer en opgave |
 | `?ny=Løb hver mandag&maal=Komme i form` | Tilføjer og kobler til et mål (oprettes, hvis det ikke findes) |
-| `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `graf`) |
+| `?kob=Mælk, brød` | Lægger ting på købelisten (også `?indkoeb=`) |
+| `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `kob`, `graf`) |
 
 ## Filer
 

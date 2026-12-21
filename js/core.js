@@ -45,7 +45,16 @@ function everyText(c){
           chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
 const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
-const DB={v:1,goals:[],tasks:[],settings:{name:''}};
+const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
+/* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
+function normWish(w){
+  if(!w||typeof w.title!=='string'||!w.title.trim())return null;
+  const url=String(w.url||'').trim();
+  return {id:String(w.id||uid()),title:w.title.trim().slice(0,300),price:Math.max(0,Math.round(+w.price||0)),
+    url:/^https?:\/\//i.test(url)?url.slice(0,2000):'',note:String(w.note||'').slice(0,4000),
+    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],prio:[0,1,2].includes(+w.prio)?+w.prio:0,
+    created:isDay(w.created)?w.created:today(),got:!!w.got,gotAt:w.got&&typeof w.gotAt==='string'?w.gotAt:''};
+}
 
 function normGoal(g){
   if(!g||typeof g.name!=='string'||!g.name.trim())return null;
@@ -75,6 +84,8 @@ function loadDB(){
     const ids=new Set(DB.goals.map(g=>g.id));
     DB.tasks=(raw.tasks||[]).map(normTask).filter(Boolean);
     DB.tasks.forEach(t=>t.goals=t.goals.filter(id=>ids.has(id)));
+    DB.wishes=(raw.wishes||[]).map(normWish).filter(Boolean);
+    DB.wishes.forEach(w=>w.goals=w.goals.filter(id=>ids.has(id)));
     DB.settings={name:'',...(raw.settings||{})};
   }
   return DB;
@@ -188,6 +199,21 @@ function parseText(raw,goals=[]){
   return r;
 }
 
+/* Købeliste: "Køb mælk", "Skal købe løbesko 900 kr", "Jeg ønsker mig AirPods" */
+const WISH_RE=/^\s*(?:(?:jeg\s+)?(?:skal\s+købe|ønsker\s+mig|vil\s+gerne\s+have|mangler)|husk\s+(?:at\s+)?(?:købe|køb)|køb\s*:|købe\s*:|køb|ønske\s*:)\s+/i;
+const isWishText=s=>WISH_RE.test(s||'');
+function parseWish(raw,goals=[]){
+  let text=' '+String(raw||'').replace(WISH_RE,'').replace(/\s+/g,' ').trim()+' ';
+  const r={title:'',price:0,url:'',goals:[]};
+  text=text.replace(/https?:\/\/\S+/i,m=>{r.url=m;return ' '});
+  text=text.replace(/\s(?:til|for|ca\.?|omkring)?\s*(\d[\d.]*)\s*(?:kr\.?|kroner|,-)(?![a-zæøå])/i,(m,n)=>{r.price=+n.replace(/\./g,'');return ' '});
+  text=text.replace(/#([0-9a-zæøå_-]+)/gi,(all,tag)=>{const k=tag.toLowerCase().replace(/[_-]/g,'');const g=goals.find(g=>g.name.toLowerCase().replace(/\s+/g,'').startsWith(k))||goals.find(g=>g.name.toLowerCase().replace(/\s+/g,'').includes(k));if(g){r.goals.push(g.id);return ' '}return all});
+  const t=text.replace(/\s+/g,' ').trim().replace(/^[\s,;:.-]+|[\s,;:.-]+$/g,'');
+  r.title=t?t[0].toUpperCase()+t.slice(1):'';
+  return r;
+}
+const kr=n=>n?Number(n).toLocaleString('da-DK')+' kr.':'';
+
 /* ---------- Gammel Stund-data ---------- */
 function migrateStund(){
   let old;try{old=JSON.parse(localStorage.getItem('tasks'))}catch(e){}
@@ -207,4 +233,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={parseText,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
+if(typeof module!=='undefined')module.exports={parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
