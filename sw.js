@@ -1,6 +1,6 @@
 // Nettet først, så nye versioner slår igennem med det samme. Kopien bruges kun uden net.
-const CACHE = 'jarvis-1';
-const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/graph.js', 'js/app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jarvis-2';
+const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/graph.js', 'js/shop.js', 'js/app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
