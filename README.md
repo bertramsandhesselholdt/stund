@@ -1,28 +1,39 @@
-# Stund
+# Jarvis
 
-En planlægger på dansk med opgaver, vaner, mål, indkøb og kalender. Den regner selv ud, hvornår ting bør gøres: julegaver før den 24., vinterdæk før vinteren og lægen på den dag, du skriver. Den bruger også det, du skriver under Om mig, og den tilpasser sig, når du svarer, om et råd var godt eller dårligt.
+En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hænger sammen. Mørkt, blåt og holografisk udseende. Appen kører helt i browseren uden server og uden byggetrin, og den virker offline, når den er lagt på hjemmeskærmen.
 
-Appen er én HTML-fil uden byggetrin og uden server. Alle data bliver i din egen browser.
+## Hvad den kan
 
-## Læg den på nettet
+- **Mål** er selvstændige med navn, beskrivelse, deadline og farve. Hvert mål viser fremdrift ud fra de opgaver og gøremål, der er koblet til det, og om du er foran eller bagud i forhold til deadline.
+- **Engangsopgaver** forsvinder, når de er klaret. **Gøremål** kommer igen med et frit interval (hver 3. dag, hver 2. uge, hver måned). De kan regnes fra sidst, du gjorde dem, eller følge en fast rytme.
+- **I dag** samler det, der skal gøres nu, med det, der venter fra før, øverst. Ved siden af står målene, de næste 7 dage og ting uden dato.
+- **Kalender** med dag- og ugevisning og tidsrum. Tryk på et tomt tidsrum for at lægge noget ind, og træk en opgave for at flytte den (på telefonen holder du fingeren på den først).
+- **Graf**, hvor mål er store glødende knuder og opgaver er prikker forbundet til dem. Den kan trækkes, zoomes og knibes.
+- Appen lærer det reelle interval for gøremål og foreslår det, når du gør tingene oftere eller sjældnere end planlagt. Den viser også, hvornår på ugen du plejer at gøre dem.
 
-Gå til Settings → Pages i dette repository. Vælg "Deploy from a branch", derefter `main` og `/ (root)`, og tryk Save. Efter et par minutter ligger appen på `https://bertramsandhesselholdt.github.io/stund/`.
+## Skriv naturligt
 
-## Få den på telefonen
-
-På iPhone åbner du adressen i Safari og vælger Del → Føj til hjemmeskærm. På Android åbner du den i Chrome og vælger Føj til startskærm. Den virker også uden net.
-
-## Sådan lærer den
-
-| Dit svar | Hvad der sker |
+| Du skriver | Det bliver |
 | --- | --- |
-| Godt råd | Rådet får højere prioritet og må komme oftere |
-| Kommer for tit | Pausen mellem to af samme slags fordobles |
-| Grænsen passer ikke | Grænsen flyttes halvvejs mod dit faktiske tal |
-| Ikke relevant | Rådet slås fra |
+| `Støvsug hver 2. uge #lejlighed` | Gøremål hver anden uge, koblet til målet "Holde lejligheden ren" |
+| `Tandlæge fredag kl 10` | Engangsopgave fredag kl. 10:00 |
+| `Løb 30 min hver mandag` | Gøremål hver mandag, 30 minutter |
+| `Køb julegaver 20/12` | Engangsopgave den 20. december |
 
-Retter du en foreslået frist, flytter de næste forslag i samme kategori sig også. Alt kan ses, ændres og nulstilles under Om mig.
+Flere linjer på én gang bliver til flere opgaver.
+
+## Links og genveje
+
+| Adresse | Handling |
+| --- | --- |
+| `?ny=Køb mælk i morgen` | Tilføjer en opgave |
+| `?ny=Løb hver mandag&maal=Komme i form` | Tilføjer og kobler til et mål (oprettes, hvis det ikke findes) |
+| `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `graf`) |
 
 ## Filer
 
-`index.html` er hele appen, `sw.js` får den til at virke uden net, og `manifest.webmanifest` gør, at den kan installeres.
+`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne og `js/graph.js` grafen. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+
+## Læg den på nettet
+
+Settings → Pages → Deploy from a branch → `main` og `/ (root)`. Adressen bliver `https://bertramsandhesselholdt.github.io/medvind/`.
