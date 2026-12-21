@@ -10,7 +10,8 @@ function mountGraph(root,{openTask,openGoal}){
     h('div',{class:'legend'},
       h('span',null,h('i',{style:{width:'14px',height:'14px',border:'2px solid #3fd0ff',boxShadow:'0 0 8px #3fd0ff'}}),'Mål'),
       h('span',null,h('i',{style:{width:'7px',height:'7px',background:'#3fd0ff'}}),'Opgave'),
-      h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed #3fd0ff'}}),'Gøremål')));
+      h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed #3fd0ff'}}),'Gøremål'),
+      h('span',null,h('i',{style:{width:'8px',height:'8px',background:'#ff6b8b',borderRadius:'1px',transform:'rotate(45deg)'}}),'Ønske')));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen'))),panel);
   const openGoal2=()=>window.openGoal&&window.openGoal();
 
@@ -28,6 +29,12 @@ function mountGraph(root,{openTask,openGoal}){
       const n={id:'t:'+t.id,type:'task',ref:t,color:taskColor(t),label:t.title,r:t.kind==='chore'?5.5:4.5,chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
       byId.set(n.id,n);nodes.push(n);
       t.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
+    });
+    DB.wishes.forEach(w=>{
+      if(w.got&&!GRAPH.showDone)return;
+      const n={id:'w:'+w.id,type:'wish',ref:w,color:wishColor(w),label:w.title,r:5,done:w.got,free:!w.goals.length};
+      byId.set(n.id,n);nodes.push(n);
+      w.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
     });
     nodes.forEach(n=>{if(n.type==='goal')n.r=Math.min(34,n.r)});
     // placér nye knuder, behold gamle positioner
@@ -92,6 +99,8 @@ function mountGraph(root,{openTask,openGoal}){
         ctx.fillStyle='#04121d';ctx.strokeStyle=n.color;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill();ctx.stroke();
         const s=goalStats(n.ref);ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r-5,-Math.PI/2,-Math.PI/2+Math.PI*2*s.pct/100);ctx.stroke();
         ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,3,0,Math.PI*2);ctx.fill();
+      }else if(n.type==='wish'){
+        const r=n.r+1;ctx.fillStyle=n.color;ctx.beginPath();ctx.moveTo(n.x,n.y-r);ctx.lineTo(n.x+r,n.y);ctx.lineTo(n.x,n.y+r);ctx.lineTo(n.x-r,n.y);ctx.closePath();ctx.fill();
       }else{
         ctx.fillStyle=n.late&&!n.done?'#ffb547':n.color;ctx.beginPath();ctx.arc(n.x,n.y,n.chore?3.2:n.r,0,Math.PI*2);ctx.fill();
         if(n.chore){ctx.strokeStyle=n.color;ctx.lineWidth=1.3;ctx.setLineDash([2.5,2]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+1.5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
@@ -136,7 +145,7 @@ function mountGraph(root,{openTask,openGoal}){
   const up=e=>{
     pts.delete(e.pointerId);if(pts.size<2)pinch=null;
     if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&Date.now()-down.t<500&&e.type==='pointerup'){
-      const n=down.n;if(n){n.fixed=false;if(n.type==='goal')openGoal(n.ref);else openTask(n.ref)}
+      const n=down.n;if(n){n.fixed=false;if(n.type==='goal')openGoal(n.ref);else if(n.type==='wish')openWish(n.ref);else openTask(n.ref)}
     }else if(drag&&drag.n){drag.n.fixed=false;kick(.15)}
     if(e.pointerType!=='mouse')hover=null;
     drag=null;down=null;cv.style.cursor='grab';draw();

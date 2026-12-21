@@ -96,6 +96,8 @@ small,.mut{color:var(--mut)}
 .item:hover{background:rgba(63,208,255,.04)}
 .check{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;border:2px solid var(--c,var(--acc));display:grid;place-items:center;position:relative;box-shadow:0 0 8px color-mix(in srgb,var(--c,var(--acc)) 35%,transparent)}
 .check.chore{border-style:dashed}
+.check.wish{border-radius:7px;transform:rotate(45deg);width:1.45rem;height:1.45rem;margin:0 .12rem}
+.check.wish svg{transform:rotate(-45deg)}
 .check svg{width:.95rem;height:.95rem;opacity:0;color:#03121d}
 .check.on{background:var(--c,var(--acc))}
 .check.on svg{opacity:1}
