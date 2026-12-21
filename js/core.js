@@ -1,0 +1,210 @@
+/* Jarvis: datamodel, datoer og tolkning af dansk tekst. Ingen afhængigheder. */
+'use strict';
+
+/* ---------- Datoer ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dt=s=>new Date(s+'T12:00');
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const addMonths=(s,n)=>{const d=dt(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const diff=(a,b)=>Math.round((dt(b)-dt(a))/864e5); // b - a i dage
+const isDay=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&!isNaN(dt(v));
+const isTime=v=>/^\d\d:\d\d$/.test(v||'');
+const mondayOf=s=>addDays(s,-((dt(s).getDay()+6)%7));
+const mins=t=>isTime(t)?+t.slice(0,2)*60+ +t.slice(3):null;
+const hhmm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const WD=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
+const MO=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+const fmtDay=s=>dt(s).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+const fmtShort=s=>dt(s).toLocaleDateString('da-DK',{day:'numeric',month:'short'});
+const weekNo=s=>{const d=dt(mondayOf(s));d.setDate(d.getDate()+3);const y=new Date(d.getFullYear(),0,4);return 1+Math.round((d-y)/864e5/7-((y.getDay()+6)%7-3)/7)};
+function relDay(s){
+  const n=diff(today(),s);
+  if(n===0)return 'i dag';if(n===1)return 'i morgen';if(n===-1)return 'i går';
+  if(n<0)return -n+' dage siden';if(n<7)return WD[dt(s).getDay()];
+  return fmtShort(s);
+}
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+
+/* ---------- Gentagelse ---------- */
+const UNIT={d:['dag','dage'],w:['uge','uger'],m:['måned','måneder']};
+const stepDate=(s,every,unit)=>unit==='m'?addMonths(s,every):addDays(s,every*(unit==='w'?7:1));
+const unitDays=u=>u==='w'?7:u==='m'?30:1;
+function everyText(c){
+  if(!c)return '';
+  if(c.every===1)return c.unit==='d'?'hver dag':c.unit==='w'?'hver uge':'hver måned';
+  if(c.every===2)return c.unit==='d'?'hver anden dag':c.unit==='w'?'hver anden uge':'hver anden måned';
+  return 'hver '+c.every+'. '+UNIT[c.unit][0];
+}
+
+/* ---------- Datamodel ----------
+   goal: {id,name,desc,deadline,color,created,archived}
+   task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
+          once:  done, doneAt
+          chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
+const KEY='jarvis-data';
+const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
+const DB={v:1,goals:[],tasks:[],settings:{name:''}};
+
+function normGoal(g){
+  if(!g||typeof g.name!=='string'||!g.name.trim())return null;
+  return {id:String(g.id||uid()),name:g.name.trim().slice(0,120),desc:String(g.desc||'').slice(0,2000),
+    deadline:isDay(g.deadline)?g.deadline:'',color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:COLORS[0],
+    created:isDay(g.created)?g.created:today(),archived:!!g.archived};
+}
+function normTask(t){
+  if(!t||typeof t.title!=='string'||!t.title.trim())return null;
+  const o={id:String(t.id||uid()),title:t.title.trim().slice(0,300),kind:t.kind==='chore'?'chore':'once',
+    goals:Array.isArray(t.goals)?[...new Set(t.goals.map(String))]:[],
+    date:isDay(t.date)?t.date:'',time:isTime(t.time)?t.time:'',dur:Math.max(0,Math.min(720,+t.dur||0)),
+    note:String(t.note||'').slice(0,4000),prio:[0,1,2].includes(+t.prio)?+t.prio:0,created:isDay(t.created)?t.created:today()};
+  if(o.kind==='chore'){
+    o.every=Math.max(1,Math.min(365,Math.round(+t.every)||1));o.unit='dwm'.includes(t.unit)&&t.unit?t.unit:'w';
+    o.anchor=t.anchor==='fixed'?'fixed':'done';o.start=isDay(t.start)?t.start:(o.date||today());
+    o.log=(Array.isArray(t.log)?t.log:[]).filter(x=>typeof x==='string'&&isDay(x.slice(0,10))).sort();
+    if(isDay(t.next))o.next=t.next;
+    delete o.date; // gøremål har en udregnet næste dato
+  }else{o.done=!!t.done;o.doneAt=o.done&&typeof t.doneAt==='string'?t.doneAt:''}
+  return o;
+}
+function loadDB(){
+  let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(raw&&typeof raw==='object'){
+    DB.goals=(raw.goals||[]).map(normGoal).filter(Boolean);
+    const ids=new Set(DB.goals.map(g=>g.id));
+    DB.tasks=(raw.tasks||[]).map(normTask).filter(Boolean);
+    DB.tasks.forEach(t=>t.goals=t.goals.filter(id=>ids.has(id)));
+    DB.settings={name:'',...(raw.settings||{})};
+  }
+  return DB;
+}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch(e){return false}}
+
+/* ---------- Gøremål: næste gang og læring ---------- */
+const lastDone=t=>t.log&&t.log.length?t.log[t.log.length-1].slice(0,10):'';
+function due(t){ // dato hvor opgaven skal gøres ('' = ingen dato)
+  if(t.kind!=='chore')return t.date;
+  const last=lastDone(t);
+  if(t.next&&t.next>=last)return t.next; // flyttet i kalenderen
+  if(!last)return t.start;
+  if(t.anchor==='done')return stepDate(last,t.every,t.unit);
+  let d=t.start,i=0; // fast rytme: første dato efter sidst udført
+  while(d<=last&&i++<2000)d=stepDate(d,t.every,t.unit);
+  return d;
+}
+function occurrences(t,from,to){ // gøremålets datoer i et tidsrum. Kun den første er "rigtig", resten er fremskrivninger
+  const out=[];let d=due(t),i=0;
+  for(;d&&d<=to&&i<400;i++,d=stepDate(d,t.every,t.unit))if(d>=from)out.push({date:d,ghost:i>0});
+  return out;
+}
+function doneToday(t){return t.kind==='chore'?lastDone(t)===today():t.done&&(t.doneAt||'').slice(0,10)===today()}
+function sinceText(t){const l=lastDone(t);if(!l)return 'ikke gjort endnu';const n=diff(l,today());return n===0?'gjort i dag':n===1?'gjort i går':n+' dage siden'}
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function learned(t){ // forslag til interval ud fra hvornår det faktisk bliver gjort
+  if(t.kind!=='chore'||t.log.length<4)return null;
+  const days=[...new Set(t.log.map(x=>x.slice(0,10)))];
+  const gaps=[];for(let i=1;i<days.length;i++)gaps.push(diff(days[i-1],days[i]));
+  const g=gaps.slice(-6).filter(x=>x>0);if(g.length<3)return null;
+  const real=Math.round(median(g)),set=t.every*unitDays(t.unit);
+  if(Math.abs(real-set)<Math.max(1,set*.15))return null;
+  const c=real%7===0&&real>=14?{every:real/7,unit:'w'}:real%30===0?{every:real/30,unit:'m'}:{every:real,unit:'d'};
+  return {...c,days:real};
+}
+function habitTime(t){ // hvornår på ugen og dagen gøremålet plejer at blive gjort
+  const ts=t.log.filter(x=>x.length>10).slice(-10);if(ts.length<3)return null;
+  const wd={},part={};
+  ts.forEach(x=>{const d=new Date(x);wd[d.getDay()]=(wd[d.getDay()]||0)+1;const h=d.getHours(),p=h<12?'formiddag':h<17?'eftermiddag':'aften';part[p]=(part[p]||0)+1});
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
+  const [w,wn]=top(wd),[p,pn]=top(part);
+  if(wn<ts.length*.5&&pn<ts.length*.5)return null;
+  return (wn>=ts.length*.5?WD[w]+' ':'')+(pn>=ts.length*.5?p:'');
+}
+
+/* ---------- Mål: fremdrift ---------- */
+function goalStats(g){
+  const ts=DB.tasks.filter(t=>t.goals.includes(g.id));
+  const once=ts.filter(t=>t.kind==='once'),chores=ts.filter(t=>t.kind==='chore');
+  const done=once.filter(t=>t.done).length;
+  const onTrack=chores.filter(t=>{const d=due(t);return !d||d>=today()}).length;
+  const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(onTrack/chores.length);
+  const pct=parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
+  return {ts,once,chores,done,onTrack,pct,left:g.deadline?diff(today(),g.deadline):null};
+}
+const goalById=id=>DB.goals.find(g=>g.id===id);
+const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#3fd0ff'};
+
+/* ---------- Dansk tekst -> opgave ----------
+   "Støvsug hver 2. uge #lejlighed", "Ring til tandlægen i morgen kl 10", "Løb 30 min hver mandag" */
+const E='(?![0-9a-zæøå])',S='(?:^|\\s)';
+const NUMW={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6,syv:7,otte:8,ni:9,ti:10,anden:2,andet:2,tredje:3,fjerde:4};
+const unitOf=w=>/^dag/i.test(w)?'d':/^uge/i.test(w)?'w':'m';
+const nextWd=(w,allowToday)=>{const n=(w-dt(today()).getDay()+7)%7;return addDays(today(),n===0&&!allowToday?7:n)};
+function parseText(raw,goals=[]){
+  let text=' '+String(raw||'').replace(/\s+/g,' ').trim()+' ';
+  const r={title:'',date:'',time:'',dur:0,chore:null,goals:[],found:[]};
+  const take=(re,fn)=>{const m=text.match(re);if(m){text=text.replace(m[0],' ');fn(m)}return m};
+  const wdRe=WD.join('|');
+  // mål: #navn
+  text=text.replace(/#([0-9a-zæøå_-]+)/gi,(all,tag)=>{
+    const k=tag.toLowerCase().replace(/[_-]/g,'');
+    const g=goals.find(g=>g.name.toLowerCase().replace(/\s+/g,'').startsWith(k))||goals.find(g=>g.name.toLowerCase().replace(/\s+/g,'').includes(k));
+    if(g){r.goals.push(g.id);return ' '}return all;
+  });
+  // gentagelse
+  const chore=(every,unit,anchor='done',start='')=>{r.chore={every:Math.max(1,every),unit,anchor};if(start)r.date=start};
+  take(new RegExp(S+'hver\\s+(\\d+)\\.?\\s*('+wdRe+')'+E,'i'),m=>chore(+m[1],'w','fixed',nextWd(WD.indexOf(m[2].toLowerCase()),true)))||
+  take(new RegExp(S+'hver\\s+(anden|andet)\\s+('+wdRe+')'+E,'i'),m=>chore(2,'w','fixed',nextWd(WD.indexOf(m[2].toLowerCase()),true)))||
+  take(new RegExp(S+'(?:hver|om)\\s+('+wdRe+')(?:en)?'+E,'i'),m=>chore(1,'w','fixed',nextWd(WD.indexOf(m[1].toLowerCase()),true)))||
+  take(new RegExp(S+'hver\\s+(\\d+|anden|andet|tredje|fjerde)\\.?\\s*(dag|dage|uge|uger|måned|måneder)'+E,'i'),m=>chore(+m[1]||NUMW[m[1].toLowerCase()],unitOf(m[2])))||
+  take(new RegExp(S+'(?:hver|en gang om|1 gang om|én gang om)\\s+(dag|dagen|uge|ugen|måned|måneden)'+E,'i'),m=>chore(1,unitOf(m[1])))||
+  take(new RegExp(S+'(dagligt|ugentligt|månedligt)'+E,'i'),m=>chore(1,unitOf(m[1].replace('lig',''))))||
+  take(new RegExp(S+'(\\d+|to|tre|fire)\\s*(?:gange|x)\\s*om\\s+(ugen|måneden)'+E,'i'),m=>{const n=+m[1]||NUMW[m[1]];const days=m[2]==='ugen'?7:30;chore(Math.max(1,Math.round(days/n)),'d')});
+  // tidspunkt
+  take(/\s(?:kl\.?|klokken)\s*(\d{1,2})(?:[.:](\d\d))?(?!\d)/i,m=>{if(+m[1]<24&&+(m[2]||0)<60)r.time=pad(+m[1])+':'+(m[2]||'00')})||
+  take(/\s(\d{1,2}):(\d\d)(?!\d)/,m=>{if(+m[1]<24&&+m[2]<60)r.time=pad(+m[1])+':'+m[2]});
+  // varighed
+  take(/\s(?:i\s+)?(\d+(?:[.,]\d+)?|en|et|halv(?:anden)?)\s*(min(?:utter)?|timer?|t)(?![0-9a-zæøå])/i,m=>{
+    const n=m[1]==='halvanden'?1.5:m[1]==='halv'?.5:NUMW[m[1]]||parseFloat(m[1].replace(',','.'));
+    r.dur=Math.round(/^t/i.test(m[2])?n*60:n);
+  });
+  // dato
+  if(!r.date){
+    const mon='jan(?:uar)?|feb(?:ruar)?|mar(?:ts)?|apr(?:il)?|maj|juni?|juli?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+    const ahead=(d,m,y)=>{if(m<0||m>11||d<1||d>31)return '';const yy=y?(y<100?2000+y:y):new Date().getFullYear();let x=iso(new Date(yy,m,d,12));if(+x.slice(8)!==d)return '';if(!y&&x<today())x=iso(new Date(yy+1,m,d,12));return x};
+    take(new RegExp(S+'i\\s+dag'+E+'|'+S+'i\\s+aften'+E,'i'),()=>r.date=today())||
+    take(new RegExp(S+'i\\s+overmorgen'+E,'i'),()=>r.date=addDays(today(),2))||
+    take(new RegExp(S+'i\\s+morgen'+E,'i'),()=>r.date=addDays(today(),1))||
+    take(new RegExp(S+'(?:d\\.?\\s*|den\\s+)?(\\d{1,2})\\.?\\s*('+mon+')\\.?(?:\\s+(\\d{4}))?'+E,'i'),m=>r.date=ahead(+m[1],MO.findIndex(x=>x.startsWith(m[2].toLowerCase().slice(0,3))),+m[3]))||
+    take(new RegExp(S+'(?:d\\.?\\s*|den\\s+)?(\\d{1,2})[/.](\\d{1,2})(?:[/.-](\\d{2,4}))?'+E,'i'),m=>r.date=ahead(+m[1],+m[2]-1,+m[3]))||
+    take(new RegExp(S+'om\\s+(\\d+|en|et|to|tre|fire|fem|seks|syv|otte|ni|ti)\\s+(dage?|uger?|måneder|måned)'+E,'i'),m=>{const n=+m[1]||NUMW[m[1].toLowerCase()];const u=unitOf(m[2]);r.date=u==='m'?addMonths(today(),n):addDays(today(),n*unitDays(u))})||
+    take(new RegExp(S+'næste\\s+uge'+E,'i'),()=>r.date=addDays(mondayOf(today()),7))||
+    take(new RegExp(S+'(?:i\\s+)?weekend(?:en)?'+E,'i'),()=>r.date=nextWd(6,true))||
+    take(new RegExp(S+'(?:på\\s+|næste\\s+|inden\\s+|til\\s+)?('+wdRe+')'+E,'i'),m=>r.date=nextWd(WD.indexOf(m[1].toLowerCase()),false));
+  }
+  if(r.date)r.found.push(r.date);
+  let t=text.replace(/\s+/g,' ').trim().replace(/^[\s,;:.-]+/,'').replace(/^(?:husk(?:\s+at)?|jeg\s+skal|jeg\s+vil|at)\s+/i,'').replace(/[\s,;:.-]+$/,'').replace(/\s+(?:på|til|den|kl|om|hver)$/i,'');
+  r.title=t?t[0].toUpperCase()+t.slice(1):String(raw||'').trim();
+  return r;
+}
+
+/* ---------- Gammel Stund-data ---------- */
+function migrateStund(){
+  let old;try{old=JSON.parse(localStorage.getItem('tasks'))}catch(e){}
+  if(!Array.isArray(old)||!old.length)return 0;
+  let n=0;
+  old.forEach(o=>{
+    if(!o||typeof o.text!=='string')return;
+    let t;
+    if(o.rep>0||o.habit){
+      const c=o.rep?{every:o.rep%30===0?o.rep/30:o.rep%7===0?o.rep/7:o.rep,unit:o.rep%30===0?'m':o.rep%7===0?'w':'d'}:{every:1,unit:o.habit.per==='d'?'d':o.habit.per==='m'?'m':'w'};
+      if(o.done&&o.rep)return; // færdige kopier af gentagne opgaver springes over
+      t={title:o.text,kind:'chore',...c,anchor:'done',start:isDay(o.date)?o.date:today(),time:o.time,note:o.note,log:(o.sessions||[]).filter(isDay)};
+    }else t={title:o.text,kind:'once',date:o.date,time:o.time,note:o.note,done:o.done,doneAt:o.done&&isDay(o.at)?o.at:''};
+    const x=normTask({...t,id:'stund-'+o.id});
+    if(x&&!DB.tasks.some(y=>y.id===x.id)){DB.tasks.push(x);n++}
+  });
+  return n;
+}
+
+if(typeof module!=='undefined')module.exports={parseText,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
