@@ -368,6 +368,7 @@ function openWish(w){
     h('header',null,h('h3',{style:{color:WISHC}},'Skal købes'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
     title,
     h('div',{class:'dtrow'},h('label',{class:'field'},h('span',{class:'label'},'Pris'),price),h('label',{class:'field',style:{gridColumn:'span 2'}},h('span',{class:'label'},'Link'),link)),
+    shopBox(w,a=>commit(()=>{const x=DB.wishes.find(x=>x.id===w.id);if(x){x.ai=a;w.ai=a}},'Fundet '+a.offers.length+' tilbud')),
     h('div',{class:'chips'},prioBtn),
     DB.goals.length?h('div',{class:'field'},h('span',{class:'label'},'Mål'),goalsBox):null,
     h('label',{class:'field'},h('span',{class:'label'},'Note'),note),
@@ -575,6 +576,10 @@ function viewSettings(){
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'goals'},
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
+      h('div',{class:'panel'},h('h2',null,'AI til købelisten'),
+        h('small',null,'"Find bedste køb" bruger Claude Haiku med websøgning. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup. Prisen er ca. 1 øre pr. tusind ord plus Anthropics pris for websøgninger.'),
+        (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
+
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,'Alt ligger kun i denne browser. Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
       hasStund?h('div',{class:'panel'},h('h2',null,'Fra Stund'),h('small',null,`Der ligger ${hasStund} ting fra den gamle app. Gentagne og vaner bliver til gøremål.`),
