@@ -48,13 +48,13 @@ const nowStamp=()=>{const d=new Date();return iso(d)+'T'+pad(d.getHours())+':'+p
 let undoSnap=null,toastT=0;
 function commit(fn,msg){
   const before=JSON.stringify(DB);fn();
-  const ok=saveDB();render();
+  const ok=saveDB();render();syncSoon();
   toast(ok?msg:'Kunne ikke gemme. Lageret er fuldt eller slået fra.',ok&&msg?before:null);
 }
 function toast(msg,snap){
   if(!msg)return;
   undoSnap=snap||null;const t=$('#toast');
-  t.replaceChildren(h('span',null,msg),undoSnap?h('button',{class:'btn sm ghost',onclick:()=>{const s=JSON.parse(undoSnap);Object.assign(DB,s);saveDB();undoSnap=null;t.hidden=true;render()}},'Fortryd'):null);
+  t.replaceChildren(h('span',null,msg),undoSnap?h('button',{class:'btn sm ghost',onclick:()=>{const s=JSON.parse(undoSnap);Object.assign(DB,s);saveDB();syncSoon();undoSnap=null;t.hidden=true;render()}},'Fortryd'):null);
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,5000);
 }
 
@@ -580,16 +580,16 @@ function viewSettings(){
       h('div',{class:'panel'},h('h2',null,'AI til købelisten'),
         h('small',null,'"Find bedste køb" bruger Claude Haiku med websøgning. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup. Prisen er ca. 1 øre pr. tusind ord plus Anthropics pris for websøgninger.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
-
-      h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,'Alt ligger kun i denne browser. Gem en backup en gang imellem.'),
+      syncPanel(),
+      h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
       hasStund?h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),
         h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra den gamle app');toast(n?n+' ting hentet fra den gamle app':'Alt fra den gamle app er allerede hentet.')}},'Hent opgaver')):null,
       h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
         h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?vis=kalender')),
         h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
-      h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,'Fjerner alle mål og opgaver fra denne enhed.'),
-        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på denne enhed?'))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[]},'Alt er slettet')}},'Slet alt'))));
+      h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver fra alle dine enheder.':'Fjerner alle mål og opgaver fra denne enhed.'),
+        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[]},'Alt er slettet')}},'Slet alt'))));
 }
 
 /* ---------- Navigation ---------- */
@@ -636,9 +636,9 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
   const shared=[q.get('tale'),q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').slice(0,2000);
   if(shared)setTimeout(()=>{openTask(null,goalIds.length?{goals:goalIds}:{});const ta=$('#sheet textarea');ta.value=shared;ta.dispatchEvent(new Event('input'))},50);
 }
-loadDB();
+loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();
+render();incoming();loadSkak();startSync();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==today()&&!$('#sheet').open){seen=today();render()}});

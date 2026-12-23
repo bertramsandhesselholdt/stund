@@ -36,7 +36,19 @@ Flere linjer på én gang bliver til flere opgaver.
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne og `js/graph.js` grafen, `js/shop.js` søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne og `js/graph.js` grafen, `js/shop.js` søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+
+## Synkronisering
+
+Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme på alle enheder.
+
+1. Opret et gratis projekt på supabase.com, gerne i EU.
+2. SQL Editor: kør `supabase/schema.sql`. Den kan køres igen uden at slette noget.
+3. Authentication: opret dig selv under Users → Add user med e-mail og kode, og slå nye tilmeldinger fra.
+4. Sæt projektets URL og *publishable key* ind i `js/config.js`. De må gerne være offentlige. En *secret key* må aldrig ligge her.
+5. Log ind under Mere på hver enhed.
+
+Ændringer flettes felt for felt. Er samme felt ændret to steder, vinder den enhed, der synkroniserer sidst. Slettede ting markeres som slettet i databasen. AI-nøglen synkroniseres ikke. Gratis projekter sættes på pause ved for lidt aktivitet i en uge og skal så startes igen på supabase.com. Test: `node --test`.
 
 ## Skakanalysen
 
