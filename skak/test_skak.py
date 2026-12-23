@@ -80,6 +80,10 @@ class Hele(unittest.TestCase):
         self.assertEqual(self.koer(), 0)
         self.assertEqual(set(json.loads(self.fil('partier.json'))) - {'id-1'}, {'id-2', 'id-3', 'id-5'})
         n = json.loads(self.fil('skak.json'))['antal']
+        o = json.loads(self.fil('skak.json'))
+        self.assertTrue(o['naeste']['titel'] and o['praecision'] and len(o['seneste']) == n)
+        g = json.loads(self.fil('spil.json'))['partier'][0]
+        self.assertEqual(len(g['kl']), len(g['traek'].split()))
         self.assertEqual(self.koer(), 0)                             # samme partier igen
         r = json.loads(self.fil('skak.json'))
         self.assertEqual((r['antal'], r['nyeSidst']), (n, 0))
@@ -105,6 +109,22 @@ class Motiver(unittest.TestCase):
         self.tjek('q3k3/8/8/8/8/8/4K3/7B w - - 0 1', 'Bxa8', 'hængende brik')
         self.tjek('4q3/8/4k3/8/8/8/K7/R7 w - - 0 1', 'Re1+ Kd7 Rxe8', 'spyd')
         self.tjek('8/P3k3/8/8/8/8/8/4K3 w - - 0 1', 'a8=Q', 'bondeforvandling')
+
+
+class Overblik(unittest.TestCase):
+    def test_praecision(self):
+        self.assertEqual(rapport.praecision([0, 0, 0]), 100)
+        self.assertIsNone(rapport.praecision([]))
+        self.assertGreater(rapport.praecision([1, 2, 3]), rapport.praecision([1, 2, 40]))
+
+    def test_maerkater(self):
+        # Hvid spiller e4, d4, Dh5. Kurven er set fra mig (hvid)
+        p = {'hvid': True, 'traek': 'e2e4 e7e5 d2d4 a7a6 d1h5 b8c6', 'kurve': [50, 50, 53, 50, 72, 40, 41], 'fejl': [{'ply': 4, 'tab': 32}]}
+        fens, _ = rapport.spil_igennem(p)
+        m = rapport.maerk(p, fens)
+        self.assertEqual(m['kl'], '011440')
+        self.assertEqual(m['faseAntal']['alle'], [3, 3])
+        self.assertEqual(rapport.maerk({**p, 'fejl': []}, fens)['kl'][4], '2')      # ikke bekræftet af den dybe analyse
 
 
 class Navne(unittest.TestCase):

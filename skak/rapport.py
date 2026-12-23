@@ -1,4 +1,5 @@
 """Regner de analyserede partier sammen til rapporten i data/skak.json. Ingen Stockfish og intet net her."""
+import math
 import random, re
 from collections import Counter, defaultdict
 from statistics import median
@@ -175,6 +176,82 @@ def fokus(sid, par):
     return {'tekst': t, 'grund': grund}
 
 
+# ---------- Som hos Chess.com: præcision og en mærkat på hvert træk ----------
+GRAENSER = (2, 5, 10, 20)       # tabt vinderchance: fremragende, god, unøjagtig, fejl, stor fejl (samme grænser som Chess.com skriver)
+
+
+def praecision(tab):
+    """0-100 ud fra tabt vinderchance pr. træk (Lichess' offentlige formel). Chess.com holder sin egen formel hemmelig, så tallet er ikke det samme."""
+    if not tab:
+        return None
+    xs = [max(1.0, min(100.0, 103.1668 * math.exp(-.04354 * t) - 3.1669)) for t in tab]
+    return round((snit(xs) + len(xs) / sum(1 / x for x in xs)) / 2)
+
+
+def maerk(p, fens):
+    """Præcision for dig og modstanderen i alt og pr. fase, og et ciffer 0-4 pr. træk."""
+    k, tab, kl = p['kurve'], defaultdict(lambda: ([], [])), []
+    fejl = {f['ply']: f['tab'] for f in p['fejl']}
+    for i, fen in enumerate(fens):
+        min_tur = (i % 2 == 0) == p['hvid']
+        t = max(0, k[i] - k[i + 1] if min_tur else k[i + 1] - k[i])
+        for navn in ('alle', fase_af(fen, i // 2 + 1)):
+            tab[navn][0 if min_tur else 1].append(t)
+        if min_tur:             # mine fejl er målt med dyb analyse, og den afgør mærkatet
+            t = fejl.get(i, min(t, 9))
+        kl.append(str(sum(t >= g for g in GRAENSER)))
+    return {'praec': {n: [praecision(a), praecision(b)] for n, (a, b) in tab.items()}, 'kl': ''.join(kl), 'faseAntal': {n: [len(a), len(b)] for n, (a, b) in tab.items()}}
+
+
+# Hvert skridt samler de fejl, der har samme kur
+SKRIDT = {
+    'sikkerhed': (('aabnede', 'trussel'), 'Se modstanderens svar, før du trækker',
+                  ['Vælg dit træk, men spil det ikke endnu.', 'Forestil dig stillingen bagefter: Hvilke skakker, slag og trusler har modstanderen?', 'Koster et af dem dig noget? Så find et andet træk.']),
+    'chance': (('chance',), 'Grib chancen, når modstanderen fejler',
+               ['Spørg efter hvert modstandertræk: Hvad lod det stå uden dækning?', 'Tjek dine skakker og slag først, derefter stille træk, der truer to ting.', 'Fortsæt først din egen plan, når der ikke er noget at hente.']),
+    'stille': (('stille',), 'Lav en plan i de rolige stillinger',
+               ['Find din dårligst placerede brik.', 'Find ud af, hvad modstanderen gerne vil.', 'Sammenlign to træk, før du vælger. Pas særligt på bondetræk og afbytninger.']),
+}
+
+
+def naeste_skridt(sen, ref):
+    """Det ene, der betyder mest lige nu, og hvordan man ser, om det bliver bedre."""
+    ialt = sum(f['tab'] for p in sen for f in p['fejl'])
+    rang = []
+    for sid, (slags, titel, vane) in SKRIDT.items():
+        par = [(p, f) for p in sen for f in p['fejl'] if f['slags'] in slags]
+        if par:
+            rang.append({'id': sid, 'titel': titel, 'vane': vane, 'andel': round(100 * sum(f['tab'] for _, f in par) / ialt), 'gange': len(par), 'partier': len({p['id'] for p, _ in par}), 'par': par})
+    if not rang:
+        return None
+    rang.sort(key=lambda r: -r['andel'])
+    r = rang[0]
+    par = r.pop('par')
+    r['direkte'] = sum(bool(f['straf']) and any(c in f['straf'][0] for c in 'x+#') for _, f in par)
+    r['sikkerhed'] = sikkerhed(r['partier'])
+
+    def bedste(kand, n):
+        ud, set_, mo = [], set(), Counter()
+        for loft in (1, 2, n):
+            for p, f in kand:
+                if len(ud) < n and p['id'] not in set_ and mo[f['motiv']] < loft:
+                    set_.add(p['id'])
+                    mo[f['motiv']] += 1
+                    ud.append(ref(p, f))
+        return ud
+    # Lige eller bedre stillinger fra de nyeste partier først: der gør fejlen ondt, og man kan huske dem
+    kand = sorted((x for x in par if x[1]['foer'] >= 40 and x[1]['tab'] >= 20 and x[1]['nr'] >= 5), key=lambda x: -x[0]['slut'])
+    r['eksempler'] = bedste(kand, 3)
+    r['traening'] = bedste([x for x in kand if x[1]['gab'] >= 10 and f"{x[0]['id']}:{x[1]['ply']}" not in r['eksempler']], 5)
+
+    store = [sum(f['tab'] >= 20 for f in p['fejl']) for p in sen]
+    uden, med = [p['res'] for p, n in zip(sen, store) if not n], [p['res'] for p, n in zip(sen, store) if n]
+    r['maal'] = {'seneste': [{'id': p['id'], 'store': n} for p, n in zip(sen[:10], store)][::-1], 'snit': round(snit(store[:10]), 1), 'normal': round(snit(store), 1),
+                 'uden': {'n': len(uden), 'score': round(100 * snit(uden))}, 'med': {'n': len(med), 'score': round(100 * snit(med))}}
+    r['derefter'] = [{k: x[k] for k in ('id', 'titel', 'andel')} for x in rang[1:]]
+    return r
+
+
 def byg(partier, bruger, nu, nye_sidst):
     alle = sorted(({**p, 'id': i, 'fejl': [dict(f) for f in p.get('fejl', [])]} for i, p in partier.items()), key=lambda p: -p['slut'])
     brugbare = [p for p in alle if not p.get('kort')]
@@ -187,6 +264,7 @@ def byg(partier, bruger, nu, nye_sidst):
     stil = {}
     for p in sen:
         p['fens'], p['san'] = spil_igennem(p)
+        p.update(maerk(p, p['fens']))
         for f in p['fejl']:
             f['forklaring'] = forklar({**f, 'skyld': skyld(p, f, p['fens'])})
 
@@ -410,7 +488,20 @@ def byg(partier, bruger, nu, nye_sidst):
                 sc[f['slags']] += 1
                 traen.append(ref(p, f))
 
-    return {**ud, 'antal': len(sen), 'fra': sen[-1]['slut'], 'til': sen[0]['slut'], 'elo': sen[0]['elo'], 'eloFoer': sen[-1]['elo'], 'total': tal(sen), 'uge': u,
+    # ---- Overblikket: præcision mod dine modstandere, de seneste partier og næste skridt ----
+    praec = []
+    for navn in ('alle', 'åbning', 'midtspil', 'slutspil'):
+        ps = [p for p in sen if min(p['faseAntal'].get(navn, (0, 0))) >= 3]     # under tre træk siger ikke noget
+        if not ps:
+            continue
+        forskel = [p['praec'][navn][0] - p['praec'][navn][1] for p in ps]
+        lo, hi = interval(forskel)
+        praec.append({'navn': navn, 'n': len(ps), 'mig': round(snit(p['praec'][navn][0] for p in ps)), 'mod': round(snit(p['praec'][navn][1] for p in ps)), 'interval': [lo, hi],
+                      'retning': 'usikker' if len(ps) < 10 else 'over' if lo > 0 else 'under' if hi < 0 else 'niveau', 'sikkerhed': sikkerhed(len(ps))})
+    seneste = [{**{k: p[k] for k in ('id', 'slut', 'hvid', 'res', 'hvordan', 'modElo', 'aabning')}, 'praec': p['praec']['alle'], 'store': sum(f['tab'] >= 20 for f in p['fejl'])} for p in sen[:5]]
+    naeste = naeste_skridt(sen, ref)
+
+    return {**ud, 'praecision': praec, 'seneste': seneste, 'naeste': naeste, 'antal': len(sen), 'fra': sen[-1]['slut'], 'til': sen[0]['slut'], 'elo': sen[0]['elo'], 'eloFoer': sen[-1]['elo'], 'total': tal(sen), 'uge': u,
             'svagheder': svag, 'vende': vende, 'aabninger': aabn, 'farver': farver,
             'slutspil': {'n': len(med), 'samlet': slut('alle', med) if med else None, 'fejltyper': fejltyper}, 'tid': tid, 'vundet': vundet, 'motiver': motiver,
             'udvikling': [[p['slut'], round(sum(f['tab'] for f in p['fejl']) + paa_tid(p), 1), p['res'], p['url']] for p in reversed(sen)], 'traening': traen, 'faser': faser, 'igen': igen[:8], 'midtspil': midtspil, 'slutfejl': slutfejl, 'stillinger': stil}
@@ -423,9 +514,10 @@ def spil(partier):
         if p.get('kort'):
             continue
         fens, san = spil_igennem(p)
-        fejl = [{**{k: f[k] for k in ('ply', 'nr', 'spillet', 'bedst', 'uci', 'linje', 'straf', 'slags', 'motiv', 'foer', 'efter', 'tab', 'fase', 'tid', 'ur')},
+        fejl = [{**{k: f[k] for k in ('ply', 'nr', 'spillet', 'bedst', 'uci', 'godt', 'linje', 'straf', 'slags', 'motiv', 'foer', 'efter', 'tab', 'fase', 'tid', 'ur')},
                  'forklaring': forklar({**f, 'skyld': skyld(p, f, fens)})} for f in p['fejl']]
-        ud.append({'id': i, **{k: p[k] for k in ('url', 'slut', 'hvid', 'res', 'hvordan', 'elo', 'modElo', 'aabning', 'traek', 'kurve', 'tider', 'vende')}, 'san': ' '.join(san), 'fejl': fejl})
+        m = maerk(p, fens)
+        ud.append({'id': i, 'praec': m['praec'], 'kl': m['kl'], **{k: p[k] for k in ('url', 'slut', 'hvid', 'res', 'hvordan', 'elo', 'modElo', 'aabning', 'traek', 'kurve', 'tider', 'vende')}, 'san': ' '.join(san), 'fejl': fejl})
         if len(ud) == SENESTE:
             break
     return {'version': 1, 'partier': ud}
