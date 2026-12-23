@@ -46,7 +46,7 @@ Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme p
 2. SQL Editor: kør `supabase/schema.sql`. Den kan køres igen uden at slette noget.
 3. Authentication: opret dig selv under Users → Add user med e-mail og kode, og slå nye tilmeldinger fra.
 4. Sæt projektets URL og *publishable key* ind i `js/config.js`. De må gerne være offentlige. En *secret key* må aldrig ligge her.
-5. Log ind under Mere på hver enhed.
+5. Log ind på hver enhed øverst under Mere (tandhjulet på telefonen).
 
 Ændringer flettes felt for felt. Er samme felt ændret to steder, vinder den enhed, der synkroniserer sidst. Slettede ting markeres som slettet i databasen. AI-nøglen synkroniseres ikke. Gratis projekter sættes på pause ved for lidt aktivitet i en uge og skal så startes igen på supabase.com. Test: `node --test`.
 

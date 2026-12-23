@@ -1,5 +1,5 @@
 // Nettet først, så nye versioner slår igennem med det samme. Kopien bruges kun uden net.
-const CACHE = 'jarvis-7';
+const CACHE = 'jarvis-8';
 const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/config.js', 'js/sync.js', 'js/graph.js', 'js/orb.js', 'js/shop.js', 'js/brikker.js', 'js/skak.js', 'js/app.js', 'data/skak.json', 'data/foersterapport.json', 'logo.svg', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

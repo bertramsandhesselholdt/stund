@@ -185,7 +185,7 @@ function startSync(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(session()&&Sync.timer)syncNow()}else syncSoon(100)});
   document.addEventListener('close',()=>setTimeout(()=>{if(renderDue)renderSoon()},0),true);
   document.addEventListener('focusout',()=>setTimeout(()=>{if(renderDue)renderSoon()},150));
-  setInterval(()=>{if(!document.hidden)syncSoon(0)},60000);
+  setInterval(()=>{if(!document.hidden)syncSoon(0)},15000);
 }
 
 /* ---------- Under Mere ---------- */
