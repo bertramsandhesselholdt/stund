@@ -400,6 +400,38 @@ button.example:hover{border-color:var(--line2)}
 .games{gap:.5rem}
 @media(max-width:600px){.sktabs button{flex:1 0 auto;padding:.35rem .4rem;font-size:.82rem}}
 
+/* ---------- Skak: overblik og partigennemgang ---------- */
+.skak .big{font-size:1.35rem;line-height:1.25;font-weight:640;letter-spacing:0;text-transform:none;color:var(--ink);margin:0}
+.skak .big::after{display:none}
+.skak .hud .ring .rl{font-size:.5rem;letter-spacing:.02em}
+.skak .acts{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-start}
+.warm{color:var(--warm)}
+.bbars{display:flex;gap:.35rem;align-items:flex-end;max-width:26rem}
+.bbars button{flex:1;display:grid;gap:.25rem;justify-items:center;align-content:end;min-width:0;min-height:4.4rem;font-size:.8rem;color:var(--mut)}
+.bbars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--bad)}
+.bbars .b0 i{background:var(--ok)}.bbars .b1 i{background:var(--acc)}
+.bbars button:hover i{filter:brightness(1.2)}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.phase{position:relative;display:grid;gap:.15rem;text-align:left;align-content:start;border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem}
+.phase:hover{border-color:var(--line2)}
+.phase .pnum{font-size:1.7rem;color:var(--acc2);line-height:1.2}
+.phase small{font-size:.8rem;line-height:1.3}
+.phase svg{position:absolute;right:.6rem;top:.8rem;width:1rem;height:1rem;color:var(--acc2)}
+@media(max-width:600px){.phases{grid-template-columns:1fr}.phase{grid-template-columns:auto 1fr;gap:0 .8rem;align-items:center;padding:.55rem 2rem .55rem .8rem}.phase .pnum{grid-row:1/3;font-size:1.5rem;width:2.2rem}.phase b{grid-column:2;grid-row:1}.phase small{grid-column:2}.phase svg{top:calc(50% - .5rem)}}
+.habit{margin:0;padding-left:1.3rem;display:grid;gap:.5rem}
+.habit li::marker{color:var(--acc2);font-family:var(--mono)}
+.alt{margin-top:1rem}.alt>summary{list-style:none;width:max-content;cursor:pointer;margin-bottom:1rem}
+.alt>summary::-webkit-details-marker{display:none}
+@media(min-width:1000px){.examples.three{grid-template-columns:repeat(3,minmax(0,1fr))}.examples.three .example{grid-template-columns:1fr}}
+.coach{font-size:1.08rem;line-height:1.45}
+.sym{display:inline-grid;place-items:center;min-width:1.45rem;height:1.45rem;padding:0 .2rem;border-radius:99px;font:700 .72rem var(--mono);color:#03121b;background:var(--mut)}
+.sym.k0{background:var(--ok)}.sym.k1{background:var(--acc)}.sym.k2{background:#ffe08a}.sym.k3{background:var(--warm)}.sym.k4{background:var(--bad)}
+.moves .sym{min-width:1.15rem;height:1.05rem;font-size:.62rem}
+.review .pr td{font-size:1.35rem;color:var(--acc2)}.review .pr td:first-child{font-size:1rem;color:var(--ink)}
+.review .sep td{border-top:1px solid var(--line2)}
+.keys{max-width:36rem;margin:0 auto}
+.tmsg:empty{display:none}
+
 /* Lysende kugle på forsiden (åbner grafen) */
 .orb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.1rem;align-items:center;width:100%;text-align:left;cursor:pointer;padding:1rem 1.2rem;overflow:hidden;
   background:radial-gradient(120% 140% at 0% 50%,rgba(63,208,255,.10),transparent 55%),var(--panel,rgba(8,20,32,.7))}
