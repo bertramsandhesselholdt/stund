@@ -93,21 +93,33 @@ function row(t,o={}){
 const section=(title,n,kids,cls)=>h('div',{class:'sec'},h('h2',{class:cls},title,n!=null?h('span',{class:'n'},n):null),kids);
 
 /* ---------- I dag ---------- */
+/* Engangsopgaver, hvis tid er gået, skal ikke fylde på forsiden. Dage før i dag
+   vises kun i kalenderen; i dag ryger de ned under listen, når tidspunktet er overstået. */
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const endMin=t=>mins(t.time)+(t.dur||30);
+function timeGone(t){ // engangsopgave, hvis dato/tidspunkt er passeret
+  if(t.kind!=='once'||!t.date)return false;
+  const T=today();
+  return t.date<T||t.date===T&&!!t.time&&endMin(t)<=nowMin();
+}
 function todayData(){
-  const T=today(),open=[],late=[],done=[];
+  const T=today(),open=[],late=[],gone=[],done=[];
   for(const t of DB.tasks){
     if(doneToday(t)){done.push(t);continue}
     if(t.kind==='once'&&t.done)continue;
     const d=dueOf(t);if(!d||d>T)continue;
+    if(t.kind==='once'){if(d===T)(timeGone(t)?gone:open).push(t);continue}
     (d<T?late:open).push(t);
   }
   const byTime=(a,b)=>(a.time||'99')<(b.time||'99')?-1:(a.time||'99')>(b.time||'99')?1:b.prio-a.prio;
-  open.sort(byTime);late.sort((a,b)=>dueOf(a)<dueOf(b)?-1:1);
-  return {open,late,done};
+  open.sort(byTime);gone.sort(byTime);late.sort((a,b)=>dueOf(a)<dueOf(b)?-1:1);
+  return {open,late,gone,done};
 }
+// signatur til at genopfriske forsiden, når en dag skifter eller et tidspunkt passeres
+const todaySig=()=>{const {open,late,gone}=todayData();return today()+'|'+open.length+'|'+late.length+'|'+gone.length};
 function greet(){const h=new Date().getHours(),n=DB.settings.name?', '+DB.settings.name:'';return (h<5?'God nat':h<10?'Godmorgen':h<17?'God eftermiddag':'Godaften')+n}
 function viewToday(){
-  const {open,late,done}=todayData(),T=today(),total=open.length+late.length+done.length;
+  const {open,late,gone,done}=todayData(),T=today(),total=open.length+late.length+done.length;
   const pct=total?done.length/total*100:0;
   const hud=h('div',{class:'hud'},
     h('div',{class:'t'},h('div',{class:'label'},fmtDay(T)+' · uge '+weekNo(T)),h('h1',null,greet()),
@@ -117,8 +129,11 @@ function viewToday(){
   hud.querySelector('.ring .v div').append(h('small',{class:'label'},'i dag'));
 
   const main=h('div',{class:'panel corner'});
-  if(late.length)main.append(section('Venter fra før',late.length,h('div',{class:'list'},late.map(t=>row(t))),'warmhead'));
-  main.append(section('I dag',open.length,open.length?h('div',{class:'list'},open.map(t=>row(t))):h('div',{class:'empty'},late.length?'Resten af dagen er fri.':'Tryk på + for at tilføje noget.')));
+  // engangsopgaver øverst; gentagne gøremål (også dem, der er bagud) samlet nedenunder
+  const once=open.filter(t=>t.kind==='once'),chores=[...late,...open.filter(t=>t.kind==='chore')];
+  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':'Tryk på + for at tilføje noget.')));
+  if(chores.length)main.append(section('Gøremål',chores.length,h('div',{class:'list'},chores.map(t=>row(t))),late.length?'warmhead':''));
+  if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},goalsMini(),skakCard(),buyMini(),agenda(),undated());
@@ -187,7 +202,7 @@ function viewCal(){
     h('button',{class:'btn sm',onclick:()=>{CAL.date=T;render()}},'I dag'),
     h('button',{class:'icon','aria-label':'Næste',onclick:()=>{CAL.date=addDays(CAL.date,step);render()}},svg(I.right)));
 
-  const late=todayData().late;
+  const late=todayData().late; // kun gøremål; gamle engangsopgaver bliver på deres egen dag
   const cal=h('div',{class:'panel cal',style:{'--cols':days.length,'--h':CAL.H+'px'}});
   if(CAL.mode==='day'){
     const wk=Array.from({length:7},(_,i)=>addDays(mondayOf(CAL.date),i));
@@ -221,9 +236,20 @@ function viewCal(){
   return h('div',{class:'wrap fade-in'},bar,cal,h('p',{class:'mut',style:{fontSize:'.85rem'}},'Tryk på et tomt tidsrum for at lægge noget ind. Træk i en opgave for at flytte den (på telefonen: hold fingeren på den først).'));
 }
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+// lille hurtigt kryds på engangsopgaver, hvis tid er gået (eller som er klaret)
+function quickCheck(t){
+  if(t.kind!=='once'||!(t.done||timeGone(t)))return null;
+  const c=h('span',{class:'qcheck'+(t.done?' on':''),role:'button',tabindex:0,'aria-label':(t.done?'Fortryd ':'Jeg gjorde det: ')+t.title,title:t.done?'Fortryd':'Jeg gjorde det'},svg(I.check));
+  const hit=e=>{e.stopPropagation();e.preventDefault();toggle(t)};
+  c.addEventListener('pointerdown',e=>e.stopPropagation());
+  c.addEventListener('click',hit);
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')hit(e)});
+  return c;
+}
 function pill(x){
   const t=x.t,done=x.date===today()&&doneToday(t)||t.kind==='once'&&t.done;
-  return h('button',{class:'pill'+(x.late?' late':'')+(done?' done':'')+(x.ghost?' ghost':''),style:{'--c':taskColor(t)},title:t.title,onclick:()=>openTask(t)},t.kind==='chore'?svg(I.rep,'rep'):null,' ',t.title);
+  const gone=!done&&timeGone(t);
+  return h('button',{class:'pill'+(x.late?' late':'')+(done?' done':'')+(gone?' gone':'')+(x.ghost?' ghost':''),style:{'--c':taskColor(t)},title:t.title,onclick:()=>openTask(t)},quickCheck(t),t.kind==='chore'?svg(I.rep,'rep'):null,' ',t.title);
 }
 function layoutEvents(xs){ // fordel overlappende opgaver i baner
   const ev=xs.map(x=>{const s=mins(x.t.time);return {...x,s,e:s+Math.max(x.t.dur||30,20)}}).sort((a,b)=>a.s-b.s);
@@ -233,8 +259,8 @@ function layoutEvents(xs){ // fordel overlappende opgaver i baner
 }
 function eventEl(x,day){
   const t=x.t,done=x.date===today()&&doneToday(t)||t.kind==='once'&&t.done;
-  const e=h('button',{class:'ev'+(x.ghost?' ghost':'')+(done?' done':'')+(x.e-x.s<45?' short':''),style:{'--c':taskColor(t),top:x.s/60*CAL.H+'px',height:Math.max(18,(x.e-x.s)/60*CAL.H-2)+'px',left:`calc(${x.lane/x.lanes*100}% + 2px)`,right:'auto',width:`calc(${100/x.lanes}% - 4px)`}},
-    h('span',{class:'tm'},t.time+(t.dur?'–'+hhmm(x.s+t.dur):'')),t.kind==='chore'?svg(I.rep,'rep'):null,' ',t.title);
+  const e=h('button',{class:'ev'+(x.ghost?' ghost':'')+(done?' done':'')+(!done&&timeGone(t)?' gone':'')+(x.e-x.s<45?' short':''),style:{'--c':taskColor(t),top:x.s/60*CAL.H+'px',height:Math.max(18,(x.e-x.s)/60*CAL.H-2)+'px',left:`calc(${x.lane/x.lanes*100}% + 2px)`,right:'auto',width:`calc(${100/x.lanes}% - 4px)`}},
+    quickCheck(t),h('span',{class:'tm'},t.time+(t.dur?'–'+hhmm(x.s+t.dur):'')),t.kind==='chore'?svg(I.rep,'rep'):null,' ',t.title);
   if(x.ghost){e.onclick=()=>openTask(t);return e}
   dragEvent(e,t,day);
   return e;
@@ -640,8 +666,17 @@ loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
 render();incoming();loadSkak();startSync();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
-let seen=today();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==today()&&!$('#sheet').open){seen=today();render()}});
+let seen=today(),seenSig='';
+const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+function tick(){ // hold øje med klokken: ny dag, eller et tidspunkt der er passeret
+  if(document.hidden||busy())return;
+  const r=(location.hash.slice(1)||'idag').split('/')[0];
+  if(seen!==today()){seen=today();seenSig=todaySig();if(r==='kalender')CAL.date=today();render();return}
+  const s=todaySig();
+  if(s!==seenSig){seenSig=s;if(r==='idag'||r==='')render()}
+}
+document.addEventListener('visibilitychange',tick);
+setInterval(tick,30000);
 addEventListener('keydown',e=>{if(e.key==='n'&&!e.metaKey&&!e.ctrlKey&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();openTask(null)}});
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){

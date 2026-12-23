@@ -362,6 +362,15 @@ a.chip.shop{text-decoration:none;padding:.3rem .7rem;font-size:.85rem}
 /* Synkronisering */
 .syncform{display:grid;gap:.7rem}
 
+/* Overskredne engangsopgaver: dæmpede i kalenderen, med et hurtigt kryds */
+.cal .pill.gone,.cal .ev.gone{opacity:.62;filter:saturate(.55)}
+.qcheck{display:inline-grid;place-items:center;width:1.05rem;height:1.05rem;margin-right:.3rem;vertical-align:-.2rem;border-radius:4px;border:1.5px solid color-mix(in srgb,var(--c,var(--acc)) 80%,white);background:rgba(3,8,14,.6);cursor:pointer;flex:none}
+.qcheck svg{width:.7rem;height:.7rem;opacity:0}
+.qcheck.on{background:var(--c,var(--acc))}
+.qcheck.on svg{opacity:1;color:#03080e}
+.qcheck:hover,.qcheck:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cal .ev .qcheck{float:right;margin:0 0 0 .2rem}
+@media (pointer:coarse){.qcheck{width:1.35rem;height:1.35rem}.qcheck svg{width:.85rem;height:.85rem}}
 /* ---------- Skak: faner, eksempler og partiside ---------- */
 .sktabs{display:flex;overflow-x:auto;max-width:100%;margin-bottom:1rem;scrollbar-width:none}
 .sktabs button{flex:none}
