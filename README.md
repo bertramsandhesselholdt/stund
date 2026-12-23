@@ -11,6 +11,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
 - **Find det:** ved hver ting på købelisten er der søgelinks til PriceRunner, Vinted, DBA og Google Shopping. Med "Find bedste køb" søger Claude Haiku på nettet og giver en kort forklaring plus konkrete tilbud (fx Bedste, Bedst for pengene, Billigste, Brugt). Det kræver din egen Anthropic API-nøgle under Mere. Nøglen gemmes kun på enheden, og kun links, der faktisk kom fra søgningen, bliver vist.
 - **Graf**, hvor mål er store glødende knuder og opgaver er prikker forbundet til dem. Den kan trækkes, zoomes og knibes.
+- **Skak:** et kort på I dag viser ugens største svaghed i dine 10-minutters partier fra Chess.com, udviklingen og ét fokus. Et tryk åbner den fulde rapport med eksempler, partilinks og 5 træningsstillinger, du kan løse på brættet.
 - Appen lærer det reelle interval for gøremål og foreslår det, når du gør tingene oftere eller sjældnere end planlagt. Den viser også, hvornår på ugen du plejer at gøre dem.
 
 ## Skriv naturligt
@@ -31,12 +32,26 @@ Flere linjer på én gang bliver til flere opgaver.
 | `?ny=Køb mælk i morgen` | Tilføjer en opgave |
 | `?ny=Løb hver mandag&maal=Komme i form` | Tilføjer og kobler til et mål (oprettes, hvis det ikke findes) |
 | `?kob=Mælk, brød` | Lægger ting på købelisten (også `?indkoeb=`) |
-| `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `kob`, `graf`) |
+| `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `kob`, `graf`, `skak`) |
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne og `js/graph.js` grafen og `js/shop.js` søgning efter ting på købelisten. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne og `js/graph.js` grafen, `js/shop.js` søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+
+## Skakanalysen
+
+`skak/analyse.py` henter 10-minutters partier (`time_control` 600) fra Chess.coms offentlige API og analyserer dem med Stockfish. Ingen nøgler og ingen betalt API.
+
+- Første kørsel tager de seneste 100 partier, derefter kun nye. Hvert parti gemmes under sit id i `data/partier.json`, så intet tælles to gange. Appen læser `data/skak.json`.
+- Alle stillinger får en hurtig vurdering. Stillinger med kun ét godt træk og stillinger med et fald i vinderchance regnes dybt igennem. Et træk tæller som fejl, når det koster mindst 10 procentpoint vinderchance.
+- `skak/motiver.py` finder det taktiske motiv med faste regler. Det er en god pejling, ikke en facitliste.
+- Under 5 partier bag en konklusion er "Usikker", 5-9 er "Foreløbig".
+- Svarer Chess.com ikke, stopper kørslen med en fejl, og de gamle resultater bliver liggende.
+
+GitHub Actions kører den hver søndag kl. 19:23 (20:23 om sommeren). Kør den selv: Actions → Skakanalyse → Run workflow. `data/foersterapport.json` er den skrevne førsterapport og træningsplanen, og den ændres ikke af kørslen.
+
+Lokalt: `pip install -r skak/requirements.txt`, installér Stockfish, og kør `python skak/analyse.py --bruger NAVN`. Test: `python -m unittest discover -s skak`.
 
 ## Læg den på nettet
 
-Settings → Pages → Deploy from a branch → `main` og `/ (root)`. Adressen bliver `https://bertramsandhesselholdt.github.io/medvind/`.
+Settings → Pages → Deploy from a branch → `main` og `/ (root)`. Adressen bliver `https://bertramsandhesselholdt.github.io/stund/`.

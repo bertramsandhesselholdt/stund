@@ -33,6 +33,7 @@ const I={
   wish:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6-4.5-4.1 6-.7z"/>',
   cart:'<path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+  chess:'<path d="M8 20h9M9 17h7c.5-3-.5-4.500-1-6.500C14.500 7.500 12.500 6 10 6l-.500-2-1.500 2.500C6.500 8 6 10 5.500 12l1.500 1.500L10.500 12c0 2-2 2.500-1.500 5z"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 function ring(pct,color='#3fd0ff',label='',size=56,stroke=4,spin=false){
@@ -120,7 +121,7 @@ function viewToday(){
   main.append(section('I dag',open.length,open.length?h('div',{class:'list'},open.map(t=>row(t))):h('div',{class:'empty'},late.length?'Resten af dagen er fri.':'Tryk på + for at tilføje noget.')));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
-  const side=h('div',{class:'stack'},goalsMini(),buyMini(),agenda(),undated());
+  const side=h('div',{class:'stack'},goalsMini(),skakCard(),buyMini(),agenda(),undated());
   return h('div',{class:'wrap fade-in'},hud,h('div',{class:'grid2'},main,side));
 }
 function buyMini(){
@@ -582,8 +583,8 @@ function viewSettings(){
 
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,'Alt ligger kun i denne browser. Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
-      hasStund?h('div',{class:'panel'},h('h2',null,'Fra Stund'),h('small',null,`Der ligger ${hasStund} ting fra den gamle app. Gentagne og vaner bliver til gøremål.`),
-        h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra Stund');toast(n?n+' ting hentet fra Stund':'Alt fra Stund er allerede hentet.')}},'Hent fra Stund')):null,
+      hasStund?h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),
+        h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra den gamle app');toast(n?n+' ting hentet fra den gamle app':'Alt fra den gamle app er allerede hentet.')}},'Hent opgaver')):null,
       h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
         h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?vis=kalender')),
         h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
@@ -592,7 +593,7 @@ function viewSettings(){
 }
 
 /* ---------- Navigation ---------- */
-const ROUTES={idag:['I dag',I.today],kalender:['Kalender',I.cal],maal:['Mål',I.goal],kob:['Køb',I.cart],graf:['Graf',I.graph],indstillinger:['Mere',I.set]};
+const ROUTES={idag:['I dag',I.today],kalender:['Kalender',I.cal],maal:['Mål',I.goal],kob:['Køb',I.cart],graf:['Graf',I.graph],skak:['Skak',I.chess],indstillinger:['Mere',I.set]};
 let route='idag',unmount=null;
 function go(r){if(location.hash!=='#'+r)location.hash=r;else render()}
 function render(){
@@ -600,9 +601,9 @@ function render(){
   const [base,arg]=route.split('/');
   const rail=$('#rail');
   rail.replaceChildren(
-    h('div',{class:'brand',html:'<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" stroke="#3fd0ff" stroke-opacity=".4" fill="none"/><circle cx="20" cy="20" r="11" stroke="#3fd0ff" stroke-width="2" fill="none" style="filter:drop-shadow(0 0 4px #3fd0ff)"/><circle cx="20" cy="20" r="4" fill="#7de9ff"/></svg>'}),
+    h('div',{class:'brand'},h('img',{src:'logo.svg',alt:'Jarvis',width:46,height:46})),
     ...Object.entries(ROUTES).map(([k,[l,ic]],i)=>{
-      const b=h('button',{class:'nav'+(k==='indstillinger'?' more':''),'aria-current':base===k?'page':null,onclick:()=>go(k)},svg(ic),l);
+      const b=h('button',{class:'nav'+(k==='indstillinger'||k==='skak'?' more':''),'aria-current':base===k?'page':null,onclick:()=>go(k)},svg(ic),l);
       return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openTask(null,base==='kob'?{kind:'wish'}:base==='maal'&&arg?{goals:[arg]}:base==='kalender'&&CAL.mode==='day'?{date:CAL.date}:{})},svg(I.plus)),b]:b;
     }).flat());
   if(unmount){unmount();unmount=null}
@@ -612,6 +613,7 @@ function render(){
   else if(base==='maal')v=arg?viewGoal(arg):viewGoals();
   else if(base==='kob'||base==='onsker')v=viewWishes();
   else if(base==='graf'){v=h('div',{class:'wrap fade-in'});unmount=mountGraph(v,{openTask,openGoal:g=>go('maal/'+g.id)})}
+  else if(base==='skak')v=viewSkak();
   else if(base==='indstillinger')v=viewSettings();
   else v=viewToday();
   main.replaceChildren(v);
@@ -623,7 +625,7 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
   const q=new URLSearchParams(location.search);if(![...q.keys()].length)return;
   history.replaceState(null,'',location.pathname+location.hash);
-  const vis={idag:'idag',kalender:'kalender',maal:'maal','mål':'maal',graf:'graf',kob:'kob','køb':'kob',onsker:'kob','ønsker':'kob'}[q.get('vis')];
+  const vis={idag:'idag',kalender:'kalender',maal:'maal','mål':'maal',graf:'graf',skak:'skak',kob:'kob','køb':'kob',onsker:'kob','ønsker':'kob'}[q.get('vis')];
   if(vis)location.hash=vis;
   let goalIds=[];
   const mn=q.get('maal')||q.get('mål');
@@ -636,7 +638,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();
+render();incoming();loadSkak();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==today()&&!$('#sheet').open){seen=today();render()}});
