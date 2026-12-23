@@ -137,7 +137,7 @@ function viewToday(){
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},goalsMini(),skakCard(),buyMini(),agenda(),undated());
-  return h('div',{class:'wrap fade-in'},hud,h('div',{class:'grid2'},h('div',{class:'stack'},main,orbCard()),side));
+  return h('div',{class:'wrap fade-in'},hud,h('div',{class:'grid2'},h('div',{class:'stack'},syncCard(),main,orbCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
