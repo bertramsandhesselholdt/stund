@@ -129,8 +129,10 @@ function viewToday(){
   hud.querySelector('.ring .v div').append(h('small',{class:'label'},'i dag'));
 
   const main=h('div',{class:'panel corner'});
-  if(late.length)main.append(section('Venter fra før',late.length,h('div',{class:'list'},late.map(t=>row(t))),'warmhead'));
-  main.append(section('I dag',open.length,open.length?h('div',{class:'list'},open.map(t=>row(t))):h('div',{class:'empty'},late.length?'Resten af dagen er fri.':'Tryk på + for at tilføje noget.')));
+  // engangsopgaver øverst; gentagne gøremål (også dem, der er bagud) samlet nedenunder
+  const once=open.filter(t=>t.kind==='once'),chores=[...late,...open.filter(t=>t.kind==='chore')];
+  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':'Tryk på + for at tilføje noget.')));
+  if(chores.length)main.append(section('Gøremål',chores.length,h('div',{class:'list'},chores.map(t=>row(t))),late.length?'warmhead':''));
   if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 

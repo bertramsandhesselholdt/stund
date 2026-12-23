@@ -5,8 +5,9 @@
 
 data/partier.json  ét kort pr. analyseret parti. Partiets id er nøglen, så intet tælles to gange.
 data/skak.json     den færdige rapport, som appen læser.
+data/spil.json     alle træk og fejl i de seneste 100 partier til partisiden i appen.
 
-Går hentningen galt, stopper scriptet med fejlkode, og begge filer bliver liggende urørt.
+Går hentningen galt, stopper scriptet med fejlkode, og filerne bliver liggende urørt.
 """
 import argparse, io, json, math, os, re, shutil, sys, time, urllib.error, urllib.request
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -16,6 +17,7 @@ import chess, chess.engine, chess.pgn
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from motiver import materiale, materiale_efter, motiv
+from forklar import DK
 import rapport
 
 API = 'https://api.chess.com'
@@ -77,6 +79,17 @@ def hent_partier(api, bruger, antal, kendte):
     return [g for g in reversed(ud) if parti_id(g) not in kendte and g['end_time'] >= nyeste - 86400 * 2]
 
 
+def efterfyld(api, bruger, kendte):
+    """Ældre analyser mangler listen over træk. Den hentes uden at analysere partierne igen."""
+    mangler = {i for i, p in kendte.items() if 'traek' not in p}
+    for aar, md in sorted({datetime.fromtimestamp(kendte[i]['slut'], timezone.utc).timetuple()[:2] for i in mangler}):
+        for g in hent(f'{api}/pub/player/{bruger.lower()}/games/{aar}/{md:02d}').get('games', []):
+            if parti_id(g) in mangler:
+                kendte[parti_id(g)]['traek'] = ' '.join(m.uci() for m in chess.pgn.read_game(io.StringIO(g['pgn'])).mainline_moves())
+    if any('traek' not in p for p in kendte.values()):
+        raise HentFejl('Trækkene til nogle af de gamle partier kunne ikke findes')
+
+
 # ---------- Vurderinger ----------
 def vc(score):
     """Vinderchance 0-100 ud fra en score set fra den, vi måler for (samme kurve som Lichess)."""
@@ -91,9 +104,6 @@ def fase(b, traek):
     if tunge <= 6:
         return 'slutspil'
     return 'åbning' if traek <= 12 else 'midtspil'
-
-
-DK = str.maketrans('KQRBN', 'KDTLS')
 
 
 def dansk(san):
@@ -142,7 +152,7 @@ def analyser(g, bruger, hurtig=HURTIG, dyb=DYB):
     res, hvordan = udfald(g, farve)
     knuder = list(spil.mainline())
     ud = {'v': VERSION, 'url': g['url'], 'slut': g['end_time'], 'hvid': farve, 'res': res, 'hvordan': hvordan, 'rated': bool(g.get('rated')),
-          'elo': mig['rating'], 'modElo': mod['rating'], 'aabning': aabningsnavn(spil.headers), 'eco': spil.headers.get('ECO', '')}
+          'elo': mig['rating'], 'modElo': mod['rating'], 'aabning': aabningsnavn(spil.headers), 'eco': spil.headers.get('ECO', ''), 'traek': ' '.join(k.move.uci() for k in knuder)}
     if len(knuder) < 10:                 # afbrudt med det samme: husk id'et, men brug ikke partiet i tallene
         return {**ud, 'kort': True}
 
@@ -304,6 +314,7 @@ def main(argv=None):
     if not o.kun_rapport:
         try:
             nye = hent_partier(o.api, o.bruger, o.antal, kendte)
+            efterfyld(o.api, o.bruger, kendte)
         except HentFejl as e:
             print(f'::error::Chess.com kunne ikke hentes. De gamle resultater er beholdt. {e}', file=sys.stderr)
             return 2
@@ -331,7 +342,9 @@ def main(argv=None):
     else:
         antal_nye = gammel.get('nyeSidst', 0)
     nu = gammel.get('opdateret') if o.kun_rapport and gammel.get('opdateret') else int(time.time())
-    gem(f_rapport, rapport.byg(kendte, o.bruger, nu, antal_nye))
+    ny, spil = rapport.byg(kendte, o.bruger, nu, antal_nye), rapport.spil(kendte)
+    gem(os.path.join(o.ud, 'spil.json'), spil)
+    gem(f_rapport, ny)
     print('Rapporten er skrevet')
     return 0
 
