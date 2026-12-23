@@ -18,7 +18,7 @@ const WD=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
 const MO=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
 const fmtDay=s=>dt(s).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
 const fmtShort=s=>dt(s).toLocaleDateString('da-DK',{day:'numeric',month:'short'});
-const weekNo=s=>{const d=dt(mondayOf(s));d.setDate(d.getDate()+3);const y=new Date(d.getFullYear(),0,4);return 1+Math.round((d-y)/864e5/7-((y.getDay()+6)%7-3)/7)};
+const weekNo=s=>{const d=dt(mondayOf(s));d.setDate(d.getDate()+3);const y=new Date(d.getFullYear(),0,4);return 1+Math.round((d-y)/864e5/7+((y.getDay()+6)%7-3)/7)};
 function relDay(s){
   const n=diff(today(),s);
   if(n===0)return 'i dag';if(n===1)return 'i morgen';if(n===-1)return 'i går';

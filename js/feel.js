@@ -1,0 +1,179 @@
+/* Jarvis: det der gør opgaver rare at skrive ind og krydse af.
+   Tryk-feedback (vibration, lyd, gnister), hurtig indtastning på forsiden og ugens overblik.
+   Der er med vilje ingen point eller streaks: en brudt streak får folk til at holde op. */
+'use strict';
+
+/* ---------- Vibration ---------- */
+/* iPhone har ingen vibrations-API i browseren, men giver et lille tik, når en finger rammer en rigtig kontakt
+   (<input type=checkbox switch>). Derfor ligger der en usynlig kontakt oven på krydset, kun hvor den findes. */
+const HAS_SWITCH='switch' in HTMLInputElement.prototype&&matchMedia('(pointer:coarse)').matches;
+function buzz(p=12){if(navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function tapZone(button,onTap){ // giver krydset et større trykfelt og på iPhone et tik
+  const z=h('span',{class:'tapzone'},button);
+  if(HAS_SWITCH){
+    const sw=h('input',{type:'checkbox',class:'haptic',tabindex:-1,'aria-hidden':'true'});sw.setAttribute('switch','');
+    sw.addEventListener('click',e=>{e.stopPropagation();sw.blur();onTap(button)});
+    z.append(sw);
+  }
+  z.addEventListener('click',e=>{e.stopPropagation();onTap(button)});
+  return z;
+}
+
+/* ---------- Lyd ---------- */
+const SOUND='jarvis-lyd';
+const soundOn=()=>{try{return localStorage.getItem(SOUND)!=='0'}catch(e){return false}};
+let actx=null;
+function chime(notes,vol=.05){
+  if(!soundOn())return;
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='ambient'; // følger lydløs-knappen og stopper ikke musik
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state!=='running')actx.resume();
+    const t0=actx.currentTime+.01;
+    notes.forEach(([f,at])=>{
+      const o=actx.createOscillator(),g=actx.createGain(),t=t0+at;
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.32);
+      o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.35);
+    });
+  }catch(e){}
+}
+const SND={done:[[880,0],[1318.5,.07]],all:[[659.3,0],[880,.09],[1108.7,.18],[1318.5,.27]],test:[[880,0],[1318.5,.07]]};
+
+/* ---------- Gnister ---------- */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sparks(el,color,n=10,reach=34){
+  if(!el||calm()||!el.animate)return;
+  const r=el.getBoundingClientRect();if(!r.width)return;
+  const box=h('div',{class:'sparks','aria-hidden':'true',style:{left:r.left+r.width/2+'px',top:r.top+r.height/2+'px','--c':color}});
+  document.body.append(box);
+  let last;
+  for(let i=0;i<n;i++){
+    const a=(i+Math.random()*.6)/n*2*Math.PI,d=reach*(.7+Math.random()*.5),r0=r.width*.45,s=h('i');
+    box.append(s);
+    const at=k=>`translate(${Math.cos(a)*k}px,${Math.sin(a)*k}px)`;
+    last=s.animate([{transform:at(r0)+' scale(1)',opacity:1},{transform:at(r0+d)+' scale(.2)',opacity:0}],{duration:480+Math.random()*160,easing:'cubic-bezier(.15,.8,.3,1)',fill:'forwards'});
+  }
+  setTimeout(()=>box.remove(),750);
+}
+
+/* ---------- Krydse af ---------- */
+/* Der gemmes med det samme. Kun tegningen venter, så animationen når at blive set, og så man kan
+   krydse flere af i træk eller trykke igen for at fortryde. */
+let settleT=0;
+function settle(ms=640){
+  clearTimeout(settleT);
+  settleT=setTimeout(()=>{settleT=0;if(composing())render();else renderSoon()},ms);
+}
+function checkFx(el,color){ // el er selve krydset
+  el.classList.add('on','pulse');
+  sparks(el,color);buzz(12);
+  const item=el.closest('.item');if(!item)return;
+  item.classList.add('justdone');
+  if(!calm()&&item.animate&&/^(idag)?$/.test(location.hash.slice(1))&&!item.closest('details')){
+    const hgt=item.offsetHeight;
+    setTimeout(()=>{if(item.fold)item.style.overflow='hidden'},340); // først når rækken folder sig sammen, så ringen ikke bliver klippet
+    item.fold=item.animate([{height:hgt+'px',opacity:1},{height:hgt+'px',opacity:1,offset:.55,easing:'ease-in'},{height:0,paddingTop:0,paddingBottom:0,opacity:0}],{duration:620,fill:'forwards'});
+  }
+}
+function uncheckFx(el){
+  el.classList.remove('on','pulse');
+  const item=el.closest('.item');if(!item)return;
+  item.classList.remove('justdone','done');
+  if(item.fold){item.fold.cancel();item.fold=null;item.style.overflow=''}
+}
+function celebrate(){ // dagens sidste ting er klaret
+  chime(SND.all,.05);buzz([15,60,15,60,30]);
+  setTimeout(()=>{const r=document.querySelector('.hud .ring');if(!r)return;r.classList.add('full');sparks(r,'#4cf0b8',26,80)},700);
+}
+function goalLift(t,before){ // "Komme i form 40 % → 60 %"
+  for(const id of t.goals){const g=goalById(id);if(!g)continue;const now=goalStats(g).pct;if(now>before[id])return g.name+' '+before[id]+' % → '+now+' %'}
+  return '';
+}
+
+/* ---------- Hurtig indtastning på forsiden ---------- */
+/* Hvornår er det første valg, fordi en opgave med et tidspunkt oftere bliver gjort. */
+const WHEN=[['idag','I dag',()=>today()],['imorgen','I morgen',()=>addDays(today(),1)],['weekend','Weekend',()=>[0,6].includes(dt(today()).getDay())?'':nextWd(6,true)],['uge','Næste uge',()=>addDays(mondayOf(today()),7)],['senere','Når der er tid',()=>'']];
+const DRAFT={text:'',when:null,goals:[]};
+const composing=()=>(document.activeElement||{}).id==='qa';
+const FRESH=new Set(); // nye rækker, der skal lyse op ved næste tegning
+function composer(){
+  const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Hvad skal gøres?','aria-label':'Ny opgave',autocomplete:'off',enterkeyhint:'done'});
+  const add=h('button',{type:'button',class:'qaadd','aria-label':'Tilføj'},svg(I.plus));
+  const chips=h('div',{class:'qachips'}),said=h('div',{class:'qasaid','aria-hidden':'true'});
+  const read=()=>{
+    const text=q.value.trim(),p=parseText(text,DB.goals);
+    const wish=isWishText(text)&&!p.date&&!p.time&&!p.chore&&!DRAFT.when;
+    const pick=DRAFT.when&&WHEN.find(w=>w[0]===DRAFT.when);
+    const date=pick?pick[2]():p.date||today();
+    return {text,p,wish,date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
+  };
+  const chip=(label,on,fn,c)=>h('button',{type:'button',class:'chip','aria-pressed':on,style:c?{'--c':c}:null,onpointerdown:e=>e.preventDefault(),onclick:fn},c?h('i'):null,label);
+  const draw=()=>{
+    const {text,p,wish,date,goals}=read();
+    add.disabled=!text;chips.hidden=!text;
+    if(!text){chips.replaceChildren();return}
+    said.textContent='';
+    const seen=[];
+    if(wish)seen.push('Købelisten');
+    if(p.chore)seen.push(everyText(p.chore));
+    if(p.time)seen.push('kl. '+p.time);
+    if(p.dur)seen.push(p.dur+' min');
+    const opts=WHEN.filter(([k,,d])=>k==='senere'?!p.chore:d());
+    const hit=wish?-1:opts.findIndex(([k,,d])=>DRAFT.when?k===DRAFT.when:k!=='senere'&&d()===date);
+    const row1=h('div',{class:'chips scroll'},seen.map(s=>h('span',{class:'chip seen'},s)),
+      !wish&&date&&hit<0?h('span',{class:'chip seen'},relDay(date)):null,
+      opts.map(([k,l],i)=>chip(l,i===hit,()=>{DRAFT.when=DRAFT.when===k?null:k;draw()})));
+    const row2=DB.goals.length?h('div',{class:'chips scroll'},DB.goals.filter(g=>!g.archived).map(g=>chip(g.name,goals.includes(g.id),()=>{
+      DRAFT.goals=DRAFT.goals.includes(g.id)?DRAFT.goals.filter(x=>x!==g.id):[...DRAFT.goals,g.id];draw()},g.color))):null;
+    const old=[...chips.children].map(c=>c.scrollLeft);
+    chips.replaceChildren(...[row1,row2].filter(Boolean));
+    [...chips.children].forEach((c,i)=>c.scrollLeft=old[i]||0);
+  };
+  const submit=()=>{
+    const {text,p,wish,date,goals}=read();if(!text)return;
+    let where;
+    q.value=DRAFT.text='';DRAFT.when=null;DRAFT.goals=[];
+    if(wish){
+      const w=normWish({...parseWish(text,DB.goals),id:uid(),created:today()});if(!w){draw();return}
+      w.goals=[...new Set([...goals,...w.goals])];where='Købelisten';
+      commit(()=>DB.wishes.push(w),'Sat på købelisten');
+    }else{
+      const t=fromParsed(p,{goals,...(p.chore?{start:date||today()}:{date})});if(!t){draw();return}
+      const d=due(t);where=!d?'Når der er tid':relDay(d);
+      FRESH.add(t.id);
+      commit(()=>DB.tasks.push(t),'Tilføjet · '+where);
+    }
+    buzz(8);draw();said.replaceChildren(svg(I.check),'Tilføjet · '+where);
+  };
+  q.addEventListener('input',()=>{DRAFT.text=q.value;if(!q.value.trim()){DRAFT.when=null;DRAFT.goals=[]}draw()});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(q.value.trim())submit();else q.blur()}});
+  q.addEventListener('paste',e=>{ // en hel liste åbnes i arket, hvor hver linje bliver til en opgave
+    const s=(e.clipboardData||{getData:()=>''}).getData('text');if(!/\S\s*\n\s*\S/.test(s))return;
+    e.preventDefault();openTask(null);const ta=$('#sheet textarea');ta.value=s.trim();ta.dispatchEvent(new Event('input'));
+  });
+  add.addEventListener('pointerdown',e=>e.preventDefault()); // behold tastaturet, så man kan skrive den næste
+  add.addEventListener('click',()=>{submit();q.focus()});
+  draw();
+  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,add),chips,said);
+}
+
+/* ---------- Ugens overblik ---------- */
+function doneOn(day){let n=0;for(const t of DB.tasks)n+=t.kind==='chore'?t.log.filter(x=>x.slice(0,10)===day).length:t.done&&(t.doneAt||'').slice(0,10)===day?1:0;return n}
+function weekCard(){
+  const T=today(),mon=mondayOf(T),days=Array.from({length:7},(_,i)=>addDays(mon,i)),ns=days.map(d=>d>T?0:doneOn(d));
+  const sum=ns.reduce((a,b)=>a+b,0);if(!sum)return null;
+  let prev=0;for(let d=addDays(mon,-7);d<=addDays(T,-7);d=addDays(d,1))prev+=doneOn(d);
+  const top=Math.max(...ns,3);
+  return h('div',{class:'panel week'},h('h2',null,'Klaret i denne uge',h('span',{class:'n'},sum)),
+    h('div',{class:'wbars',role:'img','aria-label':days.map((d,i)=>WD[dt(d).getDay()]+' '+ns[i]).join(', ')},
+      days.map((d,i)=>h('div',{class:d===T?'now':d>T?'next':''},h('b',null,ns[i]||''),h('i',{style:{height:(ns[i]?12+ns[i]/top*36:3)+'px'}}),h('small',null,WD[dt(d).getDay()].slice(0,3))))),
+    prev&&sum>prev?h('small',{class:'ok'},(sum-prev)+' flere end på samme tid i sidste uge'):null);
+}
+
+function soundPanel(){
+  const b=h('button',{class:'btn',role:'switch','aria-checked':String(soundOn()),onclick:()=>{
+    try{localStorage.setItem(SOUND,soundOn()?'0':'1')}catch(e){}
+    b.textContent=soundOn()?'Lyd er slået til':'Lyd er slået fra';b.setAttribute('aria-checked',String(soundOn()));chime(SND.test)}},soundOn()?'Lyd er slået til':'Lyd er slået fra');
+  return h('div',{class:'panel'},h('h2',null,'Når du krydser af'),h('small',null,'En kort, svag lyd, når noget er klaret. Gælder kun denne enhed.'),b);
+}
