@@ -6,7 +6,8 @@ from statistics import median
 
 import chess
 
-from forklar import DK, forklar
+import tema
+from forklar import DK, UK, forklar
 from motiver import VAL
 
 SENESTE = 100
@@ -252,7 +253,75 @@ def naeste_skridt(sen, ref):
     return r
 
 
-def byg(partier, bruger, nu, nye_sidst):
+def _tolk(s):
+    return s if s.startswith('O-O') else s.translate(UK)
+
+
+def forskel(a, b, maal, gange=600):
+    """Er a højere eller lavere end b? 90 %-interval for forskellen, regnet på hele partier."""
+    r = random.Random(7)
+    ds = sorted(maal(r.choices(a, k=len(a))) - maal(r.choices(b, k=len(b))) for _ in range(gange))
+    lo, hi = ds[int(gange * .05)], ds[int(gange * .95)]
+    return 'værre' if lo > 0 else 'bedre' if hi < 0 else 'niveau'
+
+
+def vejen(sen, ref, niveau):
+    """Vejen mod 1700: stille fejl samlet i temaer, holdt op mod modstanderne og mod spillere på 1700."""
+    par = [(p, p['tema']) for p in sen if 'tema' in p]
+    if len(par) < 10:
+        return None
+    sider, traek = tema.optael(par, fase_af, _tolk)
+    mig, mod = [s[True] for s in sider], [s[False] for s in sider]
+    hoej = (niveau or {}).get('sider') or []
+    ud = []
+    for tid, slags, navn, hvad, raad in tema.TEMAER:
+        mine = [x for x in traek if x[0] in slags]
+        if not mine:
+            continue
+        n = len({x[1]['id'] for x in mine})
+        eks, set_, typer = [], set(), Counter()
+        # Forskellige partier, og ved bondebrud både de dårlige og dem, der ikke blev spillet. Kun stillinger, hvor der var noget at tabe
+        # og helst dem, forklaringen kan sige mest om
+        bedst = sorted(mine, key=lambda x: -min(x[4]['tab'], 25) - (8 if x[4]['foer'] >= 40 else 0) - 8 * len(tema_stilling(*x)['forklaring']))
+        for loft in (2, 3):
+            for t, p, b, m, e, slut in bedst:
+                if len(eks) < 3 and p['id'] not in set_ and typer[t] < (loft if len(slags) > 1 else 3):
+                    set_.add(p['id'])
+                    typer[t] += 1
+                    eks.append(tema_stilling(t, p, b, m, e, slut))
+        traen = []
+        for t, p, b, m, e, slut in sorted(mine, key=lambda x: -x[1]['slut']):
+            f = next((f for f in p['fejl'] if f['ply'] == e['ply'] and f['uci'][1] == e['bedst']), None)
+            if f and len(traen) < 5 and f['foer'] >= 30:
+                traen.append(ref(p, f))
+        t = {'id': tid, 'navn': navn, 'hvad': hvad, 'raad': raad, 'n': len(mine), 'partier': n, 'sikkerhed': sikkerhed(n), 'tab': round(snit(x[4]['tab'] for x in mine)),
+             'mig': tema.rate(mig, slags), 'mod': tema.rate(mod, slags), 'modRetning': (forskel(mig, mod, lambda g: tema.rate(g, slags)) if n >= 10 else 'usikker'),
+             'hoej': tema.rate(hoej, slags) if hoej else None, 'hoejRetning': (forskel(mig, hoej, lambda g: tema.rate(g, slags)) if n >= 10 else 'usikker') if hoej else None, 'eksempler': eks, 'traening': traen}
+        if tid == 'brud':
+            t['spillet'] = [sum(s['brud'] for s in g) for g in (mig, mod, hoej)]
+            t['daarlige'] = [sum(s['daarlige'] for s in g) for g in (mig, mod, hoej)]
+        ud.append(t)
+    # Det, hvor du ligger dårligst, kommer først. Ellers gælder rækkefølgen i TEMAER
+    ud.sort(key=lambda t: -((t['modRetning'] == 'værre') + (t['hoejRetning'] == 'værre')))
+    afstand = []
+    for aid, navn, f, enhed in (('aabninger', 'Store fejl i åbningen', lambda g: tema.store(g, 'åbning'), ''), ('midtspil', 'Store fejl i midtspillet', lambda g: tema.store(g, 'midtspil'), ''),
+                                 ('slutspil', 'Store fejl i slutspillet', lambda g: tema.store(g, 'slutspil'), ''), ('hjem', 'Vundne stillinger ført hjem', tema.hjem, '%')):
+        op = {'værre': 'bedre', 'bedre': 'værre'} if enhed else {}      # her er et højt tal godt
+        v = [forskel(mig, g, f) if g else None for g in (mod, hoej)]
+        afstand.append({'id': aid, 'navn': navn, 'enhed': enhed, 'mig': f(mig), 'mod': f(mod), 'hoej': f(hoej) if hoej else None, 'modRetning': op.get(v[0], v[0]), 'hoejRetning': op.get(v[1], v[1])})
+    return {'afstand': afstand, 'temaer': ud, 'partier': len(par), 'hoej': {k: niveau[k] for k in ('partier', 'fra', 'til')} if hoej else None}
+
+
+def tema_stilling(t, p, b, m, e, slut):
+    bedst = chess.Move.from_uci(e['bedst'])
+    da = lambda x: (lambda s: s if s.startswith('O-O') else s.translate(DK))(b.san(x))
+    i = e['ply']
+    return {'id': f"{p['id']}:{i}", 'url': p['url'], 'dato': p['slut'], 'hvid': p['hvid'], 'modElo': p['modElo'], 'res': p['res'], 'ply': i, 'nr': i // 2 + 1, 'fen': b.fen(),
+            'spillet': da(m), 'bedst': da(bedst), 'uci': [m.uci(), bedst.uci()], 'linje': e['linje'], 'straf': e['straf'], 'tema': t, 'foer': e['foer'], 'efter': e['efter'], 'tab': e['tab'],
+            'tid': p['tider'][i // 2] if i // 2 < len(p['tider']) else None, 'forklaring': tema.forklar_tema(t, b, m, e, da(m), da(bedst), slut)}
+
+
+def byg(partier, bruger, nu, nye_sidst, niveau=None):
     alle = sorted(({**p, 'id': i, 'fejl': [dict(f) for f in p.get('fejl', [])]} for i, p in partier.items()), key=lambda p: -p['slut'])
     brugbare = [p for p in alle if not p.get('kort')]
     sen = brugbare[:SENESTE]
@@ -500,8 +569,9 @@ def byg(partier, bruger, nu, nye_sidst):
                       'retning': 'usikker' if len(ps) < 10 else 'over' if lo > 0 else 'under' if hi < 0 else 'niveau', 'sikkerhed': sikkerhed(len(ps))})
     seneste = [{**{k: p[k] for k in ('id', 'slut', 'hvid', 'res', 'hvordan', 'modElo', 'aabning')}, 'praec': p['praec']['alle'], 'store': sum(f['tab'] >= 20 for f in p['fejl'])} for p in sen[:5]]
     naeste = naeste_skridt(sen, ref)
+    vej = vejen(sen, ref, niveau)
 
-    return {**ud, 'praecision': praec, 'seneste': seneste, 'naeste': naeste, 'antal': len(sen), 'fra': sen[-1]['slut'], 'til': sen[0]['slut'], 'elo': sen[0]['elo'], 'eloFoer': sen[-1]['elo'], 'total': tal(sen), 'uge': u,
+    return {**ud, 'praecision': praec, 'seneste': seneste, 'naeste': naeste, 'vej': vej, 'antal': len(sen), 'fra': sen[-1]['slut'], 'til': sen[0]['slut'], 'elo': sen[0]['elo'], 'eloFoer': sen[-1]['elo'], 'total': tal(sen), 'uge': u,
             'svagheder': svag, 'vende': vende, 'aabninger': aabn, 'farver': farver,
             'slutspil': {'n': len(med), 'samlet': slut('alle', med) if med else None, 'fejltyper': fejltyper}, 'tid': tid, 'vundet': vundet, 'motiver': motiver,
             'udvikling': [[p['slut'], round(sum(f['tab'] for f in p['fejl']) + paa_tid(p), 1), p['res'], p['url']] for p in reversed(sen)], 'traening': traen, 'faser': faser, 'igen': igen[:8], 'midtspil': midtspil, 'slutfejl': slutfejl, 'stillinger': stil}

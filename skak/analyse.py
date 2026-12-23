@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from motiver import materiale, materiale_efter, motiv
 from forklar import DK
 import rapport
+import tema
 
 API = 'https://api.chess.com'
 VERSION = 1              # hæves, når analysen ændres så gamle partier skal regnes om
@@ -209,6 +210,8 @@ def analyser(g, bruger, hurtig=HURTIG, dyb=DYB):
             # kurven skal vise den dybe vurdering
             kurve[i], kurve[i + 1] = wb, wp
 
+        k100 = [round(x) for x in kurve]
+        ud['tema'] = tema.find(motor, ud['traek'].split(), k100, saet, vc, linje_san, dyb // 2)
         ud['slutspil'] = next(({'ply': i, 'type': rapport.slutspilstype(b.fen()), 'v': round(kurve[i])} for i, b in enumerate(brt) if fase(b, 99) == 'slutspil'), None)
 
     top = max(range(len(kurve)), key=lambda i: kurve[i])
@@ -216,6 +219,13 @@ def analyser(g, bruger, hurtig=HURTIG, dyb=DYB):
                'v12': round(kurve[24], 1) if len(kurve) > 24 else None, 'top': {'ply': top, 'v': round(kurve[top])}})
     ud['vende'] = vendepunkt(ud) if res == 0 else None
     return ud
+
+
+def temaer_for(i, p, knuder):
+    """De stille fejl i et parti, der blev analyseret, før temaerne fandtes."""
+    with chess.engine.SimpleEngine.popen_uci(shutil.which('stockfish') or '/usr/games/stockfish', timeout=30) as motor:
+        motor.configure({'Threads': 1, 'Hash': 128})
+        return i, tema.find(motor, p['traek'].split(), p['kurve'], saet, vc, linje_san, knuder)
 
 
 def beskriv(motor, b, spillet, d, p, farve, kurve, i, slog, sidst, forrige, dyb):
@@ -337,12 +347,18 @@ def main(argv=None):
         if nye and fejlede == len(nye):
             print('::error::Ingen partier kunne analyseres. De gamle resultater er beholdt.', file=sys.stderr)
             return 3
+        uden = [(i, p) for i, p in kendte.items() if 'tema' not in p and not p.get('kort')]
+        if uden:
+            with ProcessPoolExecutor(o.kerner) as pulje:
+                for j in as_completed([pulje.submit(temaer_for, i, p, o.dyb // 2) for i, p in uden]):
+                    i, t = j.result()
+                    kendte[i]['tema'] = t
         gem(f_partier, kendte)
         antal_nye = len(nye) - fejlede
     else:
         antal_nye = gammel.get('nyeSidst', 0)
     nu = gammel.get('opdateret') if o.kun_rapport and gammel.get('opdateret') else int(time.time())
-    ny, spil = rapport.byg(kendte, o.bruger, nu, antal_nye), rapport.spil(kendte)
+    ny, spil = rapport.byg(kendte, o.bruger, nu, antal_nye, laes(os.path.join(o.ud, 'niveau1700.json'), None)), rapport.spil(kendte)
     gem(os.path.join(o.ud, 'spil.json'), spil)
     gem(f_rapport, ny)
     print('Rapporten er skrevet')
