@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import chess
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import analyse, rapport
+import analyse, rapport, tema
 from motiver import motiv
 
 # Sort sætter dronningen i slag, hvid (testbruger) overser det og bliver senere sat mat.
@@ -125,6 +125,27 @@ class Overblik(unittest.TestCase):
         self.assertEqual(m['kl'], '011440')
         self.assertEqual(m['faseAntal']['alle'], [3, 3])
         self.assertEqual(rapport.maerk({**p, 'fejl': []}, fens)['kl'][4], '2')      # ikke bekræftet af den dybe analyse
+
+
+class Temaer(unittest.TestCase):
+    def tema(self, fen, spillet, bedst, linje=(), straf=(), slut=False):
+        b = chess.Board(fen)
+        return tema.tema(b, b.parse_san(spillet), {'bedst': b.parse_san(bedst).uci(), 'linje': [bedst, *linje], 'straf': list(straf)}, slut, lambda s: s)
+
+    def test_brud(self):
+        b = chess.Board('4k3/8/4p3/3p4/8/2P5/8/4K3 w - - 0 10')
+        self.assertTrue(tema.er_brud(b, chess.Move.from_uci('c3c4')))
+        b = chess.Board('4k3/8/4p3/8/8/2P5/8/4K3 w - - 0 10')
+        self.assertFalse(tema.er_brud(b, chess.Move.from_uci('c3c4')))      # angriber ingen bonde
+
+    def test_temaer(self):
+        fen = 'rnbqr1k1/ppp1ppbp/3p1np1/6B1/3PP3/2N2N1P/PPP1BPP1/R2QK2R b KQ - 8 7'
+        self.assertEqual(self.tema(fen, 'Nbd7', 'd5'), 'misset')
+        self.assertEqual(self.tema(fen, 'd5', 'Nbd7'), 'brud')
+        self.assertEqual(self.tema(fen, 'a6', 'Nbd7'), 'bondetraek')
+        self.assertEqual(self.tema('8/5k2/8/4p3/8/4P1P1/8/R5K1 w - - 0 40', 'Ra2', 'Kf2', slut=True), 'konge')
+        # Svaret slår en officer et andet sted: det er taktik og ikke et tema
+        self.assertIsNone(self.tema('4k3/8/8/8/1b6/2N5/P6P/4K3 w - - 0 20', 'h3', 'Kd2', straf=['Bxc3+']))
 
 
 class Navne(unittest.TestCase):
