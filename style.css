@@ -399,3 +399,17 @@ button.example:hover{border-color:var(--line2)}
 .moves [aria-current]{background:rgba(63,208,255,.18)}
 .games{gap:.5rem}
 @media(max-width:600px){.sktabs button{flex:1 0 auto;padding:.35rem .4rem;font-size:.82rem}}
+
+/* Lysende kugle på forsiden (åbner grafen) */
+.orb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.1rem;align-items:center;width:100%;text-align:left;cursor:pointer;padding:1rem 1.2rem;overflow:hidden;
+  background:radial-gradient(120% 140% at 0% 50%,rgba(63,208,255,.10),transparent 55%),var(--panel,rgba(8,20,32,.7))}
+.orb:hover{border-color:var(--line2)}
+.orb:hover .orbgo{gap:.55rem}
+.orbbox{width:200px;height:200px;position:relative}
+.orbcv{width:100%;height:100%;display:block}
+.orbtxt{display:grid;gap:.35rem;min-width:0}
+.orbh{font-size:1.15rem;font-weight:600}
+.orbs{font-family:var(--mono);font-size:.8rem}
+.orbgo{display:inline-flex;align-items:center;gap:.3rem;color:var(--acc);font-size:.92rem;margin-top:.3rem;transition:gap .2s}
+.orbgo svg{width:1rem;height:1rem}
+@media(max-width:600px){.orb{padding:.8rem 1rem;gap:.8rem}.orbbox{width:132px;height:132px}.orbh{font-size:1rem}}
