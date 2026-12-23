@@ -1,0 +1,779 @@
+{
+ "undertitel": "Skrevet 23. december ud fra 99 partier: hvad der koster dig mest, med eksempler",
+ "start": "2026-12-28",
+ "afsnit": [
+  {
+   "titel": "Kort fortalt",
+   "tekst": [
+    "Du taber ikke dine partier i åbningen og ikke på tid. Du taber dem på enkelte træk i stillinger, der er lige eller vundne, og de træk kommer oftest hurtigt og med masser af tid på uret.",
+    "Grundlaget er de seneste 100 partier. Ét blev forladt efter få træk og er holdt ude, så tallene bygger på 99: 49 vundet, 9 remis og 41 tabt. Du skrev, at du er cirka 1500. Chess.com viser 1420 i 10-minutters partier, op fra 1335 i det første af de 99.",
+    "Tre ting koster mest: dit eget træk åbner for en taktik (62 partier), du misser chancer, modstanderen giver dig (56 partier), og vundne stillinger glipper (17 partier)."
+   ],
+   "stillinger": []
+  },
+  {
+   "titel": "1. Dit eget træk skaber problemet",
+   "tekst": [
+    "Det er din dyreste fejltype: 100 fejl i 62 af 99 partier, 26 procentpoint vinderchance pr. parti. Stillingen var i orden, og truslen var der ikke, før du trak. Løberen er den brik, der oftest gør det (23 af 100), fordi den forlader et felt eller en linje, den holdt.",
+    "Det gode er, at 77 af de 100 blev straffet med et slag eller en skak som allerførste svar. Du behøver altså ikke regne dybt. Du skal se ét træk frem, efter at du har valgt dit træk, og før du spiller det.",
+    "Det første eksempel viser mønstret. Du stod til 90 % og gav en skak, der bare byttede angriberen af. Et roligt dronningtræk til d6 havde vundet på c6. I det andet gik kongen fri af én skak og ind i mat i ét, selv om du brugte 31 sekunder."
+   ],
+   "stillinger": [
+    "233fd09d-fd58-11f1-a6ce-354c9f01000f:32",
+    "e132a72d-ed91-11f1-84fb-4826e401000f:51"
+   ]
+  },
+  {
+   "titel": "2. Trusler, der allerede stod på brættet",
+   "tekst": [
+    "I 55 partier overså du noget, modstanderen truede med i forvejen. Det koster 16 point pr. parti og sker særligt tidligt: 32 af 68 i de første 12 træk.",
+    "Det gælder brikker, der allerede er angrebet, mens du laver en plan et andet sted. I det første eksempel stod løberen på c5 i slag, og du flyttede dronningen. I det andet var f2 truet af både dronning og tårn. Te1 lod feltet være udækket, og Dxf2+ førte til mat. Tf1 havde dækket det, og du stod til 89 %."
+   ],
+   "stillinger": [
+    "1359781f-f8dc-11f1-be58-e762df01000f:23",
+    "57cd8387-d085-11f1-989d-234ca401000f:58"
+   ]
+  },
+  {
+   "titel": "3. Gaver, du ikke tager imod",
+   "tekst": [
+    "Du missede 91 chancer i 56 partier, og 52 af dem kom lige efter en fejl fra modstanderen. Kun halvdelen var et slag eller en skak. Resten var stille træk, der truer to ting eller lukker kongen inde, og dem leder man sjældent efter i hurtigt tempo.",
+    "Kongegambit-partiet er det tydeligste. Dh5+ vandt et tårn i 4. træk, og chancen kom igen i 5. og 7. træk. Du brugte under 2 sekunder hver gang. I det andet eksempel slog du dronningen med den forkerte brik: slår springeren, vinder du en dronning for en springer."
+   ],
+   "stillinger": [
+    "61618aef-f8d9-11f1-be58-e762df01000f:6",
+    "5b5cc1cc-ec20-11f1-9f97-59e84101000f:15"
+   ]
+  },
+  {
+   "titel": "4. Vundne stillinger",
+   "tekst": [
+    "Du nåede mindst 80 % vinderchance i 59 partier og vandt 42 af dem. De 17 andre blev til 11 nederlag og 6 remiser. Det er 14 point. Havde du vundet halvdelen af det tilbage, var din score 61 % i stedet for 54 %. Det er den største enkelte gevinst, der ligger og venter.",
+    "Mønstret er, at du fortsætter med at angribe eller hente materiale, når opgaven er blevet at fjerne modspil. Springerskakken i eksemplet så stærk ud, men det stille e6 lukkede kongen inde og vandt."
+   ],
+   "stillinger": [
+    "269bb963-f2e8-11f1-aaa1-70a42501000f:46",
+    "5f1e47c8-e830-11f1-af48-6cd56901000f:35"
+   ]
+  },
+  {
+   "titel": "5. Tiden: du har den, men bruger den ikke",
+   "tekst": [
+    "Tre ud af fire træk spiller du på under 8 sekunder. 142 af dine 166 store fejl (mindst 20 procentpoint) kom med over 5 minutter på uret, og 90 af dem på under 8 sekunder. I 24 af 41 tabte partier havde du over 5 minutter tilbage ved slutningen. Tidnød er næsten ikke et problem: 2 fejl og ingen spilbare stillinger tabt på tid.",
+    "I stillinger med kun ét godt træk bruger du typisk 4 sekunder, præcis det samme som i alle andre stillinger. Du opdager altså ikke, at stillingen er kritisk. Du finder det rigtige træk i 69 % af dem.",
+    "Et forbehold: Tallene viser også, at du rammer dårligere, når du tænker længe. Det skyldes nok, at du tænker længst i de sværeste stillinger. Derfor er rådet ikke at tænke længere overalt, men at bruge 5 ekstra sekunder på et fast tjek."
+   ],
+   "stillinger": [
+    "0b205173-e42b-11f1-a6e9-0fd1cb01000f:75",
+    "a6ee5f0f-fa60-11f1-aca0-68afda01000f:26"
+   ]
+  },
+  {
+   "titel": "6. Slutspil",
+   "tekst": [
+    "78 partier nåede et slutspil. Du gik ind med 45 % vinderchance og scorede 48 %, så du klarer dig omtrent som ventet. Men svingene er store: 128 fejl i 42 partier. De fleste sker, mens der stadig er tårn og lette brikker på brættet (84 fejl), og i rene tårnslutspil (31 fejl i 13 partier).",
+    "To ting går igen: tårne, der stilles i slag eller byttes i en forkert stilling, og kongen, der går den forkerte vej. Et parti endte remis, selv om du havde en løber mere, fordi din sidste bonde var en a-bonde, og løberen ikke dækkede hjørnefeltet a1. Den regel er værd at kunne udenad."
+   ],
+   "stillinger": [
+    "7d97e034-ea7e-11f1-b2a0-a0704301000f:103",
+    "6f120843-fbae-11f1-97c4-5a9c4001000f:75"
+   ]
+  },
+  {
+   "titel": "7. Åbninger efter træk 12",
+   "tekst": [
+    "Som hvid står du i snit til 46 % efter træk 12, som sort til 39 %. Hvid starter lidt bedre end 50 %, så du mister omtrent lige meget med begge farver.",
+    "Det betyder mindre, end man tror. Når du stod under 40 % efter træk 12, scorede du 48 %. Mellem 40 og 60 % scorede du 47 %. Først over 60 % slog det igennem med 75 %, og det er kun 14 partier. Brug derfor ikke de næste uger på at lære varianter.",
+    "To steder er dog værd at rette. Med hvid mod fransk scorede du 20 % i 5 partier (foreløbig). Her går det galt, når løberen bliver fanget af b5 og c4, eller når d4 falder, fordi sort presser med Db6 og Sc6. Som sort i skandinavisk koster åbningen dig 42 point pr. parti i 6 partier (foreløbig), ofte fordi dronning og løber kommer ud, før kongen er sikker."
+   ],
+   "stillinger": [
+    "b5af49fd-e9cc-11f1-9d92-b8bff601000f:12",
+    "a318977f-f94a-11f1-8ae9-579ca101000f:11"
+   ]
+  },
+  {
+   "titel": "8. Det, jeg ikke tør konkludere",
+   "tekst": [
+    "Det andet parti i træk ser dårligt ud: 37 % i 23 partier mod 61 % i det første parti på en spilledag. Det kan være træthed eller ærgrelse, men tallene er for små til at sige det sikkert. Hold øje med det.",
+    "De enkelte åbninger har næsten alle under 5 partier. Kun din dronningbondeåbning som hvid (12 partier, 54 %) er mere end et fingerpeg.",
+    "Den seneste uge scorede du 43 % i 29 partier mod 59 % i de 70 før. Du lavede ikke dyrere fejl end normalt, så det ligner mest almindelige udsving.",
+    "Motiverne findes med faste regler. De rammer som regel rigtigt, men \"flertrækskombination\" er en samlekasse for det, reglerne ikke kan sætte navn på. Tallene fortæller heller ikke, om andre på dit niveau laver færre fejl, for dem har jeg ikke målt."
+   ],
+   "stillinger": []
+  }
+ ],
+ "plan": [
+  {
+   "titel": "Uge 1: Tjekket før trækket",
+   "punkter": [
+    "Spil 2 partier om dagen, 5 dage. Når du har valgt et træk, så spørg: Hvilke slag og skakker har modstanderen, når jeg har trukket? Først derefter trækker du.",
+    "Slå forudvalgte træk (premoves) fra, undtagen i ren tidnød.",
+    "Løs 10 taktikopgaver om dagen uden tidspres med temaerne hængende brik og gaffel. Skriv modstanderens bedste svar ned, før du svarer.",
+    "Løs de 5 træningsstillinger her i appen. Gentag dem sidst på ugen."
+   ],
+   "maal": "\"Dit eget træk åbner for en taktik\" under 20 point pr. parti (nu 26). Du skal kunne svare ja til, at du lavede tjekket i mindst 8 af 10 træk."
+  },
+  {
+   "titel": "Uge 2: Tag imod gaverne, og før gevinsten hjem",
+   "punkter": [
+    "Efter hvert træk fra modstanderen: Hvad holdt brikken styr på før, som den ikke holder nu? Led efter skak, slag og en trussel mod to ting.",
+    "Når du er en officer foran: byt officerer, få kongen i sikkerhed, og stop modstanderens stærkeste trussel, før du henter mere.",
+    "Spil 3 af de vundne stillinger fra rapporten færdige mod computeren. Bliv ved, til du vinder dem to gange i træk.",
+    "10 taktikopgaver om dagen, nu med blandede temaer, så du ikke ved, hvad du leder efter."
+   ],
+   "maal": "Vind mindst 4 af 5 partier, hvor du når 80 %. I dag vinder du 42 af 59, altså 71 %."
+  },
+  {
+   "titel": "Uge 3: Slutspil med tårn",
+   "punkter": [
+    "Lær Lucena- og Philidor-stillingen, og spil begge sider mod computeren, til de sidder fast.",
+    "Lær de to regler, der går igen i dine slutspil: randbonde med forkert løber er remis, og tårnet skal give skak bagfra, før kongen får læ.",
+    "Vælg konge og tårn efter samme rækkefølge hver gang: aktivt tårn først, så kongen, så bønderne.",
+    "Gå 3 af dine egne tabte slutspil igennem. Find selv det træk, hvor det vendte, før du ser svaret i appen."
+   ],
+   "maal": "\"Fejl i slutspillet\" under 22 point pr. parti (nu 29)."
+  },
+  {
+   "titel": "Uge 4: To åbninger og en prøve",
+   "punkter": [
+    "Fransk som hvid: vælg ét system, og lær planen til træk 10. Vigtigst: hold d4 dækket, og giv løberen et felt at gå til, før sort får b5 og c4.",
+    "Skandinavisk som sort: få springer, løber og rokade på plads, før dronning og løber går på eventyr. Gå dine 6 partier igennem til træk 12.",
+    "Spil 10 partier med alle tre vaner: tjekket før trækket, gaverne efter modstanderens træk, og ro på, når du er foran.",
+    "Sammenlign ugens tal i appen med de seneste 100 partier, og vælg den dyreste svaghed som næste fokus."
+   ],
+   "maal": "Samlet tab under 70 point pr. parti over mindst 10 partier (nu 87). Mindst 9 af de 10 partier uden en fejl på over 40 procentpoint (nu 78 af 99)."
+  }
+ ],
+ "stillinger": {
+  "233fd09d-fd58-11f1-a6ce-354c9f01000f:32": {
+   "url": "https://www.chess.com/game/live/190354389478",
+   "dato": 1797869514,
+   "hvid": true,
+   "modElo": 1424,
+   "res": 0,
+   "ply": 32,
+   "nr": 17,
+   "fen": "rn2k2r/p4pp1/1pp1p2p/4P3/4B2q/5P2/PPPQ1P1P/3R1RK1 w kq - 0 17",
+   "spillet": "Dd8+",
+   "bedst": "Dd6",
+   "uci": [
+    "d2d8",
+    "d2d6"
+   ],
+   "godt": [
+    "d2d6"
+   ],
+   "linje": [
+    "Dd6",
+    "g6",
+    "Lxc6+",
+    "Sxc6",
+    "Dxc6+",
+    "Ke7",
+    "Db7+",
+    "Kf8"
+   ],
+   "straf": [
+    "Dxd8",
+    "Txd8+",
+    "Kxd8",
+    "Td1+",
+    "Kc7",
+    "c4"
+   ],
+   "slags": "aabnede",
+   "motiv": "flertrækskombination",
+   "foer": 89.6,
+   "efter": 12.1,
+   "tab": 77.5,
+   "fase": "midtspil",
+   "tid": 5.9,
+   "ur": 354
+  },
+  "e132a72d-ed91-11f1-84fb-4826e401000f:51": {
+   "url": "https://www.chess.com/game/live/188455978166",
+   "dato": 1796134959,
+   "hvid": false,
+   "modElo": 1345,
+   "res": 0,
+   "ply": 51,
+   "nr": 26,
+   "fen": "1r3b1r/p1pknQ2/7p/2Np4/K2PpB2/2q5/P6P/8 b - - 7 26",
+   "spillet": "Kc6",
+   "bedst": "Kd8",
+   "uci": [
+    "d7c6",
+    "d7d8"
+   ],
+   "godt": [
+    "d7d8"
+   ],
+   "linje": [
+    "Kd8",
+    "Lxc7+",
+    "Kxc7",
+    "Df4+",
+    "Kd8",
+    "Dxb8+",
+    "Sc8",
+    "De5"
+   ],
+   "straf": [
+    "De6#"
+   ],
+   "slags": "aabnede",
+   "motiv": "mat",
+   "foer": 96.2,
+   "efter": 0.0,
+   "tab": 96.2,
+   "fase": "midtspil",
+   "tid": 30.8,
+   "ur": 434
+  },
+  "1359781f-f8dc-11f1-be58-e762df01000f:23": {
+   "url": "https://www.chess.com/game/live/189772276766",
+   "dato": 1797376347,
+   "hvid": false,
+   "modElo": 1368,
+   "res": 1,
+   "ply": 23,
+   "nr": 12,
+   "fen": "rn3rk1/1ppbq1pp/5n2/p1bp4/P3p3/1N1P2N1/1PP1BPPP/R1BQR1K1 b - - 0 12",
+   "spillet": "De5",
+   "bedst": "Lb6",
+   "uci": [
+    "e7e5",
+    "c5b6"
+   ],
+   "godt": [
+    "c5b6",
+    "c5a7",
+    "f6g4"
+   ],
+   "linje": [
+    "Lb6",
+    "dxe4",
+    "Sg4",
+    "Le3",
+    "Sxe3",
+    "fxe3",
+    "Sc6",
+    "Dxd5+"
+   ],
+   "straf": [
+    "Sxc5",
+    "h5",
+    "d4",
+    "Dd6",
+    "Sxd7",
+    "Sbxd7"
+   ],
+   "slags": "trussel",
+   "motiv": "hængende brik",
+   "foer": 52.7,
+   "efter": 10.0,
+   "tab": 42.7,
+   "fase": "åbning",
+   "tid": 6.4,
+   "ur": 550
+  },
+  "57cd8387-d085-11f1-989d-234ca401000f:58": {
+   "url": "https://www.chess.com/game/live/185927100600",
+   "dato": 1792941398,
+   "hvid": true,
+   "modElo": 1347,
+   "res": 0,
+   "ply": 58,
+   "nr": 30,
+   "fen": "5r1k/4r1pp/pq6/1p1B4/1P2p1Q1/P5R1/2P2PPP/R5K1 w - - 1 30",
+   "spillet": "Te1",
+   "bedst": "Tf1",
+   "uci": [
+    "a1e1",
+    "a1f1"
+   ],
+   "godt": [
+    "a1f1",
+    "g3e3",
+    "g4e2"
+   ],
+   "linje": [
+    "Tf1",
+    "Dd4",
+    "Lb3",
+    "Dd2",
+    "Dd1",
+    "Df4",
+    "Th3",
+    "e3"
+   ],
+   "straf": [
+    "Dxf2+",
+    "Kh1",
+    "Dxe1#"
+   ],
+   "slags": "trussel",
+   "motiv": "mat på bagerste række",
+   "foer": 89.3,
+   "efter": 0.0,
+   "tab": 89.3,
+   "fase": "midtspil",
+   "tid": 9.6,
+   "ur": 303
+  },
+  "61618aef-f8d9-11f1-be58-e762df01000f:6": {
+   "url": "https://www.chess.com/game/live/189771109352",
+   "dato": 1797375639,
+   "hvid": true,
+   "modElo": 1386,
+   "res": 0.5,
+   "ply": 6,
+   "nr": 4,
+   "fen": "rnbqkbnr/pppp2pp/8/4p3/4P3/8/PPPP2PP/RNBQKBNR w KQkq - 0 4",
+   "spillet": "d4",
+   "bedst": "Dh5+",
+   "uci": [
+    "d2d4",
+    "d1h5"
+   ],
+   "godt": [
+    "d1h5"
+   ],
+   "linje": [
+    "Dh5+",
+    "g6",
+    "Dxe5+",
+    "De7",
+    "Dxh8",
+    "Sc6",
+    "Dxg8",
+    "d5"
+   ],
+   "straf": [
+    "Dh4+",
+    "Kd2",
+    "Sf6",
+    "Sf3",
+    "Df2+",
+    "De2"
+   ],
+   "slags": "chance",
+   "motiv": "gaffel",
+   "foer": 84.3,
+   "efter": 31.9,
+   "tab": 52.4,
+   "fase": "åbning",
+   "tid": 1.6,
+   "ur": 584
+  },
+  "5b5cc1cc-ec20-11f1-9f97-59e84101000f:15": {
+   "url": "https://www.chess.com/game/live/188314752632",
+   "dato": 1795977097,
+   "hvid": false,
+   "modElo": 1359,
+   "res": 0,
+   "ply": 15,
+   "nr": 8,
+   "fen": "r2qkb1r/ppp1pppp/5n2/3Q4/2Bn4/2NP4/PPP2PPP/R1B1K1NR b KQkq - 2 8",
+   "spillet": "Dxd5",
+   "bedst": "Sxd5",
+   "uci": [
+    "d8d5",
+    "f6d5"
+   ],
+   "godt": [
+    "f6d5",
+    "d4c2"
+   ],
+   "linje": [
+    "Sxd5",
+    "Lxd5",
+    "Sxc2+",
+    "Kd2",
+    "Sxa1",
+    "Lxb7",
+    "f6",
+    "Sf3"
+   ],
+   "straf": [
+    "Lxd5",
+    "Sxc2+",
+    "Kd2",
+    "Sxa1",
+    "Lxb7",
+    "Tb8"
+   ],
+   "slags": "chance",
+   "motiv": "hængende brik",
+   "foer": 88.2,
+   "efter": 32.5,
+   "tab": 55.6,
+   "fase": "åbning",
+   "tid": 103.2,
+   "ur": 576
+  },
+  "269bb963-f2e8-11f1-aaa1-70a42501000f:46": {
+   "url": "https://www.chess.com/game/live/189030713620",
+   "dato": 1796721902,
+   "hvid": true,
+   "modElo": 1409,
+   "res": 0.5,
+   "ply": 46,
+   "nr": 24,
+   "fen": "r4k1r/pp1n1nN1/1q4Q1/2ppP3/3P4/1PP5/P4PK1/R4R2 w - - 1 24",
+   "spillet": "Se6+",
+   "bedst": "e6",
+   "uci": [
+    "g7e6",
+    "e5e6"
+   ],
+   "godt": [
+    "e5e6"
+   ],
+   "linje": [
+    "e6",
+    "Sde5",
+    "dxe5",
+    "Sxe5",
+    "Df6+",
+    "Kg8",
+    "Sf5",
+    "Th2+"
+   ],
+   "straf": [
+    "Ke7",
+    "Sf4",
+    "Tag8",
+    "Sxd5+",
+    "Kf8",
+    "Sxb6"
+   ],
+   "slags": "chance",
+   "motiv": "gaffel",
+   "foer": 90.7,
+   "efter": 18.0,
+   "tab": 72.7,
+   "fase": "midtspil",
+   "tid": 3.9,
+   "ur": 431
+  },
+  "5f1e47c8-e830-11f1-af48-6cd56901000f:35": {
+   "url": "https://www.chess.com/game/live/187930815368",
+   "dato": 1795543704,
+   "hvid": false,
+   "modElo": 1367,
+   "res": 0,
+   "ply": 35,
+   "nr": 18,
+   "fen": "4k2r/pp2b1pp/3rNn2/n2p4/P2B4/2P2Q2/1q3PPP/R3R1K1 b k - 0 18",
+   "spillet": "Kf7",
+   "bedst": "Txe6",
+   "uci": [
+    "e8f7",
+    "d6e6"
+   ],
+   "godt": [
+    "d6e6"
+   ],
+   "linje": [
+    "Txe6",
+    "Df5",
+    "Txe1+",
+    "Txe1",
+    "O-O",
+    "De6+",
+    "Tf7",
+    "h3"
+   ],
+   "straf": [
+    "Sg5+",
+    "Ke8",
+    "Df4",
+    "Sc4",
+    "Tab1",
+    "Dd2"
+   ],
+   "slags": "aabnede",
+   "motiv": "stille træk",
+   "foer": 84.2,
+   "efter": 27.4,
+   "tab": 56.8,
+   "fase": "midtspil",
+   "tid": 11.2,
+   "ur": 471
+  },
+  "0b205173-e42b-11f1-a6e9-0fd1cb01000f:75": {
+   "url": "https://www.chess.com/game/live/187555401592",
+   "dato": 1795101551,
+   "hvid": false,
+   "modElo": 1362,
+   "res": 0.5,
+   "ply": 75,
+   "nr": 38,
+   "fen": "8/8/1P4p1/2p2kP1/3rpp1P/8/5K2/1R6 b - - 0 38",
+   "spillet": "Tb4",
+   "bedst": "e3+",
+   "uci": [
+    "d4b4",
+    "e4e3"
+   ],
+   "godt": [
+    "e4e3",
+    "d4d8",
+    "d4d2"
+   ],
+   "linje": [
+    "e3+",
+    "Kf1",
+    "Td8",
+    "b7",
+    "Tb8",
+    "Tb5",
+    "f3",
+    "h5"
+   ],
+   "straf": [
+    "Txb4",
+    "cxb4",
+    "b7",
+    "Kg4",
+    "h5",
+    "Kxh5"
+   ],
+   "slags": "aabnede",
+   "motiv": "flertrækskombination",
+   "foer": 82.8,
+   "efter": 12.5,
+   "tab": 70.2,
+   "fase": "slutspil",
+   "tid": 1.0,
+   "ur": 347
+  },
+  "a6ee5f0f-fa60-11f1-aca0-68afda01000f:26": {
+   "url": "https://www.chess.com/game/live/189975446748",
+   "dato": 1797543168,
+   "hvid": true,
+   "modElo": 1453,
+   "res": 0,
+   "ply": 26,
+   "nr": 14,
+   "fen": "r2q1rk1/1bp1bppp/2n1pn2/1p6/3PN3/1BN1P3/1P3PPP/R1BQR1K1 w - - 0 14",
+   "spillet": "Sxb5",
+   "bedst": "Sxf6+",
+   "uci": [
+    "c3b5",
+    "e4f6"
+   ],
+   "godt": [
+    "e4f6",
+    "a1a8"
+   ],
+   "linje": [
+    "Sxf6+",
+    "Lxf6",
+    "Txa8",
+    "Dxa8",
+    "Sxb5",
+    "Se7",
+    "f3",
+    "Da5"
+   ],
+   "straf": [
+    "Txa1",
+    "Sxf6+",
+    "Lxf6",
+    "Sa3",
+    "Sb4",
+    "De2"
+   ],
+   "slags": "trussel",
+   "motiv": "hængende brik",
+   "foer": 52.9,
+   "efter": 11.7,
+   "tab": 41.1,
+   "fase": "midtspil",
+   "tid": 1.1,
+   "ur": 547
+  },
+  "7d97e034-ea7e-11f1-b2a0-a0704301000f:103": {
+   "url": "https://www.chess.com/game/live/188152257884",
+   "dato": 1795797429,
+   "hvid": false,
+   "modElo": 1369,
+   "res": 0,
+   "ply": 103,
+   "nr": 52,
+   "fen": "8/8/4K3/1r2N1p1/6p1/5kB1/7P/8 b - - 3 52",
+   "spillet": "Txe5+",
+   "bedst": "Kg2",
+   "uci": [
+    "b5e5",
+    "f3g2"
+   ],
+   "godt": [
+    "f3g2",
+    "f3e4",
+    "f3e2"
+   ],
+   "linje": [
+    "Kg2",
+    "Sxg4",
+    "Tb3",
+    "Lc7",
+    "Tf3",
+    "Sf6",
+    "Tc3",
+    "Lb8"
+   ],
+   "straf": [
+    "Kxe5",
+    "Ke3",
+    "Kf5",
+    "Kd4",
+    "Kxg4",
+    "Ke3"
+   ],
+   "slags": "aabnede",
+   "motiv": "hængende brik",
+   "foer": 50.0,
+   "efter": 0.4,
+   "tab": 49.6,
+   "fase": "slutspil",
+   "tid": 6.3,
+   "ur": 57
+  },
+  "6f120843-fbae-11f1-97c4-5a9c4001000f:75": {
+   "url": "https://www.chess.com/game/live/190135155794",
+   "dato": 1797686630,
+   "hvid": false,
+   "modElo": 1395,
+   "res": 0.5,
+   "ply": 75,
+   "nr": 38,
+   "fen": "8/8/pp6/2p1k3/1PP3b1/P1KP4/8/8 b - - 0 38",
+   "spillet": "Kd6",
+   "bedst": "Lf5",
+   "uci": [
+    "e5d6",
+    "g4f5"
+   ],
+   "godt": [
+    "g4f5",
+    "g4d7",
+    "g4c8"
+   ],
+   "linje": [
+    "Lf5",
+    "bxc5",
+    "bxc5",
+    "Kc2",
+    "Kd4",
+    "Kb2",
+    "Lxd3",
+    "Kb3"
+   ],
+   "straf": [
+    "a4"
+   ],
+   "slags": "chance",
+   "motiv": "flertrækskombination",
+   "foer": 92.6,
+   "efter": 55.1,
+   "tab": 37.4,
+   "fase": "slutspil",
+   "tid": 2.7,
+   "ur": 488
+  },
+  "b5af49fd-e9cc-11f1-9d92-b8bff601000f:12": {
+   "url": "https://www.chess.com/game/live/188086535166",
+   "dato": 1795720485,
+   "hvid": true,
+   "modElo": 1374,
+   "res": 0,
+   "ply": 12,
+   "nr": 7,
+   "fen": "rnbqkb1r/1p1n1ppp/p3p3/1BppP3/3P4/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 7",
+   "spillet": "La4",
+   "bedst": "Lxd7+",
+   "uci": [
+    "b5a4",
+    "b5d7"
+   ],
+   "godt": [
+    "b5d7"
+   ],
+   "linje": [
+    "Lxd7+",
+    "Lxd7",
+    "Se2",
+    "Lb5",
+    "c3",
+    "Sc6",
+    "h4",
+    "Dc7"
+   ],
+   "straf": [
+    "b5",
+    "Lb3",
+    "c4",
+    "Sg5",
+    "cxb3",
+    "axb3"
+   ],
+   "slags": "trussel",
+   "motiv": "fanget brik",
+   "foer": 49.2,
+   "efter": 27.4,
+   "tab": 21.7,
+   "fase": "åbning",
+   "tid": 1.0,
+   "ur": 585
+  },
+  "a318977f-f94a-11f1-8ae9-579ca101000f:11": {
+   "url": "https://www.chess.com/game/live/189817719440",
+   "dato": 1797423948,
+   "hvid": false,
+   "modElo": 1429,
+   "res": 0,
+   "ply": 11,
+   "nr": 6,
+   "fen": "rnbqkb1r/ppp2ppp/5n2/3Pp3/2P5/2N5/PP3PPP/R1BQKBNR b KQkq - 0 6",
+   "spillet": "Lb4",
+   "bedst": "c6",
+   "uci": [
+    "f8b4",
+    "c7c6"
+   ],
+   "godt": [
+    "c7c6",
+    "f8c5"
+   ],
+   "linje": [
+    "c6",
+    "Lg5",
+    "Lb4",
+    "Se2",
+    "O-O",
+    "a3",
+    "Le7",
+    "Lxf6"
+   ],
+   "straf": [
+    "Da4+",
+    "Sc6",
+    "dxc6",
+    "Lxc3+",
+    "bxc3",
+    "O-O"
+   ],
+   "slags": "aabnede",
+   "motiv": "flertrækskombination",
+   "foer": 50.6,
+   "efter": 20.4,
+   "tab": 30.2,
+   "fase": "åbning",
+   "tid": 5.7,
+   "ur": 589
+  }
+ }
+}

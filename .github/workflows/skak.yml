@@ -1,0 +1,45 @@
+name: Skakanalyse
+
+on:
+  schedule:
+    - cron: '23 18 * * 0'   # søndag 19:23 dansk vintertid, 20:23 sommertid
+  workflow_dispatch:         # knappen "Run workflow" under Actions
+
+permissions:
+  contents: write            # gemmer data/*.json i repoet
+  pages: write               # beder GitHub Pages om at vise de nye tal
+
+concurrency:
+  group: skak
+  cancel-in-progress: false
+
+jobs:
+  analyse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Installér Stockfish og python-chess
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq stockfish
+          pip install -q -r skak/requirements.txt
+      - name: Analysér nye partier
+        # Fejler Chess.com, stopper kørslen her, og de gamle resultater bliver liggende
+        run: PATH="$PATH:/usr/games" python skak/analyse.py --bruger bertramm19
+      - name: Gem resultaterne
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/partier.json data/skak.json
+          git commit -m 'Skakanalyse: nye resultater' || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
+      - name: Opdatér GitHub Pages
+        continue-on-error: true   # appen henter også tallene direkte fra repoet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
