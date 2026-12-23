@@ -134,11 +134,11 @@ function mountGraph(root,{openTask,openGoal}){
   function kick(a=.5){alpha=Math.max(alpha,a);if(still){for(let i=0;i<250&&alpha>.02;i++)tick();draw();return}if(!raf)raf=requestAnimationFrame(loop)}
 
   // ---- træk, panorér, zoom ----
-  const pts=new Map();let drag=null,pinch=null,down=null;
+  const pts=new Map();let drag=null,pinch=null,down=null,tapped=null;
   const world=(cx,cy)=>{const r=cv.getBoundingClientRect();return {x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V.y)/V.k}};
   const hit=(cx,cy)=>{const p=world(cx,cy);let best=null,bd=1e9;for(const n of nodes){const d=Math.hypot(n.x-p.x,n.y-p.y);if(d<n.r+10/V.k&&d<bd){bd=d;best=n}}return best};
   cv.addEventListener('pointerdown',e=>{
-    cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    tapped=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:V.k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,vx:V.x,vy:V.y};if(drag&&drag.n)drag.n.fixed=false;drag=null;down=null;return}
     const n=hit(e.clientX,e.clientY);down={x:e.clientX,y:e.clientY,t:Date.now(),n};
     drag=n?{n}:{pan:true,vx:V.x,vy:V.y};if(n){n.fixed=true;hover=n}
@@ -156,11 +156,13 @@ function mountGraph(root,{openTask,openGoal}){
   const up=e=>{
     pts.delete(e.pointerId);if(pts.size<2)pinch=null;
     if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&Date.now()-down.t<500&&e.type==='pointerup'){
-      const n=down.n;if(n){n.fixed=false;if(n.type==='goal')openGoal(n.ref);else if(n.type==='wish')openWish(n.ref);else openTask(n.ref)}
+      const n=down.n;if(n){n.fixed=false;tapped=n}
     }else if(drag&&drag.n){drag.n.fixed=false;kick(.15)}
     if(e.pointerType!=='mouse')hover=null;
     drag=null;down=null;cv.style.cursor='grab';draw();
   };
+  // Åbn først på click, ellers rammer det samme tryk en knap i arket, der lige er kommet frem
+  cv.addEventListener('click',()=>{const n=tapped;tapped=null;if(!n)return;if(n.type==='goal')openGoal(n.ref);else if(n.type==='wish')openWish(n.ref);else openTask(n.ref)});
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('pointerleave',()=>{if(!pts.size&&hover){hover=null;draw()}});
   cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top,k=Math.max(.2,Math.min(4,V.k*Math.exp(-e.deltaY*.0015)));
