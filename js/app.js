@@ -190,17 +190,87 @@ function undated(){
 
 /* ---------- Kalender ---------- */
 const CAL={mode:matchMedia('(min-width:700px)').matches?'week':'day',date:today(),H:52};
+const CAL_MODES=[['day','Dag'],['week','Uge'],['month','Måned'],['year','År']];
+function calBar(title,sub,move){
+  const T=today();
+  return h('div',{class:'calbar'},
+    h('h1',null,h('small',{class:'label'},sub),cap(title)),
+    h('div',{class:'seg'},CAL_MODES.map(([k,l])=>h('button',{'aria-pressed':CAL.mode===k,onclick:()=>{CAL.mode=k;render()}},l))),
+    h('button',{class:'icon','aria-label':'Forrige',onclick:()=>{CAL.date=move(-1);render()}},svg(I.left)),
+    h('button',{class:'btn sm',onclick:()=>{CAL.date=T;render()}},'I dag'),
+    h('button',{class:'icon','aria-label':'Næste',onclick:()=>{CAL.date=move(1);render()}},svg(I.right)));
+}
+/* Månedsvisning: hele måneden i et gitter. Et tryk på en dag viser dagens ting nedenunder. */
+function viewMonth(){
+  const T=today(),first=CAL.date.slice(0,8)+'01',start=mondayOf(first);
+  const m=dt(first).getMonth(),last=addDays(addMonths(first,1),-1);
+  const weeks=Math.ceil((diff(start,last)+1)/7);
+  const title=dt(first).toLocaleDateString('da-DK',{month:'long',year:'numeric'});
+  const bar=calBar(title,weeks+' uger · uge '+weekNo(start)+'–'+weekNo(addDays(start,(weeks-1)*7)),n=>addMonths(CAL.date,n));
+  const late=todayData().late;
+  // daglige gøremål ville stå i alle felter, så de vises kun på den dag, de rent faktisk skal gøres;
+  // gøremål, der er bagud, står på i dag i stedet for på den dag, de skulle have været gjort
+  const its=d=>itemsOn(d).filter(x=>!(x.ghost&&x.t.unit==='d'&&x.t.every===1)&&!(x.t.kind==='chore'&&d<T)).concat(d===T?late.map(t=>({t,date:d,late:true})):[]);
+  const grid=h('div',{class:'mgrid'});
+  grid.append(...['man','tir','ons','tor','fre','lør','søn'].map(w=>h('div',{class:'mhead'},w)));
+  for(let i=0;i<weeks*7;i++){
+    const d=addDays(start,i),xs=its(d),out=dt(d).getMonth()!==m;
+    const cell=h('div',{class:'mday'+(out?' out':'')+(d===T?' today':'')+(d===CAL.date?' sel':'')+(d<T?' past':''),role:'button',tabindex:0,
+      'aria-label':fmtDay(d)+(xs.length?', '+xs.length+' ting':''),'aria-pressed':d===CAL.date,'data-day':d,
+      onclick:e=>{if(e.target.closest('.pill'))return;if(CAL.date===d&&!out){CAL.mode='day';render();return}CAL.date=d;render()},
+      onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();CAL.date=d;render()}}},
+      h('b',null,dt(d).getDate()),
+      h('div',{class:'mlist'},xs.slice(0,3).map(x=>pill(x)),xs.length>3?h('small',null,'+'+(xs.length-3)+' mere'):null),
+      h('i',{class:'mdots'},xs.slice(0,4).map(x=>h('u',{style:{'--c':taskColor(x.t)}}))));
+    grid.append(cell);
+  }
+  const sel=its(CAL.date);
+  const dayBox=h('div',{class:'panel mdaybox'},
+    h('h2',null,cap(fmtDay(CAL.date)),h('span',{class:'n'},sel.length||'')),
+    sel.length?h('div',{class:'list'},sel.map(x=>row(x.t))):h('div',{class:'empty'},CAL.date<T?'Intet den dag.':'Intet planlagt endnu.'),
+    h('div',{class:'row',style:{display:'flex',gap:'.5rem',flexWrap:'wrap',marginTop:'.6rem'}},
+      h('button',{class:'btn sm',onclick:()=>openTask(null,{date:CAL.date})},svg(I.plus),'Ny den dag'),
+      h('button',{class:'btn sm ghost',onclick:()=>{CAL.mode='day';render()}},'Åbn dagen',svg(I.right))));
+  return h('div',{class:'wrap fade-in'},bar,h('div',{class:'panel cal month'},grid),dayBox,
+    h('p',{class:'mut',style:{fontSize:'.85rem'}},'Tryk på en dag for at se den nedenunder. Tryk igen for at åbne dagen.'));
+}
+/* Årsvisning: 12 små måneder. Prikker viser, hvor der er noget; et tryk åbner måneden. */
+function viewYear(){
+  const T=today(),y=dt(CAL.date).getFullYear();
+  const bar=calBar(String(y),'År',n=>addMonths(CAL.date,12*n));
+  // antal ting pr. dag (uden fremskrevne gøremål, så det viser rigtige aftaler og deadlines)
+  const count=new Map();
+  for(const t of DB.tasks){
+    if(t.kind==='once'){if(t.date&&t.date.startsWith(y+'-'))count.set(t.date,(count.get(t.date)||0)+1)}
+    else{const d=dueOf(t);if(d&&d.startsWith(y+'-')&&d>=T)count.set(d,(count.get(d)||0)+1)}
+  }
+  for(const g of DB.goals)if(g.deadline&&g.deadline.startsWith(y+'-'))count.set(g.deadline,(count.get(g.deadline)||0)+1);
+  const months=h('div',{class:'ygrid'});
+  for(let m=0;m<12;m++){
+    const first=`${y}-${pad(m+1)}-01`,start=mondayOf(first),last=addDays(addMonths(first,1),-1);
+    const n=[...count].filter(([d])=>d.slice(0,7)===first.slice(0,7)).reduce((a,[,v])=>a+v,0);
+    const grid=h('div',{class:'ymini'},['M','T','O','T','F','L','S'].map(w=>h('i',null,w)));
+    const end=addDays(mondayOf(last),6);
+    for(let d=start;d<=end;d=addDays(d,1)){
+      const out=d.slice(0,7)!==first.slice(0,7),c=out?0:count.get(d)||0;
+      grid.append(h('button',{class:'yd'+(out?' out':'')+(d===T?' today':'')+(c?' has':'')+(c>2?' many':''),'aria-label':out?'':fmtDay(d)+(c?', '+c+' ting':''),tabindex:out?-1:0,
+        onclick:e=>{e.stopPropagation();if(out)return;CAL.date=d;CAL.mode='month';render()}},out?'':dt(d).getDate()));
+    }
+    const isNow=T.slice(0,7)===first.slice(0,7);
+    months.append(h('div',{class:'panel ymonth'+(isNow?' now':'')},
+      h('button',{class:'ytitle',onclick:()=>{CAL.date=first;CAL.mode='month';render()}},cap(dt(first).toLocaleDateString('da-DK',{month:'long'})),n?h('span',{class:'n'},n):null),
+      grid));
+  }
+  return h('div',{class:'wrap fade-in'},bar,months,h('p',{class:'mut',style:{fontSize:'.85rem'}},'Prikkerne viser dage med aftaler, opgaver eller deadlines. Tryk på en dag eller en måned for at åbne den.'));
+}
 function viewCal(){
+  if(CAL.mode==='year')return viewYear();
+  if(CAL.mode==='month')return viewMonth();
   const T=today(),days=CAL.mode==='week'?Array.from({length:7},(_,i)=>addDays(mondayOf(CAL.date),i)):[CAL.date];
   const step=CAL.mode==='week'?7:1;
   const title=CAL.mode==='week'?`Uge ${weekNo(days[0])}`:fmtDay(CAL.date);
   const sub=CAL.mode==='week'?`${fmtShort(days[0])} – ${fmtShort(days[6])} ${dt(days[6]).getFullYear()}`:relDay(CAL.date);
-  const bar=h('div',{class:'calbar'},
-    h('h1',null,h('small',{class:'label'},sub),cap(title)),
-    h('div',{class:'seg'},[['day','Dag'],['week','Uge']].map(([k,l])=>h('button',{'aria-pressed':CAL.mode===k,onclick:()=>{CAL.mode=k;render()}},l))),
-    h('button',{class:'icon','aria-label':'Forrige',onclick:()=>{CAL.date=addDays(CAL.date,-step);render()}},svg(I.left)),
-    h('button',{class:'btn sm',onclick:()=>{CAL.date=T;render()}},'I dag'),
-    h('button',{class:'icon','aria-label':'Næste',onclick:()=>{CAL.date=addDays(CAL.date,step);render()}},svg(I.right)));
+  const bar=calBar(title,sub,n=>addDays(CAL.date,n*step));
 
   const late=todayData().late; // kun gøremål; gamle engangsopgaver bliver på deres egen dag
   const cal=h('div',{class:'panel cal',style:{'--cols':days.length,'--h':CAL.H+'px'}});
