@@ -2,6 +2,6 @@
    Læg ALDRIG en nøgle, der starter med sb_secret_, eller en service_role-nøgle her. */
 'use strict';
 const SUPABASE={
-  url:'', // fx https://abcdefgh.supabase.co
-  key:'', // publishable key, starter med sb_publishable_
+  url:'https://ncrswbyjdwcchdycsaev.supabase.co',
+  key:'sb_publishable_YN1GR96ArFFgAUT9GOB2rQ_Hbf0xiwY', // publishable key, må gerne være offentlig
 };
