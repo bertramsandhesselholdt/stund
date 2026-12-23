@@ -78,12 +78,23 @@ function mountGraph(root,{openTask,openGoal}){
     V.k=k;V.x=W/2-(x0+x1)/2*k;V.y=H/2-(y0+y1)/2*k+10;V.fitted=true;
   }
   const near=new Set();
+  // stjernestøv med tynde linjer i baggrunden, samme stil som kuglen på forsiden
+  const dust=(()=>{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const pts=[],ed=[];
+    for(let i=0;i<260;i++){const a=r()*6.283,d=Math.sqrt(r())*760;pts.push([Math.cos(a)*d,Math.sin(a)*d,.5+r()*1.1,r()<.06?'255,107,139':r()<.35?'93,255,176':'63,208,255'])}
+    for(let i=0;i<pts.length;i++)for(let k=i+1;k<pts.length;k++){const dx=pts[i][0]-pts[k][0],dy=pts[i][1]-pts[k][1];if(dx*dx+dy*dy<70*70&&r()<.5)ed.push([i,k])}
+    return {pts,ed}})();
+  function drawDust(){
+    ctx.lineWidth=.7/V.k;
+    for(const [i,k] of dust.ed){const a=dust.pts[i],b=dust.pts[k];ctx.strokeStyle=`rgba(${a[3]},.07)`;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+    for(const p of dust.pts){ctx.fillStyle=`rgba(${p[3]},.35)`;ctx.beginPath();ctx.arc(p[0],p[1],p[2]/Math.sqrt(V.k),0,6.283);ctx.fill()}
+  }
   function draw(){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
     // svag radar i baggrunden
     ctx.save();ctx.translate(V.x,V.y);ctx.scale(V.k,V.k);
     ctx.strokeStyle='rgba(63,208,255,.07)';ctx.lineWidth=1/V.k;
     for(let r=100;r<=500;r+=100){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke()}
+    drawDust();
     near.clear();if(hover){near.add(hover);links.forEach(l=>{if(l.s===hover)near.add(l.t);if(l.t===hover)near.add(l.s)})}
     const dimmed=n=>hover&&!near.has(n);
     for(const l of links){
