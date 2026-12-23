@@ -413,5 +413,3 @@ button.example:hover{border-color:var(--line2)}
 .orbgo{display:inline-flex;align-items:center;gap:.3rem;color:var(--acc);font-size:.92rem;margin-top:.3rem;transition:gap .2s}
 .orbgo svg{width:1rem;height:1rem}
 @media(max-width:600px){.orb{padding:.8rem 1rem;gap:.8rem}.orbbox{width:132px;height:132px}.orbh{font-size:1rem}}
-.synccard{display:grid;gap:.7rem}
-.synccard p{margin:0}

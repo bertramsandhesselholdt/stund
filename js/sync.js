@@ -188,15 +188,6 @@ function startSync(){
   setInterval(()=>{if(!document.hidden)syncSoon(0)},15000);
 }
 
-/* ---------- På forsiden, indtil enheden er logget ind ---------- */
-function syncCard(){
-  if(!syncReady()||(session()&&!Sync.choose))return null;
-  const open=()=>{go('indstillinger');setTimeout(()=>{const p=$('#syncpanel');if(p)p.scrollIntoView({block:'center'})},60)};
-  return h('div',{class:'panel synccard'},h('h2',null,'Synkronisering'),
-    h('p',null,Sync.choose?'Der ligger ting både her og i skyen. Vælg, om de skal slås sammen.':'Log ind for at have det samme på telefon og computer.'),
-    h('button',{class:'btn main',onclick:open},Sync.choose?'Vælg':'Log ind'));
-}
-
 /* ---------- Under Mere ---------- */
 function syncPanel(){
   if(!syncReady())return h('div',{class:'panel'},h('h2',null,'Synkronisering'),h('small',null,'Ikke sat op endnu. Indtil da ligger alt kun i denne browser.'));
@@ -208,9 +199,9 @@ function syncPanel(){
     const form=h('form',{class:'syncform'},mail,pw,btn,out);
     form.addEventListener('submit',async e=>{e.preventDefault();btn.disabled=true;out.textContent='Logger ind …';
       try{await login(mail.value.trim(),pw.value);document.activeElement&&document.activeElement.blur();render()}catch(x){out.textContent=x.message;btn.disabled=false}});
-    return h('div',{class:'panel',id:'syncpanel'},h('h2',null,'Synkronisering'),h('small',null,'Log ind for at have det samme på alle dine enheder. Appen virker stadig uden net.'),form);
+    return h('div',{class:'panel'},h('h2',null,'Synkronisering'),h('small',null,'Log ind for at have det samme på alle dine enheder. Appen virker stadig uden net.'),form);
   }
-  return h('div',{class:'panel',id:'syncpanel'},h('h2',null,'Synkronisering'),h('small',null,'Logget ind som '+s.email),h('small',{id:'syncstate',role:'status'},syncText()),
+  return h('div',{class:'panel'},h('h2',null,'Synkronisering'),h('small',null,'Logget ind som '+s.email),h('small',{id:'syncstate',role:'status'},syncText()),
     Sync.choose?h('div',{class:'syncform'},
       h('small',null,`Skyen har ${Sync.choose.cloud} ting, og her ligger ${Sync.choose.mine}. Slår du dem sammen, kan ting, du har skrevet på begge enheder, stå dobbelt.`),
       h('button',{class:'btn main',onclick:()=>chooseSync('merge')},'Slå sammen'),
