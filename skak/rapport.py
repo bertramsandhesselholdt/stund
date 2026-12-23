@@ -3,6 +3,11 @@ import random, re
 from collections import Counter, defaultdict
 from statistics import median
 
+import chess
+
+from forklar import DK, forklar
+from motiver import VAL
+
 SENESTE = 100
 UGE = 7 * 86400
 SAMLET = ('trussel', 'aabnede', 'chance', 'stille')          # hver fejl hører til præcis én af disse
@@ -29,14 +34,32 @@ def sikkerhed(n):
 
 
 def slutspilstype(fen):
-    t = set(re.sub(r'[^qrbn]', '', fen.split()[0].lower()))
-    if not t:
+    felt = fen.split()[0]
+    hvid, sort = re.sub('[^QRBN]', '', felt), re.sub('[^qrbn]', '', felt).upper()
+    begge = set(hvid + sort)
+    if not begge:
         return 'bondeslutspil'
-    if 'q' in t:
-        return 'dronningeslutspil' if t == {'q'} else 'dronning og andre brikker'
-    if t == {'r'}:
+    if 'Q' in begge:
+        return 'dronningeslutspil' if begge == {'Q'} else 'dronning og andre brikker'
+    if begge == {'R'}:
         return 'tårnslutspil'
-    return 'tårn og lette brikker' if 'r' in t else 'lette brikker'
+    if 'R' not in begge:
+        return 'lette brikker'
+    lette = max(len(re.sub('R', '', hvid)), len(re.sub('R', '', sort)))
+    return 'tårn og én let officer' if lette == 1 else 'tårne og flere lette officerer'
+
+
+def fase_af(fen, nr):
+    if len(re.sub('[^qrbnQRBN]', '', fen.split()[0])) <= 6:
+        return 'slutspil'
+    return 'åbning' if nr <= 12 else 'midtspil'
+
+
+def slutspilstraek(f):
+    """Hvad var det for et træk, der gik galt?"""
+    if 'x' in f['spillet']:
+        return 'slag eller afbytning'
+    return {'K': 'kongetræk', 'B': 'bondetræk', 'P': 'bondetræk', 'T': 'tårntræk', 'L': 'løbertræk', 'S': 'springertræk', 'D': 'dronningetræk'}[f['spillet'][0] if f['spillet'][0] in 'KTLSD' else 'B']
 
 
 def hoerer_til(sid, p, f):
@@ -63,6 +86,28 @@ def paa_tid(p):
 def kost(sid, p):
     s = sum(f['tab'] for f in p['fejl'] if hoerer_til(sid, p, f))
     return s + (paa_tid(p) if sid == 'tidnoed' else 0)
+
+
+def spil_igennem(p):
+    """Stillingen før hvert træk og alle træk i dansk notation."""
+    b, fens, sans = chess.Board(), [], []
+    for u in p['traek'].split():
+        m = chess.Move.from_uci(u)
+        fens.append(b.fen())
+        s = b.san(m)
+        sans.append(s if s.startswith('O-O') else s.translate(DK))
+        b.push(m)
+    return fens, sans
+
+
+def skyld(p, f, fens):
+    """Værdien af en brik, som modstanderen lige har slået, når det bedste træk er at slå igen."""
+    if not f['ply']:
+        return 0
+    u, b = p['traek'].split(), chess.Board(fens[f['ply'] - 1])
+    sidst = chess.Move.from_uci(u[f['ply'] - 1])
+    offer = b.piece_at(sidst.to_square)
+    return VAL[offer.piece_type] if offer and chess.parse_square(f['uci'][1][2:4]) == sidst.to_square else 0
 
 
 def snit(xs):
@@ -101,7 +146,7 @@ def fokus(sid, par):
     bagved = []
     if mo and mn >= 2 and mn >= n * .15:
         bagved.append(f'{mn} af {n} fejl handler om motivet "{mo}"')
-    if fa and fn >= n * .4 and n > 1 and sid not in ('slutspil', 'aabning'):
+    if fa and fn >= n * .4 and fn < n and sid not in ('slutspil', 'aabning'):
         bagved.append(f'{fn} af {n} sker i {FASER[fa]}')
     if tider:
         bagved.append(f'du brugte typisk {median(tider):.0f} sekunder på trækket')
@@ -131,7 +176,7 @@ def fokus(sid, par):
 
 
 def byg(partier, bruger, nu, nye_sidst):
-    alle = sorted(({**p, 'id': i} for i, p in partier.items()), key=lambda p: -p['slut'])
+    alle = sorted(({**p, 'id': i, 'fejl': [dict(f) for f in p.get('fejl', [])]} for i, p in partier.items()), key=lambda p: -p['slut'])
     brugbare = [p for p in alle if not p.get('kort')]
     sen = brugbare[:SENESTE]
     uge = [p for p in brugbare if p['slut'] > nu - UGE]
@@ -140,11 +185,16 @@ def byg(partier, bruger, nu, nye_sidst):
     if not sen:
         return {**ud, 'antal': 0}
     stil = {}
+    for p in sen:
+        p['fens'], p['san'] = spil_igennem(p)
+        for f in p['fejl']:
+            f['forklaring'] = forklar({**f, 'skyld': skyld(p, f, p['fens'])})
 
     def ref(p, f):
         k = f"{p['id']}:{f['ply']}"
         stil[k] = {'url': p['url'], 'dato': p['slut'], 'hvid': p['hvid'], 'modElo': p['modElo'], 'res': p['res'],
-                   **{x: f[x] for x in ('ply', 'nr', 'fen', 'spillet', 'bedst', 'uci', 'godt', 'linje', 'straf', 'slags', 'motiv', 'foer', 'efter', 'tab', 'fase', 'tid', 'ur')}}
+                   **{x: f[x] for x in ('ply', 'nr', 'fen', 'spillet', 'bedst', 'uci', 'godt', 'linje', 'straf', 'slags', 'motiv', 'foer', 'efter', 'tab', 'fase', 'tid', 'ur', 'forklaring')}, 'aabning': p['aabning'],
+                   'foerste': p['san'][:f['ply']] if f['ply'] <= 26 else None}
         return k
 
     def tal(ps):
@@ -236,6 +286,80 @@ def byg(partier, bruger, nu, nye_sidst):
                 'tab': round(snit(sum(f['tab'] for f in p['fejl'] if f['fase'] == 'slutspil') for p in ps), 1), 'sikkerhed': sikkerhed(len(ps))}
     med = [p for p in sen if p.get('slutspil')]
 
+    # ---- De enkelte åbninger med konkrete eksempler ----
+    def udvalg(par, n, pr_parti=1, pr_motiv=99):
+        """De dyreste fejl, men højst pr_parti fra samme parti og pr_motiv med samme motiv."""
+        ud_, cp, cm = [], Counter(), Counter()
+        for p, f in sorted(par, key=lambda x: -x[1]['tab']):
+            if len(ud_) < n and cp[p['id']] < pr_parti and cm[f['motiv']] < pr_motiv:
+                cp[p['id']] += 1
+                cm[f['motiv']] += 1
+                ud_.append(ref(p, f))
+        return ud_
+
+    for a in aabn:
+        ps = [p for p in sen if p['v12'] is not None and p['hvid'] == a['hvid'] and familie(p['aabning']) == a['navn']]
+        par = [(p, f) for p in ps for f in p['fejl'] if f['fase'] == 'åbning']
+        a.update(fejl=len(par), eksempler=udvalg(par, 5, 2), partier=[p['id'] for p in ps],
+                 varianter=Counter(p['aabning'][len(a['navn']):].strip() or 'Hovedvariant' for p in ps).most_common(4))
+        # Typisk første fejl: i hvilket træk går det galt?
+        foerste = [min(f['nr'] for f in p['fejl']) for p in ps if p['fejl']]
+        a['foersteFejl'] = round(median(foerste)) if foerste else None
+
+    # ---- Stillinger, der er kommet mindst 3 gange i åbningen, og hvad der blev spillet ----
+    moent = defaultdict(list)
+    for p in sen:
+        u = p['traek'].split()
+        for i in range(2, min(24, len(u))):
+            if (i % 2 == 0) == p['hvid']:
+                moent[' '.join(p['fens'][i].split()[:4])].append((p, i, u[i], p['san'][i], max(0, p['kurve'][i] - p['kurve'][i + 1])))
+    igen = []
+    for k, xs in moent.items():
+        pr = defaultdict(list)
+        for x in xs:
+            pr[x[3]].append(x)
+        valg = sorted(({'traek': t, 'n': len(v), 'tab': round(snit(x[4] for x in v), 1), 'score': round(100 * snit(x[0]['res'] for x in v)), 'uci': v[0][2]} for t, v in pr.items()), key=lambda v: -v['n'])
+        samlet = sum(v['n'] * v['tab'] for v in valg)
+        if len(xs) >= 3 and samlet / len(xs) >= 4:
+            p, i = xs[0][0], xs[0][1]
+            igen.append({'fen': p['fens'][i], 'hvid': p['hvid'], 'ply': i, 'foerste': p['san'][:i], 'n': len(xs), 'tab': round(samlet / len(xs), 1), 'valg': valg[:4], 'samlet': samlet, 'sikkerhed': sikkerhed(len(xs))})
+    igen.sort(key=lambda x: -x.pop('samlet'))
+
+    # ---- Faserne side om side. Fejl pr. 100 træk gør dem sammenlignelige ----
+    from_fase = Counter()
+    for p in sen:
+        for i, fen in enumerate(p['fens']):
+            if (i % 2 == 0) == p['hvid']:
+                from_fase[fase_af(fen, i // 2 + 1)] += 1
+    vendefase = Counter(fase_af(p['fens'][min(p['vende']['ply'], len(p['fens']) - 1)], p['vende']['ply'] // 2 + 1) for p in sen if p['res'] == 0 and p.get('vende'))
+    faser = []
+    for navn in ('åbning', 'midtspil', 'slutspil'):
+        par = [(p, f) for p in sen for f in p['fejl'] if f['fase'] == navn]
+        n = from_fase[navn]
+        faser.append({'navn': navn, 'traek': n, 'fejl': len(par), 'store': sum(f['tab'] >= 20 for _, f in par), 'kost': round(sum(f['tab'] for _, f in par) / len(sen), 1),
+                      'pr100': round(100 * sum(f['tab'] for _, f in par) / n) if n else 0, 'fejlPr100': round(100 * len(par) / n, 1) if n else 0, 'vende': vendefase[navn]})
+
+    # ---- Midtspil: hvordan tabes der, og de dyreste eksempler på hver måde ----
+    midt = [(p, f) for p in sen for f in p['fejl'] if f['fase'] == 'midtspil']
+    midtspil = {'grupper': [], 'motiver': [], 'brikker': [{'brik': BRIK.get(k, k), 'n': n} for k, n in Counter(f['brik'] for _, f in midt).most_common()]}
+    for sid in SAMLET:
+        par = [x for x in midt if x[1]['slags'] == sid]
+        if par:
+            midtspil['grupper'].append({'id': sid, 'navn': NAVNE[sid][0], 'hvad': NAVNE[sid][1], 'n': len(par), 'partier': len({p['id'] for p, _ in par}), 'kost': round(sum(f['tab'] for _, f in par) / len(sen), 1),
+                                        'sikkerhed': sikkerhed(len({p['id'] for p, _ in par})), 'fokus': fokus(sid, par), 'eksempler': udvalg(par, 6, 1, 3)})
+    midtspil['grupper'].sort(key=lambda g: -g['kost'])
+
+    # ---- Slutspil: præcise fejl for hver type ----
+    slutfejl = []
+    ends = [(p, f) for p in sen for f in p['fejl'] if f['fase'] == 'slutspil']
+    for t in {slutspilstype(f['fen']) for _, f in ends}:
+        par = [x for x in ends if slutspilstype(x[1]['fen']) == t]
+        n = len({p['id'] for p, _ in par})
+        slutfejl.append({'type': t, 'n': len(par), 'partier': n, 'kost': round(sum(f['tab'] for _, f in par) / len(sen), 1), 'sikkerhed': sikkerhed(n),
+                         'gevinst': sum(f['foer'] >= 70 and f['efter'] < 60 for _, f in par), 'remis': sum(40 <= f['foer'] < 70 and f['efter'] < 30 for _, f in par),
+                         'traek': [{'slags': k, 'n': c} for k, c in Counter(slutspilstraek(f) for _, f in par).most_common()], 'eksempler': udvalg(par, 6, 2)})
+    slutfejl.sort(key=lambda t: -t['kost'])
+
     # ---- Tid i kritiske stillinger ----
     krit = [(p, k) for p in sen for k in p['krit'] if k['tid'] is not None]
 
@@ -289,4 +413,19 @@ def byg(partier, bruger, nu, nye_sidst):
     return {**ud, 'antal': len(sen), 'fra': sen[-1]['slut'], 'til': sen[0]['slut'], 'elo': sen[0]['elo'], 'eloFoer': sen[-1]['elo'], 'total': tal(sen), 'uge': u,
             'svagheder': svag, 'vende': vende, 'aabninger': aabn, 'farver': farver,
             'slutspil': {'n': len(med), 'samlet': slut('alle', med) if med else None, 'fejltyper': fejltyper}, 'tid': tid, 'vundet': vundet, 'motiver': motiver,
-            'udvikling': [[p['slut'], round(sum(f['tab'] for f in p['fejl']) + paa_tid(p), 1), p['res'], p['url']] for p in reversed(sen)], 'traening': traen, 'stillinger': stil}
+            'udvikling': [[p['slut'], round(sum(f['tab'] for f in p['fejl']) + paa_tid(p), 1), p['res'], p['url']] for p in reversed(sen)], 'traening': traen, 'faser': faser, 'igen': igen[:8], 'midtspil': midtspil, 'slutfejl': slutfejl, 'stillinger': stil}
+
+
+def spil(partier):
+    """Alle detaljer om de seneste partier til partisiden i appen (data/spil.json)."""
+    ud = []
+    for i, p in sorted(partier.items(), key=lambda x: -x[1]['slut']):
+        if p.get('kort'):
+            continue
+        fens, san = spil_igennem(p)
+        fejl = [{**{k: f[k] for k in ('ply', 'nr', 'spillet', 'bedst', 'uci', 'linje', 'straf', 'slags', 'motiv', 'foer', 'efter', 'tab', 'fase', 'tid', 'ur')},
+                 'forklaring': forklar({**f, 'skyld': skyld(p, f, fens)})} for f in p['fejl']]
+        ud.append({'id': i, **{k: p[k] for k in ('url', 'slut', 'hvid', 'res', 'hvordan', 'elo', 'modElo', 'aabning', 'traek', 'kurve', 'tider', 'vende')}, 'san': ' '.join(san), 'fejl': fejl})
+        if len(ud) == SENESTE:
+            break
+    return {'version': 1, 'partier': ud}

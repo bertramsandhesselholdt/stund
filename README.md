@@ -54,9 +54,9 @@ Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme p
 
 `skak/analyse.py` henter 10-minutters partier (`time_control` 600) fra Chess.coms offentlige API og analyserer dem med Stockfish. Ingen nøgler og ingen betalt API.
 
-- Første kørsel tager de seneste 100 partier, derefter kun nye. Hvert parti gemmes under sit id i `data/partier.json`, så intet tælles to gange. Appen læser `data/skak.json`.
+- Første kørsel tager de seneste 100 partier, derefter kun nye. Hvert parti gemmes under sit id i `data/partier.json`, så intet tælles to gange. Appen læser `data/skak.json` og henter `data/spil.json` (alle træk), når et parti åbnes.
 - Alle stillinger får en hurtig vurdering. Stillinger med kun ét godt træk og stillinger med et fald i vinderchance regnes dybt igennem. Et træk tæller som fejl, når det koster mindst 10 procentpoint vinderchance.
-- `skak/motiver.py` finder det taktiske motiv med faste regler. Det er en god pejling, ikke en facitliste.
+- `skak/forklar.py` skriver forklaringen til hver fejl ud fra varianterne, og `skak/motiver.py` finder det taktiske motiv. Begge bruger faste regler. Det er en god pejling, ikke en facitliste.
 - Under 5 partier bag en konklusion er "Usikker", 5-9 er "Foreløbig".
 - Svarer Chess.com ikke, stopper kørslen med en fejl, og de gamle resultater bliver liggende.
 

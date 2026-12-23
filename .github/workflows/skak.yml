@@ -34,7 +34,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/partier.json data/skak.json
+          git add data/partier.json data/skak.json data/spil.json
           git commit -m 'Skakanalyse: nye resultater' || exit 0
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
           exit 1
