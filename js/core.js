@@ -149,7 +149,8 @@ const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color
 /* ---------- Dansk tekst -> opgave ----------
    "Støvsug hver 2. uge #lejlighed", "Ring til tandlægen i morgen kl 10", "Løb 30 min hver mandag" */
 const E='(?![0-9a-zæøå])',S='(?:^|\\s)';
-const NUMW={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6,syv:7,otte:8,ni:9,ti:10,anden:2,andet:2,tredje:3,fjerde:4};
+const NUMW={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6,syv:7,otte:8,ni:9,ti:10,elleve:11,tolv:12,tretten:13,fjorten:14,femten:15,seksten:16,sytten:17,atten:18,nitten:19,tyve:20,tredive:30,anden:2,andet:2,tredje:3,fjerde:4};
+const ORDW={};'første anden tredje fjerde femte sjette syvende ottende niende tiende ellevte tolvte trettende fjortende femtende sekstende syttende attende nittende tyvende enogtyvende toogtyvende treogtyvende fireogtyvende femogtyvende seksogtyvende syvogtyvende otteogtyvende niogtyvende tredivte enogtredivte'.split(' ').forEach((w,i)=>ORDW[w]=i+1);
 const unitOf=w=>/^dag/i.test(w)?'d':/^uge/i.test(w)?'w':'m';
 const nextWd=(w,allowToday)=>{const n=(w-dt(today()).getDay()+7)%7;return addDays(today(),n===0&&!allowToday?7:n)};
 function parseText(raw,goals=[]){
@@ -171,9 +172,23 @@ function parseText(raw,goals=[]){
   take(new RegExp(S+'hver\\s+(\\d+|anden|andet|tredje|fjerde)\\.?\\s*(dag|dage|uge|uger|måned|måneder)'+E,'i'),m=>chore(+m[1]||NUMW[m[1].toLowerCase()],unitOf(m[2])))||
   take(new RegExp(S+'(?:hver|en gang om|1 gang om|én gang om)\\s+(dag|dagen|uge|ugen|måned|måneden)'+E,'i'),m=>chore(1,unitOf(m[1])))||
   take(new RegExp(S+'(dagligt|ugentligt|månedligt)'+E,'i'),m=>chore(1,unitOf(m[1].replace('lig',''))))||
-  take(new RegExp(S+'(\\d+|to|tre|fire)\\s*(?:gange|x)\\s*om\\s+(ugen|måneden)'+E,'i'),m=>{const n=+m[1]||NUMW[m[1]];const days=m[2]==='ugen'?7:30;chore(Math.max(1,Math.round(days/n)),'d')});
-  // tidspunkt
-  take(/\s(?:kl\.?|klokken)\s*(\d{1,2})(?:[.:](\d\d))?(?!\d)/i,m=>{if(+m[1]<24&&+(m[2]||0)<60)r.time=pad(+m[1])+':'+(m[2]||'00')})||
+  take(new RegExp(S+'(\\d+|to|tre|fire)\\s*(?:gange|x)\\s*(?:om|i)\\s+(ugen|måneden)'+E,'i'),m=>{const n=+m[1]||NUMW[m[1]];const days=m[2]==='ugen'?7:30;chore(Math.max(1,Math.round(days/n)),'d')});
+  // tidspunkt og del af dagen: "klokken halv fire", "kvart over 2", "kl. 8 i aften"
+  let part='';
+  const partOf=w=>/^form/i.test(w)?'am':/^(efter|aften)/i.test(w)?'pm':'am';
+  take(new RegExp(S+'hver\\s+(morgen|formiddag|eftermiddag|aften)'+E,'i'),m=>{part=partOf(m[1]);if(!r.chore)chore(1,'d')});
+  text=text.replace(new RegExp('(\\s(?:i\\s+dag|i\\s+morgen|i\\s+overmorgen|'+wdRe+'))\\s+(tidlig|morgen|formiddag|eftermiddag|aften)'+E,'i'),(a,d,w)=>{part=partOf(w);return d})
+    .replace(new RegExp(S+'i\\s+(formiddag|eftermiddag|aften)'+E,'i'),(a,w)=>{part=partOf(w);return ' i dag'});
+  const at=(H,M)=>{ // "klokken 3" er om eftermiddagen, når der ikke er sagt andet
+    const w=text.match(new RegExp(S+'om\\s+(morgenen|formiddagen|eftermiddagen|aftenen)'+E,'i'));
+    if(w){part=partOf(w[1]);text=text.replace(w[0],' ')}
+    if(H<12&&(part==='pm'||!part&&H>=1&&H<6))H+=12;
+    if(H<24&&M<60)r.time=pad(H)+':'+pad(M);
+  };
+  const HN='\\d{1,2}|'+Object.keys(NUMW).filter(k=>NUMW[k]<13&&!/^and|^tred|^fjerd/.test(k)).join('|'),num=w=>+w||NUMW[w.toLowerCase()]||0;
+  take(new RegExp(S+'(?:kl\\.?|klokken)?\\s*(halv|kvart\\s+over|kvart\\s+i)\\s+('+HN+')(?!\\s*(?:time|min|liter|kilo|kg))'+E,'i'),m=>{const n=num(m[2])*60+(/^halv/i.test(m[1])?-30:/over/i.test(m[1])?15:-15);at(Math.floor(n/60),n%60)})||
+  take(/\s(?:kl\.?|klokken)\s*(\d{1,2})[.:](\d\d)(?!\d)/i,m=>{if(+m[1]<24&&+m[2]<60)r.time=pad(+m[1])+':'+m[2]})||
+  take(new RegExp('\\s(?:kl\\.?|klokken)\\s*('+HN+')'+E,'i'),m=>/^0/.test(m[1])?r.time=pad(+m[1]%24)+':00':at(num(m[1]),0))||
   take(/\s(\d{1,2}):(\d\d)(?!\d)/,m=>{if(+m[1]<24&&+m[2]<60)r.time=pad(+m[1])+':'+m[2]});
   // varighed
   take(/\s(?:i\s+)?(\d+(?:[.,]\d+)?|en|et|halv(?:anden)?)\s*(min(?:utter)?|timer?|t)(?![0-9a-zæøå])/i,m=>{
@@ -184,20 +199,68 @@ function parseText(raw,goals=[]){
   if(!r.date){
     const mon='jan(?:uar)?|feb(?:ruar)?|mar(?:ts)?|apr(?:il)?|maj|juni?|juli?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?';
     const ahead=(d,m,y)=>{if(m<0||m>11||d<1||d>31)return '';const yy=y?(y<100?2000+y:y):new Date().getFullYear();let x=iso(new Date(yy,m,d,12));if(+x.slice(8)!==d)return '';if(!y&&x<today())x=iso(new Date(yy+1,m,d,12));return x};
-    take(new RegExp(S+'i\\s+dag'+E+'|'+S+'i\\s+aften'+E,'i'),()=>r.date=today())||
-    take(new RegExp(S+'i\\s+overmorgen'+E,'i'),()=>r.date=addDays(today(),2))||
-    take(new RegExp(S+'i\\s+morgen'+E,'i'),()=>r.date=addDays(today(),1))||
-    take(new RegExp(S+'(?:d\\.?\\s*|den\\s+)?(\\d{1,2})\\.?\\s*('+mon+')\\.?(?:\\s+(\\d{4}))?'+E,'i'),m=>r.date=ahead(+m[1],MO.findIndex(x=>x.startsWith(m[2].toLowerCase().slice(0,3))),+m[3]))||
-    take(new RegExp(S+'(?:d\\.?\\s*|den\\s+)?(\\d{1,2})[/.](\\d{1,2})(?:[/.-](\\d{2,4}))?'+E,'i'),m=>r.date=ahead(+m[1],+m[2]-1,+m[3]))||
-    take(new RegExp(S+'om\\s+(\\d+|en|et|to|tre|fire|fem|seks|syv|otte|ni|ti)\\s+(dage?|uger?|måneder|måned)'+E,'i'),m=>{const n=+m[1]||NUMW[m[1].toLowerCase()];const u=unitOf(m[2]);r.date=u==='m'?addMonths(today(),n):addDays(today(),n*unitDays(u))})||
-    take(new RegExp(S+'næste\\s+uge'+E,'i'),()=>r.date=addDays(mondayOf(today()),7))||
-    take(new RegExp(S+'(?:i\\s+)?weekend(?:en)?'+E,'i'),()=>r.date=nextWd(6,true))||
-    take(new RegExp(S+'(?:på\\s+|næste\\s+|inden\\s+|til\\s+)?('+wdRe+')'+E,'i'),m=>r.date=nextWd(WD.indexOf(m[1].toLowerCase()),false));
+    const T=today(),W='(?:(?:senest|inden|før|til|på|fra|nu)\\s+)*',yr=dt(T).getFullYear();
+    const monIx=w=>MO.findIndex(x=>x.startsWith(w.toLowerCase().slice(0,3)));
+    const next=(m,d)=>ahead(d,m,0),endOf=d=>addDays(addMonths(d.slice(0,8)+'01',1),-1);
+    const dayNo=d=>{let x=T.slice(0,8)+'01';for(let i=0;i<4;i++,x=addMonths(x,1)){const y=x.slice(0,8)+pad(d);if(d>0&&d<=+endOf(x).slice(8)&&y>=T)return y}return ''}; // "den 28." er den næste 28.
+    const ORD=Object.keys(ORDW).join('|'),ord=w=>+w||ORDW[w.toLowerCase()]||0;
+    const lateInWeek=mon=>{const f=addDays(mon,4);return f>=T?f:addDays(mon,6)};
+    take(new RegExp(S+W+'i\\s+dag'+E+'|'+S+'hurtigst\\s+muligt'+E,'i'),()=>r.date=T)||
+    take(new RegExp(S+W+'i\\s+overmorgen'+E,'i'),()=>r.date=addDays(T,2))||
+    take(new RegExp(S+W+'i\\s+morgen'+E,'i'),()=>r.date=addDays(T,1))||
+    // dag og måned: "5. januar", "den femte januar", "den 5. i første", "5/1"
+    take(new RegExp(S+W+'(?:d\\.?\\s*|den\\s+)?(\\d{1,2}|'+ORD+')\\.?\\s*('+mon+')\\.?(?:\\s+(\\d{4}))?'+E,'i'),m=>r.date=ahead(ord(m[1]),monIx(m[2]),+m[3]))||
+    take(new RegExp(S+W+'den\\s+(\\d{1,2}|'+ORD+')\\.?\\s+i\\s+(\\d{1,2}\\.?|'+ORD+')'+E,'i'),m=>r.date=ahead(ord(m[1]),ord(m[2].replace('.',''))-1,0))||
+    take(new RegExp(S+W+'(?:d\\.?\\s*|den\\s+)?(\\d{1,2})[/.](\\d{1,2})(?:[/.-](\\d{2,4}))?'+E,'i'),m=>r.date=ahead(+m[1],+m[2]-1,+m[3]))||
+    take(new RegExp(S+W+'(?:den|d\\.)\\s+(?:(\\d{1,2})\\.|(\\d{1,2}|'+ORD.replace('første|anden|','')+')(?=\\s*$))','i'),m=>r.date=dayNo(ord(m[1]||m[2])))||
+    // højtider
+    take(new RegExp(S+'(?:mellem\\s+jul\\s+og\\s+nytår|efter\\s+jul(?:en)?)'+E,'i'),()=>{const a=next(11,27);r.date=T.slice(5)>='12-28'?T:a})||
+    take(new RegExp(S+'(?:inden|før)\\s+jul(?:en)?'+E,'i'),()=>r.date=next(11,23))||
+    take(new RegExp(S+'(?:senest|inden|før|til|på)\\s+juleaften(?:sdag)?'+E,'i'),()=>r.date=next(11,24))||
+    take(new RegExp(S+W+'(første|1\\.|anden|2\\.)\\s+juledag'+E,'i'),m=>r.date=next(11,/^(f|1)/i.test(m[1])?25:26))||
+    take(new RegExp(S+'(?:(?:inden|før)\\s+nytår|(?:senest|inden|før|til|på)\\s+nytårsaften)'+E,'i'),()=>r.date=next(11,31))||
+    take(new RegExp(S+'efter\\s+nytår'+E,'i'),()=>r.date=next(0,2))||
+    take(new RegExp(S+'(?:inden|før|til)\\s+(sommer|efterår|vinter|forår)(?:en|et|ferien)?'+E,'i'),m=>r.date=next({s:5,e:8,v:11,f:2}[m[1][0].toLowerCase()],1))||
+    // "om 14 dage", "om en uges tid", "om halvanden uge", "om et par dage"
+    take(new RegExp(S+'om\\s+(?:cirka\\s+|ca\\.?\\s+)?(\\d+|et\\s+par|halvanden|'+Object.keys(NUMW).join('|')+')\\s+(dage?s?|uger?s?|måneders?|måneds?)(?:\\s+tid)?'+E,'i'),m=>{
+      const w=m[1].toLowerCase(),n=/^et\s+par/.test(w)?2:w==='halvanden'?1.5:+w||NUMW[w],u=unitOf(m[2]);r.date=u==='m'&&n%1===0?addMonths(T,n):addDays(T,Math.floor(n*unitDays(u)))})||
+    // uger og måneder: starten, midten og slutningen af dem
+    take(new RegExp(S+W+'('+wdRe+')\\s+i\\s+næste\\s+uge'+E,'i'),m=>r.date=addDays(mondayOf(T),7+(WD.indexOf(m[1].toLowerCase())+6)%7))||
+    take(new RegExp(S+'(?=(?:senest|inden|før|til|fra|i|sidst|midt|først|starten|begyndelsen|midten|slutningen|udgangen|næste|denne|uge\\s+\\d+)\\s)'+W+'(?:i\\s+)?(?:(starten|begyndelsen|midten|slutningen|udgangen)\\s+af\\s+|(sidst|midt|først)\\s+(?:på|i)\\s+)?(denne\\s+uge|ugen|næste\\s+uge|uge\\s+\\d{1,2}|denne\\s+måned|måneden|næste\\s+måned|(?:'+mon+'))'+E,'i'),m=>{
+      const w=(m[1]||m[2]||'').toLowerCase(),p=m[3].toLowerCase(),late=/^(slut|udg|sidst)/.test(w),mid=/^mid/.test(w);
+      if(/uge/.test(p)){
+        let mo=mondayOf(T);const n=+(p.match(/\d+/)||[0])[0];
+        if(/næste/.test(p))mo=addDays(mo,7);
+        else if(n){if(n>53)return;let i=0;while(weekNo(mo)!==n&&i++<54)mo=addDays(mo,7)}
+        r.date=late||!n&&!/næste/.test(p)&&!mid&&!w?lateInWeek(mo):addDays(mo,mid?2:0);
+      }else{
+        let a=/næste/.test(p)?addMonths(T.slice(0,8)+'01',1):/måned/.test(p)?T.slice(0,8)+'01':yr+'-'+pad(monIx(p)+1)+'-01';
+        if(endOf(a)<T)a=addMonths(a,12);
+        r.date=late||!w&&a<T?endOf(a):mid?a.slice(0,8)+'15':a;
+      }
+      if(r.date<T)r.date=T;
+    })||
+    take(new RegExp(S+W+'næste\\s+weekend'+E,'i'),()=>r.date=addDays(mondayOf(T),12))||
+    take(new RegExp(S+W+'(?:i\\s+)?weekend(?:en)?'+E,'i'),()=>r.date=nextWd(6,true))||
+    take(new RegExp(S+W+'(?:næste\\s+)?('+wdRe+')'+E,'i'),m=>r.date=nextWd(WD.indexOf(m[1].toLowerCase()),false));
   }
   if(r.date)r.found.push(r.date);
   let t=text.replace(/\s+/g,' ').trim().replace(/^[\s,;:.-]+/,'').replace(/^(?:husk(?:\s+at)?|jeg\s+skal|jeg\s+vil|at)\s+/i,'').replace(/[\s,;:.-]+$/,'').replace(/\s+(?:på|til|den|kl|om|hver)$/i,'');
   r.title=t?t[0].toUpperCase()+t.slice(1):String(raw||'').trim();
   return r;
+}
+
+/* Det, man skriver i et dato- eller tidsfelt: "fredag", "5/1", "5-1-2027", "28", "om 14 dage" og "14", "1430", "halv tre" */
+function parseDay(s){
+  let v=String(s||'').trim().toLowerCase();if(!v)return '';
+  v=v.replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1').replace(/^(\d{1,2})[\s.\-/]+(\d{1,2})(?:[\s.\-/]+(\d{4}|\d\d))?\.?$/,(a,d,m,y)=>d+'/'+m+(y?'/'+y:'')).replace(/^(?:den\s+)?(\d{1,2})\.?$/,'den $1.');
+  const i=['søn','man','tir','ons','tor','fre','lør'].indexOf(v.replace('.',''));if(i>=0)v=WD[i];
+  if(/^(ugen|weekend|juleaften|nytårsaften)$/.test(v)||MO.includes(v))v='til '+v;
+  const p=parseText('x '+v);return p.title==='X'&&!p.chore?p.date:''; // er der noget tilbage, blev det ikke forstået
+}
+function parseClock(s){
+  const v=String(s||'').trim().toLowerCase().replace(/^(?:kl\.?|klokken)\s*/,'').replace(/^(\d{1,2})(\d\d)$/,'$1:$2');if(!v)return '';
+  const p=parseText('x kl '+v);return p.title==='X'?p.time:'';
 }
 
 /* Købeliste: "Køb mælk", "Skal købe løbesko 900 kr", "Jeg ønsker mig AirPods" */
@@ -234,4 +297,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
+if(typeof module!=='undefined')module.exports={parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};

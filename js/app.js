@@ -509,12 +509,6 @@ function fromParsed(p,extra={}){
 }
 
 /* ---------- Ark: opgave ---------- */
-// Safari viser dags dato i tomme dato- og tidsfelter, så det ligner, at de er udfyldt
-const markEmpty=i=>i.parentElement&&i.parentElement.classList.toggle('none',!i.value);
-function dtWrap(i,text){
-  const w=h('span',{class:'dtw','data-none':text},i);
-  ['input','change'].forEach(ev=>i.addEventListener(ev,()=>markEmpty(i)));markEmpty(i);return w;
-}
 function openTask(t,preset={},added=0){
   const isNew=!t,dlg=$('#sheet');let more=false;
   const st=t?{...t,goals:[...t.goals],date:t.kind==='chore'?dueOf(t):t.date}:{kind:preset.kind||'once',title:'',goals:preset.goals||[],date:preset.date||'',time:preset.time||'',dur:0,every:1,unit:'w',anchor:'done',note:'',prio:0};
@@ -530,7 +524,7 @@ function openTask(t,preset={},added=0){
   const anchorSeg=h('div',{class:'seg'});
   const plural=()=>[...unit.options].forEach(o=>o.textContent=UNIT[o.value][+every.value===1?0:1]);
   every.addEventListener('input',plural);
-  const date=h('input',{type:'date',value:st.date||''}),time=h('input',{type:'time',value:st.time||''}),drawEmpty=()=>[date,time].forEach(markEmpty);
+  const date=dateField({value:st.date||'',onChange:()=>{touched.add('date');live()},canClear:()=>st.kind!=='chore'}),time=timeField({value:st.time||'',onChange:()=>{touched.add('time');live()}});
   const dur=h('select',{'aria-label':'Varighed'},[0,15,30,45,60,90,120,180].map(m=>h('option',{value:m,selected:+st.dur===m},m?m<60?m+' min':m/60+' t':'Varighed')));
   if(st.dur&&![0,15,30,45,60,90,120,180].includes(+st.dur))dur.append(h('option',{value:st.dur,selected:true},st.dur+' min'));
   const goalsBox=h('div',{class:'chips'});
@@ -546,7 +540,7 @@ function openTask(t,preset={},added=0){
     kindSeg.replaceChildren(...[['once','Opgave'],['chore','Gøremål'],...(isNew?[['wish','Køb']]:[])].map(([k,l])=>h('button',{type:'button','aria-pressed':st.kind===k,onclick:()=>{st.kind=k;touched.add('kind');live();drawKind()}},k==='chore'?svg(I.rep,'rep'):k==='wish'?svg(I.cart,'rep'):null,' ',l)));
     anchorSeg.replaceChildren(...[['done','Regn fra sidst gjort'],['fixed','Fast rytme']].map(([k,l])=>h('button',{type:'button','aria-pressed':st.anchor===k,onclick:()=>{st.anchor=k;drawKind()}},l)));
     if(isNew)head3.textContent=st.kind==='wish'?'Ny ting at købe':st.kind==='chore'?'Nyt gøremål':'Ny opgave';
-    drawEmpty();choreBox.hidden=st.kind!=='chore';wishBox.hidden=st.kind!=='wish';dtBox.hidden=st.kind==='wish';dateLab.textContent=st.kind==='chore'?(isNew?'Første gang':'Næste gang'):'Dato';
+    date.redraw();choreBox.hidden=st.kind!=='chore';wishBox.hidden=st.kind!=='wish';dtBox.hidden=st.kind==='wish';dateLab.textContent=st.kind==='chore'?(isNew?'Første gang':'Næste gang'):'Dato';
   };
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];touched.add('goals');drawGoals()}},h('i'),g.name)),
     h('button',{type:'button',class:'chip','aria-pressed':'false',style:{opacity:.9},onclick:()=>openGoal(null,g=>{st.goals.push(g.id);drawGoals()})},'+ Nyt mål'));
@@ -573,8 +567,8 @@ function openTask(t,preset={},added=0){
     const bits=[];
     if(title.value.trim())bits.push(h('span',{class:'chip'},'“'+p.title+'”'));
     if(p.chore)bits.push(h('span',{class:'chip'},svg(I.rep,'rep'),everyText(p.chore)+(p.chore.anchor==='fixed'?' (fast)':'')));
-    if(p.date)bits.push(h('span',{class:'chip'},relDay(p.date)));
-    if(p.time)bits.push(h('span',{class:'chip'},'kl. '+p.time));
+    if(date.value)bits.push(h('span',{class:'chip'},relDay(date.value)));
+    if(time.value)bits.push(h('span',{class:'chip'},'kl. '+time.value));
     if(p.dur)bits.push(h('span',{class:'chip'},p.dur+' min'));
     p.goals.map(goalById).forEach(g=>bits.push(h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)));
     const n=title.value.split('\n').filter(s=>s.trim()).length;if(n>1)bits.push(h('span',{class:'chip',style:{'--c':'#ffb547'}},n+' ting'));
@@ -582,7 +576,7 @@ function openTask(t,preset={},added=0){
   };
   title.addEventListener('input',live);
   if(isNew)title.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
-  [[date,'date'],[time,'time'],[dur,'dur']].forEach(([x,k])=>x.addEventListener('input',()=>touched.add(k)));
+  dur.addEventListener('input',()=>touched.add('dur'));
 
   const extras=[];
   if(!isNew&&t.kind==='chore'){
@@ -596,7 +590,7 @@ function openTask(t,preset={},added=0){
     title,isNew?pv:null,
     kindSeg,choreBox,
     wishBox,
-    dtBox=h('div',{class:'dtrow'},h('label',{class:'field'},dateLab,dtWrap(date,'Ingen dato')),h('label',{class:'field'},h('span',{class:'label'},'Tid'),dtWrap(time,'Ingen tid')),h('label',{class:'field'},h('span',{class:'label'},'Længde'),dur)),
+    dtBox=h('div',{class:'field'},dateLab,date.el,h('div',{class:'dtrow'},h('div',{class:'field'},h('span',{class:'label'},'Tid'),time.el),h('label',{class:'field'},h('span',{class:'label'},'Længde'),dur))),
     h('div',{class:'field'},h('span',{class:'label'},'Mål'),goalsBox),
     extras,
     h('details',{open:!!st.note},h('summary',{class:'label',style:{cursor:'pointer'}},'Note'),note),
@@ -655,13 +649,13 @@ function openGoal(g,after){
   let color=g?g.color:COLORS[DB.goals.length%COLORS.length];
   const name=h('input',{class:'big',value:g?g.name:'',placeholder:'Hvad vil du nå?',required:true,'aria-label':'Navn'});
   const desc=h('textarea',{rows:3,value:g?g.desc:'',placeholder:'Hvorfor er målet vigtigt, og hvordan ser det ud, når det er nået?'});
-  const dl=h('input',{type:'date',value:g?g.deadline:''});
+  const dl=dateField({value:g?g.deadline:'',label:'Deadline',none:'Ingen deadline'});
   const sw=h('div',{class:'chips'});
   const drawSw=()=>sw.replaceChildren(...COLORS.map(c=>h('button',{type:'button',class:'chip',style:{'--c':c,width:'2.2rem',height:'2.2rem',justifyContent:'center',padding:0},'aria-pressed':c===color,'aria-label':'Farve '+c,onclick:()=>{color=c;drawSw()}},h('i'))));
   const form=h('form',{method:'dialog'},
     h('header',null,h('h3',null,isNew?'Nyt mål':'Redigér mål'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
     name,h('label',{class:'field'},h('span',{class:'label'},'Beskrivelse'),desc),
-    h('div',{class:'row'},h('label',{class:'field'},h('span',{class:'label'},'Deadline (valgfri)'),dtWrap(dl,'Ingen deadline'))),
+    h('div',{class:'field'},h('span',{class:'label'},'Deadline (valgfri)'),dl.el),
     h('div',{class:'field'},h('span',{class:'label'},'Farve'),sw),
     h('div',{class:'acts'},
       !isNew?h('button',{type:'button',class:'btn danger grow',onclick:()=>{dlg.close();commit(()=>{DB.goals=DB.goals.filter(x=>x.id!==g.id);DB.tasks.forEach(t=>t.goals=t.goals.filter(x=>x!==g.id));DB.wishes.forEach(w=>w.goals=w.goals.filter(x=>x!==g.id))},'Målet er slettet. Opgaverne er beholdt.');go('maal')}},'Slet mål'):null,
@@ -700,15 +694,15 @@ function viewSettings(){
       syncPanel(),
       soundPanel(),
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
-      h('div',{class:'panel'},h('h2',null,'AI til købelisten'),
-        h('small',null,'"Find bedste køb" bruger Claude Haiku med websøgning. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup. Prisen er ca. 1 øre pr. tusind ord plus Anthropics pris for websøgninger.'),
+      h('div',{class:'panel'},h('h2',null,'AI'),
+        h('small',null,'Claude Haiku deler det, du siger, op i mål og opgaver, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Det, du siger, og navnene på dine mål sendes til Anthropic, når du bruger det. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
       hasStund?h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),
         h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra den gamle app');toast(n?n+' ting hentet fra den gamle app':'Alt fra den gamle app er allerede hentet.')}},'Hent opgaver')):null,
       h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
-        h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?vis=kalender')),
+        h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?tale=Alt det du siger')),h('div',null,h('code',null,'?vis=kalender')),
         h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
       h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver fra alle dine enheder.':'Fjerner alle mål og opgaver fra denne enhed.'),
         h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[]},'Alt er slettet')}},'Slet alt'))));
@@ -784,7 +778,8 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
   if(q.get('ny'))quickAdd(q.get('ny').slice(0,2000),goalIds);
   const ow=q.get('kob')||q.get('køb')||q.get('indkoeb')||q.get('onske')||q.get('ønske');
   if(ow)commit(()=>ow.slice(0,2000).split(/\n|,\s*/).forEach(l=>{const w=normWish({...parseWish(l,DB.goals),id:uid(),created:today()});if(w){w.goals=[...new Set([...goalIds,...w.goals])];DB.wishes.push(w)}}),'Sat på købelisten');
-  const shared=[q.get('tale'),q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').slice(0,2000);
+  if(q.get('tale')){const said=q.get('tale').slice(0,8000);setTimeout(()=>openTale(said,true),50);return}
+  const shared=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ').slice(0,2000);
   if(shared)setTimeout(()=>{openTask(null,goalIds.length?{goals:goalIds}:{});const ta=$('#sheet textarea');ta.value=shared;ta.dispatchEvent(new Event('input'))},50);
 }
 loadDB();syncGuard();

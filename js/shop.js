@@ -19,9 +19,23 @@ function normAI(a){
   return {at:typeof a.at==='string'?a.at.slice(0,20):'',summary:String(a.summary||'').slice(0,1200),tip:String(a.tip||'').slice(0,400),offers};
 }
 
+/* Ét kald til Claude med brugerens egen nøgle. Fejl bliver til tekst, man kan forstå. */
+async function askClaude(body,signal){
+  const key=getKey();if(!key)throw new Error('Ingen API-nøgle. Sæt den ind under Mere.');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,
+    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok){
+    const m=data&&data.error&&data.error.message||res.status;
+    throw new Error(res.status===401?'API-nøglen blev afvist.':/credit balance/i.test(m)?'Der er ikke flere penge på din Anthropic-konto. Fyld op på console.anthropic.com.':res.status===429||res.status>=500?'Claude har travlt. Prøv igen om lidt.':'Fejl fra Claude: '+m);
+  }
+  if(!data)throw new Error('Kunne ikke læse svaret fra Claude.');
+  if(data.stop_reason==='refusal')throw new Error('Claude ville ikke svare på det.');
+  return data;
+}
+
 /* Spørger Claude (Haiku) med websøgning. Kun links, der faktisk kom fra søgningen, bliver vist. */
 async function aiFind(w){
-  const key=getKey();if(!key)throw new Error('Ingen API-nøgle. Sæt den ind under Mere.');
   const ask=`Jeg bor i Danmark og vil købe: "${w.title}".`+(w.price?` Mit budget er omkring ${w.price} kr.`:'')+(w.note?` Noter: ${w.note}`:'')+`
 Søg på nettet efter, hvor den er billigst og bedst at købe i Danmark, både nyt (fx via PriceRunner og danske butikker) og brugt på Vinted.dk eller DBA.dk.
 Hvis det er en bestemt vare, så find de bedste steder at købe netop den. Hvis det er en type ting (fx "gaming-skærm"), så foreslå forskellige konkrete modeller med hver sin rolle: "Bedste", "Bedst for pengene", "Billigste" og evt. "Brugt", og forklar kort forskellen.
@@ -31,13 +45,8 @@ Højst 5 tilbud, det bedste køb først. price er i danske kroner som tal, eller
   const messages=[{role:'user',content:ask}];
   const seen=new Set();let text='';
   for(let round=0;round<4;round++){
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
-      headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:8000,output_config:{effort:'low'},messages,
-        tools:[{type:'web_search_20260318',name:'web_search',max_uses:5,user_location:{type:'approximate',country:'DK',timezone:'Europe/Copenhagen'}}]})});
-    const data=await res.json().catch(()=>null);
-    if(!res.ok){const m=data&&data.error&&data.error.message||res.status;throw new Error(res.status===401?'API-nøglen blev afvist.':'Fejl fra Claude: '+m)}
-    if(data.stop_reason==='refusal')throw new Error('Claude ville ikke søge efter det.');
+    const data=await askClaude({model:'claude-haiku-5-5',max_tokens:8000,output_config:{effort:'low'},messages,
+      tools:[{type:'web_search_20260318',name:'web_search',max_uses:5,user_location:{type:'approximate',country:'DK',timezone:'Europe/Copenhagen'}}]});
     for(const b of data.content||[]){
       if(b.type==='web_search_tool_result'&&Array.isArray(b.content))b.content.forEach(r=>r.url&&seen.add(r.url));
       if(b.type==='text'){text+=b.text;(b.citations||[]).forEach(c=>c.url&&seen.add(c.url))}
