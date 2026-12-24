@@ -253,7 +253,7 @@ dialog.sheet::backdrop{background:rgba(1,6,10,.72);backdrop-filter:blur(3px)}
 .graphwrap .tools .btn{background:rgba(3,12,20,.8)}
 
 /* ---------- Toast ---------- */
-#toast{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(5.6rem + env(safe-area-inset-bottom));display:flex;align-items:center;gap:.8rem;padding:.55rem .6rem .55rem 1rem;border-radius:12px;background:rgba(6,22,34,.96);border:1px solid var(--line2);box-shadow:0 0 24px rgba(63,208,255,.3);max-width:calc(100vw - 2rem)}
+#toast{width:max-content;position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(5.6rem + env(safe-area-inset-bottom));display:flex;align-items:center;gap:.8rem;padding:.55rem .6rem .55rem 1rem;border-radius:12px;background:rgba(6,22,34,.96);border:1px solid var(--line2);box-shadow:0 0 24px rgba(63,208,255,.3);max-width:calc(100vw - 2rem)}
 @media(min-width:900px){#toast{bottom:1.5rem}}
 
 .settings .panel{display:grid;gap:.8rem}
@@ -541,3 +541,46 @@ dialog.sheet{overscroll-behavior:contain}
 }
 .list,.stack,.sheet form,.field{grid-template-columns:minmax(0,1fr)} /* lange navne må ikke skubbe siden bredere end skærmen */
 @media(max-width:999px){.grid2{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Skriv ind og kryds af ---------- */
+.composer{margin-bottom:1rem;padding:.6rem;display:grid;gap:.55rem}
+.composer:focus-within{border-color:var(--acc);box-shadow:0 0 24px rgba(63,208,255,.28)}
+.qarow{display:flex;gap:.5rem;align-items:center}
+.qarow input{flex:1;border-color:transparent;background:none;font-size:1.08rem;min-height:2.75rem}
+.qarow input:focus{box-shadow:none;border-color:transparent}
+.qaadd{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;color:#03121d;background:var(--acc);box-shadow:0 0 16px rgba(63,208,255,.45);transition:transform .15s,opacity .15s}
+.qaadd svg{width:1.4rem;height:1.4rem}
+.qaadd:disabled{opacity:.3;box-shadow:none;cursor:default}
+.qaadd:not(:disabled):active{transform:scale(.88)}
+.qachips{display:grid;gap:.45rem;min-width:0}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:.15rem .3rem}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chips.scroll .chip{flex:none;min-height:2.3rem;padding:.3rem .8rem;font-size:.88rem}
+.chip.seen{border-style:dashed;color:var(--ink)}
+.qasaid{display:flex;align-items:center;gap:.35rem;padding:0 .6rem;font-size:.86rem;color:var(--ok)}
+.qasaid:empty{display:none}
+.qasaid svg{width:1rem;height:1rem}
+.tapzone{flex:none;position:relative;display:grid;place-items:center;width:2.75rem;height:2.75rem;margin:-.5rem;cursor:pointer}
+.tapzone .haptic{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+.check{transition:transform .15s,background .15s}
+.tapzone:active .check:not(.wish){transform:scale(.86)}
+.check.pulse{animation:pop .36s cubic-bezier(.2,1.6,.4,1)}
+.check.pulse svg path{stroke-dasharray:24;animation:draw .26s .06s ease-out backwards}
+@keyframes pop{0%{scale:.8}55%{scale:1.22}100%{scale:1}}
+@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.item .title{background:linear-gradient(var(--acc2),var(--acc2)) no-repeat 0 55%/0 1.5px}
+.item.justdone .title{display:inline;background-size:100% 1.5px;color:var(--mut);transition:background-size .28s ease-out,color .28s}
+.item.fresh{animation:fresh 1.1s ease-out}
+@keyframes fresh{0%{background:rgba(63,208,255,.3);transform:translateY(-8px);opacity:0}25%{transform:none;opacity:1}100%{background:transparent}}
+.sparks{position:fixed;z-index:60;width:0;height:0;pointer-events:none}
+.sparks i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.ring.full{animation:full 1.2s ease-out}
+@keyframes full{30%{transform:scale(1.12);filter:drop-shadow(0 0 16px var(--ok)) hue-rotate(-35deg)}}
+.wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;align-items:end;text-align:center}
+.wbars>div{display:grid;gap:.2rem;justify-items:center}
+.wbars b{font:500 .8rem var(--mono);min-height:1.1em}
+.wbars i{display:block;width:100%;max-width:2rem;border-radius:4px;background:rgba(63,208,255,.4)}
+.wbars .now i{background:var(--acc);box-shadow:0 0 10px rgba(63,208,255,.5)}
+.wbars .now small{color:var(--acc2)}
+.wbars .next{opacity:.45}
+.week .ok{display:block;margin-top:.6rem}
