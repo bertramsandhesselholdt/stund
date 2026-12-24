@@ -33,7 +33,7 @@ function skakBox(tag,cls,make){ // et felt, der tegner sig selv igen, når talle
 
 /* ---------- Småting ---------- */
 // Førsterapporten har sine egne kopier, så eksemplerne bliver, når ugens tal skiftes ud
-const posById=id=>SK.data.stillinger[id]||(SK.rep&&SK.rep.stillinger||{})[id];
+const posById=id=>typeof id==='object'?id:SK.data.stillinger[id]||(SK.rep&&SK.rep.stillinger||{})[id];
 const skDay=t=>new Date(t*1000).toLocaleDateString('da-DK',{day:'numeric',month:'short'});
 const num=(x,d=1)=>Number(x).toLocaleString('da-DK',{maximumFractionDigits:d});
 const partier=n=>n===1?'1 parti':n+' partier';
@@ -94,15 +94,15 @@ function board(fen,white,o={}){
 }
 const mark=(uci,cls)=>({[uci.slice(0,2)]:cls,[uci.slice(2,4)]:cls});
 
-const SLAGS={trussel:'Overset trussel',aabnede:'Trækket åbnede for en taktik',chance:'Misset chance',stille:'Roligt terræntab'};
+const SLAGS={brud:'Bondebrud',misset:'Overset bondebrud',bondetraek:'Bondetræk',spaending:'Løste spændingen',afbytning:'Afbytning',passiv:'Brik hjemme',konge:'Kongen i slutspillet',trussel:'Overset trussel',aabnede:'Trækket åbnede for en taktik',chance:'Misset chance',stille:'Roligt terræntab'};
 const why=s=>(s.forklaring||[]).length?h('div',{class:'why'},s.forklaring.map(t=>h('p',null,t))):null;
 function moveFacts(s){
   const row=(cls,l,m,sub)=>h('div',{class:'mv '+cls},h('span',{class:'label'},l),h('b',{class:'mono'},m),h('span',{class:'mut'},sub));
   const fokusLine=(t,l)=>l.length?h('p',{class:'ln'},h('span',{class:'mut'},t+' '),h('span',{class:'mono'},l)):null;
   return [h('div',{class:'mvs'},row('bad','Dit træk',moveNo(s)+s.spillet,'vinderchance '+num(s.efter,0)+' %'),row('ok','Bedste træk',moveNo(s)+s.bedst,'vinderchance '+num(s.foer,0)+' %')),
     why(s),fokusLine('Bedste fortsættelse:',lineText(s.linje,s.ply)),fokusLine('Efter dit træk:',lineText(s.straf,s.ply+1)),
-    h('div',{class:'meta2'},h('span',{class:'chip'},SLAGS[s.slags]||''),s.motiv!=='stille træk'?h('span',{class:'chip'},s.motiv):null,
-      s.tid!=null?h('span',{class:'mut'},`${num(s.tid,0)} sek. tænketid, ${Math.floor(s.ur/60)}:${pad(Math.round(s.ur%60))} på uret`):null),
+    h('div',{class:'meta2'},h('span',{class:'chip'},SLAGS[s.tema||s.slags]||''),s.motiv&&s.motiv!=='stille træk'?h('span',{class:'chip'},s.motiv):null,
+      s.tid!=null?h('span',{class:'mut'},`${num(s.tid,0)} sek. tænketid`+(s.ur!=null?`, ${Math.floor(s.ur/60)}:${pad(Math.round(s.ur%60))} på uret`:'')):null),
     h('div',{class:'meta2'},h('span',{class:'mut'},`${skDay(s.dato)} mod ${s.modElo}, ${RES[s.res]}`),gameLink(s.url,s.ply))];
 }
 function sheetWith(title,...kids){
@@ -110,8 +110,8 @@ function sheetWith(title,...kids){
   dlg.replaceChildren(h('form',{method:'dialog',onsubmit:e=>e.preventDefault()},h('header',null,h('h3',null,title),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),...kids));
   if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
 }
-function openPos(id){
-  const s=posById(id);if(!s)return;
+function openPos(ref){
+  const s=posById(ref),id=s&&(s.id||ref);if(!s)return;
   sheetWith('Stilling fra dit parti',board(s.fen,s.hvid,{marks:{...mark(s.uci[0],'mbad'),...mark(s.uci[1],'mok')}}),
     h('div',{class:'legend2'},h('span',null,h('i',{class:'mbad'}),'dit træk'),h('span',null,h('i',{class:'mok'}),'bedste træk')),...moveFacts(s),
     h('button',{type:'button',class:'btn sm',onclick:()=>{$('#sheet').close();go('skak/parti/'+id.replace(/:\d+$/,'')+'/'+s.ply)}},'Gå partiet igennem her',svg(I.right)));
@@ -194,7 +194,7 @@ function viewSkak(){
   if(tab==='partier')loadSpil();
   return skakBox('div','wrap fade-in skak',()=>{
     const d=SK.data,ny=d&&d.antal&&d.naeste&&d.praecision&&d.slutfejl;
-    const v=ny&&{'':home,skridt:stepPage,aabninger:phasePage('åbning'),midtspil:phasePage('midtspil'),slutspil:phasePage('slutspil'),partier:tabGames}[tab];
+    const v=ny&&{'':home,skridt:stepPage,vejen:d.vej&&d.vej.temaer.length?roadPage:null,aabninger:phasePage('åbning'),midtspil:phasePage('midtspil'),slutspil:phasePage('slutspil'),partier:tabGames}[tab];
     if(v)return [backTo(tab?'skak':'idag',tab?'Skak':'I dag'),v(d)];
     return [backTo(ny?'skak':'idag',ny?'Skak':'I dag'),...overview(d)];
   });
@@ -226,13 +226,62 @@ function home(d){
     h('div',{class:'sub'},`Seneste ${partier(t.n)}: ${t.v} vundet, ${t.r} remis, ${t.t} tabt`),old?h('div',{class:'sub',style:{color:'var(--warm)'}},'Den ugentlige kørsel er forsinket. Du ser de seneste gemte resultater.'):null),
     all?ring(all.mig,'#3fd0ff',all.mig,80,4,true):null);
   if(all)hud.querySelector('.ring .v div').append(h('small',{class:'label rl'},'præcision'));
-  const step=h('div',{class:'panel corner step'},h('div',{class:'label'},'Dit næste skridt'),h('h2',{class:'big'},s.titel,' ',sure(s.sikkerhed)),h('p',null,HVORFOR[s.id](s)),goal(s),
+  const step=h('div',{class:'panel corner step'},h('div',{class:'label'},'Dit næste skridt'),h('h2',{class:'big'},s.titel,' ',sure(s.sikkerhed)),h('p',null,HVORFOR[s.id](s)),h('p',{class:'mut sm'},`Store fejl pr. parti: ${num(s.maal.snit)} i de seneste ${s.maal.seneste.length}. Målet er højst 1.`),
     h('div',{class:'acts'},trainBtn(s),h('button',{class:'btn',onclick:()=>go('skak/skridt')},'Sådan gør du')));
   const fas=panel('Dit spil i tre dele',h('div',{class:'phases'},d.praecision.filter(x=>x.navn!=='alle').map(x=>{const [l,c]=NIVEAU[x.retning]||NIVEAU.niveau;
     return h('button',{class:'phase',onclick:()=>go('skak/'+FROUTE[x.navn])},h('b',null,FASE[x.navn]),h('span',{class:'pnum mono'},x.mig),h('small',{class:c||'mut'},l),svg(I.right))})),
     note('Præcision fra 0 til 100. Dine modstandere er målt på samme måde i de samme partier.'));
   const last=panel('Seneste partier',d.seneste.map(gameRow),h('button',{class:'btn',onclick:()=>go('skak/partier')},'Alle partier'));
-  return [hud,h('div',{class:'grid2'},h('div',{class:'stack'},step,fas),h('div',{class:'stack'},last,h('button',{class:'exrow',onclick:()=>go('skak/tal')},h('span',null,'Alle tal og træningsplan'),h('span',{class:'mut'},'Førsterapport, 4-ugers plan, tid og motiver'),svg(I.right))))];
+  return [hud,h('div',{class:'grid2'},h('div',{class:'stack'},step,road(d),fas),h('div',{class:'stack'},last,h('button',{class:'exrow',onclick:()=>go('skak/tal')},h('span',null,'Alle tal og træningsplan'),h('span',{class:'mut'},'Førsterapport, 4-ugers plan, tid og motiver'),svg(I.right))))];
+}
+/* ---------- Vejen mod 1700: forståelse frem for taktik ---------- */
+function verdict(t){ // én linje: hvordan ligger du, og mod hvem
+  if(t.modRetning==='usikker')return ['For få til at sammenligne','mut'];
+  if(t.hoejRetning==='værre')return ['Koster dig oftere end spillere på 1700','bad'];
+  if(t.modRetning==='værre')return ['Koster dig oftere end dine modstandere','bad'];
+  if(t.hoejRetning==='bedre'||t.modRetning==='bedre')return [t.hoejRetning==='bedre'?'Allerede bedre end spillere på 1700':'Bedre end dine modstandere','ok'];
+  return [t.hoej!=null?'På niveau med spillere på 1700':'På niveau med dine modstandere','mut'];
+}
+const DOM={'værre':['Her halter du bagud','bad'],bedre:['Her er du bedre','ok'],niveau:['Ingen sikker forskel','mut']};
+const cmpRow=(max,e='')=>(l,x,c)=>x==null?null:h('div',{class:'cmp '+c},h('span',null,l),h('span',{class:'cbar'},h('i',{style:{width:x/max*100+'%'}})),h('b',{class:'mono'},num(x)+(e?' '+e:'')));
+function gapPanel(v){ // de grove tal: hvor langt er der til 1700?
+  if(!v.hoej||!v.afstand)return null;
+  const bag=v.afstand.filter(a=>a.hoejRetning==='værre');
+  return panel('Dig mod spillere på 1700',h('p',null,bag.length?`Tydeligst halter du bagud i: ${bag.map(a=>a.navn.toLowerCase()).join(' og ')}.`:'Ingen af tallene skiller dig sikkert fra spillere på 1700.'),
+    v.afstand.map(a=>{const row=cmpRow(a.enhed?100:Math.max(a.mig,a.mod,a.hoej),a.enhed),[l,c]=DOM[a.hoejRetning];return h('div',{class:'cmps'},h('div',null,h('b',null,a.navn),' ',h('small',{class:c},l)),row('Dig',a.mig,'me'),row('Dine modstandere',a.mod,''),row('Spillere på 1700',a.hoej,''))}),
+    bag.length&&bag[0].id!=='hjem'?h('div',{class:'acts'},h('button',{class:'btn main',onclick:()=>go('skak/'+bag[0].id)},{aabninger:'Se dine åbninger',midtspil:'Se dit midtspil',slutspil:'Se dit slutspil'}[bag[0].id])):null,
+    note('Store fejl er pr. 100 træk i stillinger, der ikke er afgjort. En vundet stilling er en, hvor du nåede mindst 80 % vinderchance.'));
+}
+function gapLine(v){
+  const a=(v.afstand||[]).find(a=>a.hoejRetning==='værre');
+  return a&&a.hoej?h('button',{class:'exrow',onclick:()=>go('skak/vejen')},h('span',null,h('b',null,a.navn)),h('span',{class:'bad'},a.enhed?`${a.mig} % mod ${a.hoej} % hos spillere på 1700`:`${num(a.mig/a.hoej)} gange så mange som spillere på 1700`),svg(I.right)):null;
+}
+function road(d){
+  if(!d.vej||!d.vej.temaer.length)return null;
+  return panel('Vejen mod 1700',gapLine(d.vej),d.vej.temaer.slice(0,2).map(t=>{const [l,c]=verdict(t);
+    return h('button',{class:'exrow',onclick:()=>go('skak/vejen/'+t.id)},h('span',null,h('b',null,t.navn)),h('span',{class:c},l),svg(I.right))}),
+    h('button',{class:'btn',onclick:()=>go('skak/vejen')},`Se alle ${d.vej.temaer.length} temaer`));
+}
+const KILDER=[['GothamChess: How to Win at Chess, Next Level','https://www.penguinrandomhouseretail.com/book/?isbn=9780593837818','Levy Rozmans bog til 1000-1600. Den handler om planer, bønder, brikker og om at vinde vundne stillinger, og den springer åbninger over.'],
+  ['Dan Heisman: Opening Principles','https://www.danheisman.com/opening-principles.html','Bloker ikke dine bondebrud med brikker, og stil tårnene bag dem.'],
+  ['TheChessWorld: 10 fejl, klubspillere laver','https://thechessworld.com/articles/general-information/top-10-mistakes-club-chess-players-make/','Af WGM Sgircea og IM Castellanos: forkerte afbytninger, for tidligt løst spænding og bondetræk uden vej tilbage.'],
+  ['TheChessWorld: Fejl efter rating','https://thechessworld.com/articles/general-information/the-most-common-chess-mistakes-by-rating-level-800-2000-elo/','Om 1400-1700: ingen plan, kun svar på modstanderens træk, og en konge uden opgave i slutspillet.']];
+function roadPage(d){
+  const open=location.hash.split('/')[2],v=d.vej,H=v.hoej,gap=!open&&(v.afstand||[]).some(a=>a.hoejRetning==='værre'),max=Math.max(...v.temaer.flatMap(t=>[t.mig,t.mod,t.hoej||0]),1);
+  const row=cmpRow(max);
+  const one=(t,i)=>{const [l,c]=verdict(t);return h('details',{class:'panel theme',open:open?t.id===open:i===0,id:'tema-'+t.id},
+    h('summary',null,h('span',{class:'rank mono'},i+1),h('span',{class:'wn'},h('b',null,t.navn),' ',sure(t.sikkerhed),h('small',{class:c},l))),
+    h('p',null,t.hvad),
+    h('div',{class:'cmps'},row('Dig',t.mig,'me'),row('Dine modstandere',t.mod,''),row('Spillere på 1700',t.hoej,'')),note(`Dyre træk af den slags pr. 100 træk i stillinger, der ikke er afgjort. Du har ${t.n} i ${partier(t.partier)}, og de koster typisk ${t.tab} point vinderchance.`),
+    t.spillet&&t.spillet[0]?h('p',{class:'sm'},`Du spillede ${t.spillet[0]} bondebrud. ${t.daarlige[0]} af dem var dyre (${Math.round(100*t.daarlige[0]/t.spillet[0])} %)`+(t.spillet[2]?`, mod ${Math.round(100*t.daarlige[2]/t.spillet[2])} % hos spillere på 1700.`:'.')):null,
+    h('div',{class:'label'},'Spørg dig selv'),h('ol',{class:'habit'},t.raad.map(x=>h('li',null,x))),
+    h('div',{class:'label'},'Fra dine partier'),h('div',{class:'examples three'},t.eksempler.map(e=>example(e))),
+    t.traening.length?h('div',{class:'acts'},h('button',{class:'btn main',onclick:()=>openTrain(0,t.traening)},t.traening.length===1?'Træn 1 stilling':`Træn ${t.traening.length} stillinger`)):null)};
+  if(open)requestAnimationFrame(()=>{const e=document.getElementById('tema-'+open);if(e)e.scrollIntoView({block:'start'})});
+  return [h('div',{class:'hud'},h('div',{class:'t'},h('h1',null,'Vejen mod 1700'),h('div',{class:'sub'},'De stille fejl: ingen mister en brik, men stillingen bliver dårligere.'))),
+    h('div',{class:'stack'},gap?gapPanel(v):null,h('h2',{class:'sech'},'Fem ting at forstå bedre'.replace('Fem',{1:'Én',2:'To',3:'Tre',4:'Fire',5:'Fem'}[v.temaer.length])),v.temaer.map(one),gap?null:gapPanel(v),
+      h('div',{class:'panel'},h('h2',null,'Hvor kommer det fra?'),h('p',{class:'sm'},'Temaerne er valgt ud fra, hvad GothamChess og andre trænere peger på for spillere på dit niveau. Tallene er dine egne: Stockfish har målt '+partier(v.partier)+(H?` og sammenlignet med ${H.partier} 10-minutters partier mellem spillere med rating ${H.fra}-${H.til}.`:'.')),
+        KILDER.map(([t,u,x])=>h('div',{class:'turn'},h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},t),h('span',{class:'mut sm'},x)))))];
 }
 function gameRow(p){
   return h('button',{class:'exrow',onclick:()=>go('skak/parti/'+p.id)},h('span',null,h('b',{class:p.res===1?'ok':p.res===0?'bad':''},capd(RES[p.res])),` · ${p.aabning}`),

@@ -11,7 +11,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
 - **Find det:** ved hver ting på købelisten er der søgelinks til PriceRunner, Vinted, DBA og Google Shopping. Med "Find bedste køb" søger Claude Haiku på nettet og giver en kort forklaring plus konkrete tilbud (fx Bedste, Bedst for pengene, Billigste, Brugt). Det kræver din egen Anthropic API-nøgle under Mere. Nøglen gemmes kun på enheden, og kun links, der faktisk kom fra søgningen, bliver vist.
 - **Graf**, hvor mål er store glødende knuder og opgaver er prikker forbundet til dem. Den kan trækkes, zoomes og knibes.
-- **Skak:** ét næste skridt ud fra dine 10-minutters partier på Chess.com, præcision i åbning, midtspil og slutspil mod dine modstandere, og de seneste partier. Et parti åbner med præcision, trækvurderinger og nøgletræk, du kan prøve igen. Alle tal, førsterapport og 4-ugers plan ligger under "Alle tal og træningsplan".
+- **Skak:** ét næste skridt ud fra dine 10-minutters partier på Chess.com, præcision i åbning, midtspil og slutspil mod dine modstandere, og de seneste partier. Et parti åbner med præcision, trækvurderinger og nøgletræk, du kan prøve igen. "Vejen mod 1700" viser stille fejl som dårlige bondebrud, med eksempler fra dine egne partier. Alle tal, førsterapport og 4-ugers plan ligger under "Alle tal og træningsplan".
 - Appen lærer det reelle interval for gøremål og foreslår det, når du gør tingene oftere eller sjældnere end planlagt. Den viser også, hvornår på ugen du plejer at gøre dem.
 
 ## Skriv naturligt
@@ -57,6 +57,7 @@ Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme p
 - Første kørsel tager de seneste 100 partier, derefter kun nye. Hvert parti gemmes under sit id i `data/partier.json`, så intet tælles to gange. Appen læser `data/skak.json` og henter `data/spil.json` (alle træk), når et parti åbnes.
 - Alle stillinger får en hurtig vurdering. Stillinger med kun ét godt træk og stillinger med et fald i vinderchance regnes dybt igennem. Et træk tæller som fejl, når det koster mindst 10 procentpoint vinderchance.
 - Trækkene mærkes efter tabt vinderchance med Chess.coms offentlige grænser (2, 5, 10 og 20 procentpoint). Præcision regnes med Lichess' formel, så tallet er ikke det samme som på Chess.com.
+- `skak/tema.py` finder de stille fejl (6 procentpoint eller mere, uden at en officer går tabt) og lægger dem i fem temaer: bondebrud, bondetræk, afbytninger, brikker der bliver hjemme og kongen i slutspillet. Modstanderne måles på samme måde. `data/niveau1700.json` er optællinger fra 80 tilfældige 10-minutters partier mellem spillere omkring 1700, hentet én gang 24.12.2026, uden navne. Ændres reglerne i `tema.py`, passer den fil ikke længere.
 - `skak/forklar.py` skriver forklaringen til hver fejl ud fra varianterne, og `skak/motiver.py` finder det taktiske motiv. Begge bruger faste regler. Det er en god pejling, ikke en facitliste.
 - Under 5 partier bag en konklusion er "Usikker", 5-9 er "Foreløbig".
 - Svarer Chess.com ikke, stopper kørslen med en fejl, og de gamle resultater bliver liggende.
