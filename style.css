@@ -510,6 +510,38 @@ button.example:hover{border-color:var(--line2)}
   .calbar>.btn.sm{flex:1}
 }
 
+/* ---------- Telefon ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,summary,label,input,select,textarea,[role=button]{touch-action:manipulation} /* to hurtige tryk må ikke zoome */
+html:has(dialog[open]){overflow:hidden} /* siden bagved skal ikke rulle med */
+dialog.sheet{overscroll-behavior:contain}
+.chip{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chip i{flex:none}
+#app::before{content:"";position:fixed;z-index:15;top:0;left:0;right:0;height:env(safe-area-inset-top);background:rgba(3,8,14,.9)} /* bag uret, når appen ligger på hjemmeskærmen */
+.dtw{display:grid;position:relative;min-width:0}
+@media(pointer:coarse){
+  .dtw.none input:not(:focus){color:transparent}
+  .dtw.none input:not(:focus)::-webkit-date-and-time-value{visibility:hidden}
+  .dtw.none input:not(:focus)::-webkit-datetime-edit{visibility:hidden}
+  .dtw.none:not(:focus-within)::after{content:attr(data-none);position:absolute;left:.8rem;top:0;bottom:0;display:flex;align-items:center;color:var(--mut);pointer-events:none}
+}
+@media(max-width:899px){
+  #rail{padding-left:max(.5rem,env(safe-area-inset-left));padding-right:max(.5rem,env(safe-area-inset-right))}
+  #rail .nav{flex:1 1 0;min-width:0}
+  #rail .add{flex:none}
+  main,#top{padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
+  .back{min-height:2.4rem;padding-right:1rem;margin:-.4rem 0 .2rem}
+}
+@media(max-width:374px){#rail .nav{font-size:.58rem;letter-spacing:.03em}}
+@media(max-width:600px){
+  dialog.sheet{margin-bottom:var(--kb,0px);max-height:calc(92dvh - var(--kb,0px))}
+  .sheet form{padding-bottom:0}
+  .sheet form>:last-child{padding-bottom:calc(1.1rem + env(safe-area-inset-bottom))}
+  .sheet form>.acts{position:sticky;bottom:0;z-index:2;padding-top:.6rem;background:linear-gradient(transparent,#061420 .6rem)} /* Gem er altid til at nå, også over tastaturet */
+}
+.list,.stack,.sheet form,.field{grid-template-columns:minmax(0,1fr)} /* lange navne må ikke skubbe siden bredere end skærmen */
+@media(max-width:999px){.grid2{grid-template-columns:minmax(0,1fr)}}
+
 /* ---------- Skriv ind og kryds af ---------- */
 .composer{margin-bottom:1rem;padding:.6rem;display:grid;gap:.55rem}
 .composer:focus-within{border-color:var(--acc);box-shadow:0 0 24px rgba(63,208,255,.28)}
