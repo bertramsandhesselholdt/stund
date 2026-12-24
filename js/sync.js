@@ -131,7 +131,8 @@ async function pull(cursor){
     rows.push(...part);if(part.length<1000)return rows;
   }
 }
-const busyUI=()=>!!document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||!!document.querySelector('.drag,.dragging');
+// skrivefeltet på forsiden overlever en ny tegning, så det må ikke holde andre enheders ændringer tilbage
+const busyUI=()=>!!document.querySelector('dialog[open]')||(!composing()&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))||!!document.querySelector('.drag,.dragging');
 let renderDue=false;
 function renderSoon(){if(busyUI()){renderDue=true;return}renderDue=false;render()}
 
