@@ -432,6 +432,22 @@ button.example:hover{border-color:var(--line2)}
 .keys{max-width:36rem;margin:0 auto}
 .tmsg:empty{display:none}
 
+.theme>summary{display:flex;gap:.7rem;align-items:center;cursor:pointer;list-style:none}
+.theme>summary::-webkit-details-marker{display:none}
+.theme>summary::after{content:"";flex:none;width:.45rem;height:.45rem;border:solid var(--acc2);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 .3rem .2rem auto}
+.theme[open]>summary::after{transform:rotate(225deg);margin-bottom:-.2rem}
+.theme .rank{color:var(--dim)}.theme .wn small{display:block;margin-top:.15rem}
+.theme .wn b{font-size:1.1rem}
+.theme{scroll-margin-top:4.5rem}
+.theme[open]>summary{margin-bottom:.6rem}.theme>*+*{margin-top:.6rem}
+.theme.panel{display:block}
+.sech{margin:.4rem 0 0;font-size:1.1rem}
+.cmps{display:grid;gap:.35rem;max-width:34rem}
+.cmp{display:grid;grid-template-columns:9.5rem 1fr 2.4rem;gap:.6rem;align-items:center;font-size:.88rem;color:var(--mut)}
+.cmp b{text-align:right;color:var(--ink)}.cmp.me{color:var(--ink)}
+.cbar{height:.55rem}.cbar i{display:block;height:100%;min-width:3px;border-radius:0 4px 4px 0;background:var(--dim)}
+.cmp.me .cbar i{background:var(--acc)}
+
 /* Lysende kugle på forsiden (åbner grafen) */
 .orb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.1rem;align-items:center;width:100%;text-align:left;cursor:pointer;padding:1rem 1.2rem;overflow:hidden;
   background:radial-gradient(120% 140% at 0% 50%,rgba(63,208,255,.10),transparent 55%),var(--panel,rgba(8,20,32,.7))}
