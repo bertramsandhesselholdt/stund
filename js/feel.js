@@ -91,10 +91,70 @@ function goalLift(t,before){ // "Komme i form 40 % → 60 %"
   return '';
 }
 
+/* ---------- Vælg dag og tid ---------- */
+/* Browserens eget datofelt deler dag, måned og år op, så de skal skrives og slettes hver for sig.
+   Her trykker man på en dag eller skriver den frit, og krydset sletter det hele. */
+const dayLabel=d=>{const n=diff(today(),d);return n===0?'I dag':n===1?'I morgen':n>1&&n<14?WD[dt(d).getDay()].slice(0,3)+' '+dt(d).getDate()+'.':fmtShort(d)+(d.slice(0,4)!==today().slice(0,4)&&Math.abs(n)>300?' '+d.slice(0,4):'')};
+const keepKb=e=>e.preventDefault(); // et tryk må ikke tage fokus fra feltet, for så lukker tastaturet
+function dayPick(onPick,none){ // none() giver teksten til "ingen dag", eller '' når der skal være en
+  const strip=h('div',{class:'chips scroll days'}),month=h('div',{class:'mpick',hidden:true});
+  let val='',shown='';
+  const pick=d=>{val=d;month.hidden=true;onPick(d)};
+  const chip=(l,d)=>h('button',{type:'button',class:'chip','aria-pressed':val===d,onpointerdown:keepKb,onclick:()=>pick(d)},l);
+  const drawMonth=()=>{
+    const first=shown.slice(0,8)+'01',start=mondayOf(first),end=addDays(addMonths(first,1),-1),T=today(),cells=[];
+    const nav=(n,l,ic)=>h('button',{type:'button',class:'icon','aria-label':l,onpointerdown:keepKb,onclick:()=>{shown=addMonths(first,n);drawMonth()}},svg(ic));
+    for(let d=start;d<=end||dt(d).getDay()!==1;d=addDays(d,1)){const x=d;cells.push(h('button',{type:'button',class:(d.slice(0,7)!==first.slice(0,7)?'out ':'')+(d===T?'now ':'')+(d<T?'past':''),'aria-label':fmtDay(d),'aria-pressed':d===val,onpointerdown:keepKb,onclick:()=>pick(x)},dt(d).getDate()))}
+    month.replaceChildren(h('div',{class:'mpnav'},nav(-1,'Forrige måned',I.left),h('b',null,cap(dt(first).toLocaleDateString('da-DK',{month:'long',year:'numeric'}))),nav(1,'Næste måned',I.right)),
+      h('div',{class:'mpgrid'},['M','T','O','T','F','L','S'].map(w=>h('i',null,w)),cells));
+  };
+  const draw=v=>{
+    const moved=val!==v;val=v;const T=today(),days=Array.from({length:14},(_,i)=>addDays(T,i)),old=strip.scrollLeft,no=none&&none();
+    strip.replaceChildren(...[
+      h('button',{type:'button',class:'chip cal','aria-label':'Vælg i kalender','aria-expanded':String(!month.hidden),onpointerdown:keepKb,onclick:()=>{month.hidden=!month.hidden;if(!month.hidden){shown=val||today();drawMonth();month.scrollIntoView({block:'nearest'})}}},svg(I.cal)),
+      val&&!days.includes(val)?chip(dayLabel(val),val):null,...days.map(d=>chip(dayLabel(d),d)),no?chip(no,''):null].filter(Boolean));
+    if(no)strip.children[0].after(strip.lastChild); // "ingen dag" skal være let at finde
+    strip.scrollLeft=old;if(!month.hidden)drawMonth();
+    if(moved)requestAnimationFrame(()=>{ // rul den valgte dag i syne
+      const on=strip.querySelector('[aria-pressed=true]');if(!on)return;const a=on.getBoundingClientRect(),b=strip.getBoundingClientRect();
+      if(a.left<b.left||a.right>b.right)strip.scrollLeft+=a.left-b.left-(b.width-a.width)/2;
+    });
+  };
+  return {el:h('div',{class:'daypick'},strip,month),draw};
+}
+function smartField({value,parse,show,placeholder,label,bad,onChange,canClear=()=>true}){ // ét tekstfelt, der forstår det, man skriver
+  let val=value||'',dirty=false;
+  const input=h('input',{type:'text',value:val?show(val):'',placeholder,'aria-label':label,autocomplete:'off',enterkeyhint:'done'});
+  const x=h('button',{type:'button',class:'sfx','aria-label':'Slet '+label.toLowerCase(),onpointerdown:keepKb,onclick:()=>{dirty=false;set('');input.value='';onChange('')}},svg(I.x));
+  const note=h('small',{class:'sfnote',role:'status'});
+  const mark=()=>{x.hidden=!canClear()||!(val||input.value)};
+  const set=v=>{val=v;if(document.activeElement!==input||!dirty)input.value=v?show(v):'';note.textContent='';mark()};
+  input.addEventListener('focus',()=>input.select()); // så det første tegn erstatter det hele
+  input.addEventListener('input',()=>{
+    dirty=true;const t=input.value.trim(),p=parse(t);
+    if(p||!t&&canClear()){val=p;onChange(p)}
+    note.textContent=p&&show(p).toLowerCase()!==t.toLowerCase()?show(p):'';mark();
+  });
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}});
+  input.addEventListener('blur',()=>{
+    if(!dirty)return;dirty=false;const t=input.value.trim(),wrong=t&&!parse(t);
+    input.value=val?show(val):'';note.textContent=wrong?bad:'';mark();
+  });
+  mark();
+  return {el:h('div',{class:'sf'},h('div',{class:'sfrow'},input,x),note),get value(){return val},set value(v){set(v||'')},mark};
+}
+function dateField({value='',label='Dato',none='Ingen dag',onChange=()=>{},canClear=()=>true}){
+  const f=smartField({value,parse:parseDay,show:d=>cap(dt(d).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long',...(d.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})})),
+    placeholder:none,label,bad:'Den dag forstod jeg ikke. Prøv fx fredag eller 5/1.',canClear,onChange:d=>{pick.draw(d);onChange(d)}});
+  const pick=dayPick(d=>{f.value=d;pick.draw(d);onChange(d,true)},()=>canClear()?none:'');
+  pick.draw(value);
+  return {el:h('div',{class:'datefield'},f.el,pick.el),get value(){return f.value},set value(v){f.value=v;pick.draw(v||'')},redraw(){f.mark();pick.draw(f.value)}};
+}
+const timeField=({value='',onChange=()=>{}})=>smartField({value,parse:parseClock,show:t=>t,placeholder:'Ingen tid',label:'Tid',bad:'Skriv fx 14.30.',onChange});
+
 /* ---------- Hurtig indtastning på forsiden ---------- */
 /* Hvornår er det første valg, fordi en opgave med et tidspunkt oftere bliver gjort. */
-const WHEN=[['idag','I dag',()=>today()],['imorgen','I morgen',()=>addDays(today(),1)],['weekend','Weekend',()=>[0,6].includes(dt(today()).getDay())?'':nextWd(6,true)],['uge','Næste uge',()=>addDays(mondayOf(today()),7)],['senere','Når der er tid',()=>'']];
-const DRAFT={text:'',when:null,goals:[]};
+const DRAFT={text:'',when:null,goals:[]}; // when: null er ikke valgt, '' er ingen dag
 const composing=()=>(document.activeElement||{}).id==='qa';
 const FRESH=new Set(); // nye rækker, der skal lyse op ved næste tegning
 function composer(){
@@ -105,31 +165,29 @@ function composer(){
   const read=()=>{
     const text=q.value.trim(),p=parseText(text,DB.goals);
     const wish=isWishText(text)&&!p.date&&!p.time&&!p.chore&&!DRAFT.when;
-    const pick=DRAFT.when&&WHEN.find(w=>w[0]===DRAFT.when);
-    const date=pick?pick[2]():p.date||today();
+    const date=DRAFT.when??(p.date||today());
     return {text,p,wish,date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
   };
   const chip=(label,on,fn,c)=>h('button',{type:'button',class:'chip','aria-pressed':on,style:c?{'--c':c}:null,onpointerdown:e=>e.preventDefault(),onclick:fn},c?h('i'):null,label);
+  const seenBox=h('div',{class:'chips scroll'}),goalBox=h('div',{class:'chips scroll'});
+  const pick=dayPick(d=>{DRAFT.when=d;draw()},()=>read().p.chore?'':'Når der er tid');
+  chips.append(seenBox,pick.el,goalBox);
   const draw=()=>{
     const {text,p,wish,date,goals}=read();
     add.disabled=!text;chips.hidden=!text;
-    if(!text){chips.replaceChildren();return}
+    if(!text)return;
     said.textContent='';
     const seen=[];
     if(wish)seen.push('Købelisten');
     if(p.chore)seen.push(everyText(p.chore));
     if(p.time)seen.push('kl. '+p.time);
     if(p.dur)seen.push(p.dur+' min');
-    const opts=WHEN.filter(([k,,d])=>k==='senere'?!p.chore:d());
-    const hit=wish?-1:opts.findIndex(([k,,d])=>DRAFT.when?k===DRAFT.when:k!=='senere'&&d()===date);
-    const row1=h('div',{class:'chips scroll'},seen.map(s=>h('span',{class:'chip seen'},s)),
-      !wish&&date&&hit<0?h('span',{class:'chip seen'},relDay(date)):null,
-      opts.map(([k,l],i)=>chip(l,i===hit,()=>{DRAFT.when=DRAFT.when===k?null:k;draw()})));
-    const row2=DB.goals.length?h('div',{class:'chips scroll'},DB.goals.filter(g=>!g.archived).map(g=>chip(g.name,goals.includes(g.id),()=>{
-      DRAFT.goals=DRAFT.goals.includes(g.id)?DRAFT.goals.filter(x=>x!==g.id):[...DRAFT.goals,g.id];draw()},g.color))):null;
-    const old=[...chips.children].map(c=>c.scrollLeft);
-    chips.replaceChildren(...[row1,row2].filter(Boolean));
-    [...chips.children].forEach((c,i)=>c.scrollLeft=old[i]||0);
+    seenBox.hidden=!seen.length;seenBox.replaceChildren(...seen.map(s=>h('span',{class:'chip seen'},s)));
+    pick.draw(wish?null:date);
+    const old=goalBox.scrollLeft;goalBox.hidden=!DB.goals.length;
+    goalBox.replaceChildren(...DB.goals.filter(g=>!g.archived).map(g=>chip(g.name,goals.includes(g.id),()=>{
+      DRAFT.goals=DRAFT.goals.includes(g.id)?DRAFT.goals.filter(x=>x!==g.id):[...DRAFT.goals,g.id];draw()},g.color)));
+    goalBox.scrollLeft=old;
   };
   const submit=()=>{
     const {text,p,wish,date,goals}=read();if(!text)return;
