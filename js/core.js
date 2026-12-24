@@ -234,4 +234,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
+if(typeof module!=='undefined')module.exports={isDay,isTime,dt,WD,COLORS,uid,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};

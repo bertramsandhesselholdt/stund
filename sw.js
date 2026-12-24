@@ -1,6 +1,6 @@
 // Nettet først, så nye versioner slår igennem med det samme. Kopien bruges kun uden net.
-const CACHE = 'jarvis-14';
-const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/config.js', 'js/sync.js', 'js/graph.js', 'js/orb.js', 'js/shop.js', 'js/brikker.js', 'js/skak.js', 'js/feel.js', 'js/app.js', 'data/skak.json', 'data/foersterapport.json', 'logo.svg', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jarvis-15';
+const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/config.js', 'js/sync.js', 'js/graph.js', 'js/orb.js', 'js/shop.js', 'js/brikker.js', 'js/skak.js', 'js/tale.js', 'js/feel.js', 'js/app.js', 'data/skak.json', 'data/foersterapport.json', 'logo.svg', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

@@ -100,6 +100,7 @@ const FRESH=new Set(); // nye rækker, der skal lyse op ved næste tegning
 function composer(){
   const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Hvad skal gøres?','aria-label':'Ny opgave',autocomplete:'off',enterkeyhint:'done'});
   const add=h('button',{type:'button',class:'qaadd','aria-label':'Tilføj'},svg(I.plus));
+  const mic=h('button',{type:'button',class:'qamic','aria-label':'Sig flere ting på én gang',title:'Sig flere ting på én gang',onclick:()=>openTale(q.value)},svg(MIC));
   const chips=h('div',{class:'qachips'}),said=h('div',{class:'qasaid','aria-hidden':'true'});
   const read=()=>{
     const text=q.value.trim(),p=parseText(text,DB.goals);
@@ -155,7 +156,7 @@ function composer(){
   add.addEventListener('pointerdown',e=>e.preventDefault()); // behold tastaturet, så man kan skrive den næste
   add.addEventListener('click',()=>{submit();q.focus()});
   draw();
-  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,add),chips,said);
+  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,mic,add),chips,said);
 }
 
 /* ---------- Ugens overblik ---------- */

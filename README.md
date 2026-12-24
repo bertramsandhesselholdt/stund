@@ -8,6 +8,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Engangsopgaver** forsvinder, når de er klaret. **Gøremål** kommer igen med et frit interval (hver 3. dag, hver 2. uge, hver måned). De kan regnes fra sidst, du gjorde dem, eller følge en fast rytme.
 - **I dag** samler det, der skal gøres nu, med det, der venter fra før, øverst. Ved siden af står målene, de næste 7 dage og ting uden dato.
 - **Skriv og kryds af:** feltet øverst på I dag tager imod én ting efter den anden, uden at tastaturet lukker, og du vælger dag og mål med ét tryk. Et kryds giver en kort animation, lyd (kan slås fra under Mere) og vibration, og beskeden viser, hvor meget målet rykkede sig. "Klaret i denne uge" viser, hvad du har nået. Der er med vilje ingen point eller streaks.
+- **Sig det til Jarvis:** tryk på mikrofonen på I dag, og sig flere ting på én gang. Claude Haiku deler det op i nye mål, opgaver, gøremål og ting at købe, kobler dem sammen og viser listen, før noget lægges ind. Det kræver din egen API-nøgle under Mere. Uden nøgle bruges en enklere opdeling på enheden. På iPhone tales der med mikrofonen på tastaturet, fordi Safaris talegenkendelse ikke virker fra hjemmeskærmen. I Chrome og Edge er det browserens egen tjeneste, der laver tale om til tekst.
 - **Kalender** med dag- og ugevisning og tidsrum. Tryk på et tomt tidsrum for at lægge noget ind, og træk en opgave for at flytte den (på telefonen holder du fingeren på den først).
 - **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
 - **Find det:** ved hver ting på købelisten er der søgelinks til PriceRunner, Vinted, DBA og Google Shopping. Med "Find bedste køb" søger Claude Haiku på nettet og giver en kort forklaring plus konkrete tilbud (fx Bedste, Bedst for pengene, Billigste, Brugt). Det kræver din egen Anthropic API-nøgle under Mere. Nøglen gemmes kun på enheden, og kun links, der faktisk kom fra søgningen, bliver vist.
@@ -33,11 +34,12 @@ Flere linjer på én gang bliver til flere opgaver.
 | `?ny=Køb mælk i morgen` | Tilføjer en opgave |
 | `?ny=Løb hver mandag&maal=Komme i form` | Tilføjer og kobler til et mål (oprettes, hvis det ikke findes) |
 | `?kob=Mælk, brød` | Lægger ting på købelisten (også `?indkoeb=`) |
+| `?tale=Mit mål er at komme i form og jeg skal løbe hver mandag` | Deler teksten op i mål og opgaver og viser listen, før den lægges ind |
 | `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `kob`, `graf`, `skak`) |
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/shop.js` søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` tale til mål og opgaver, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 
