@@ -23,10 +23,20 @@ function merge3(base,mine,theirs){ // felt for felt. Er det samme felt ændret b
   }
   return out;
 }
+/* Det i settings, der er fælles for enhederne. Tomme felter er udeladt. */
+const HAS=o=>!!o&&Object.keys(o).length>0;
+const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{})});
+const EMPTY={name:''};
+function mergeSettings(base,mine,theirs){ // to enheder kan have lært hver sit, så det flettes ting for ting
+  const b=base||{},bm=b.memory||[],m=mine.memory||[],t=theirs.memory||[],has=(xs,id)=>xs.some(x=>x.id===id);
+  const memory=[...t,...m.filter(x=>!has(t,x.id))].filter(x=>!has(bm,x.id)||has(m,x.id)&&has(t,x.id)).sort((x,y)=>x.on+x.id<y.on+y.id?-1:1);
+  const quiet={...mine.quiet,...theirs.quiet};for(const [k,d] of Object.entries(mine.quiet||{}))if(d>quiet[k])quiet[k]=d;
+  return normSettings({name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,may:merge3(b.may||{},mine.may||{},theirs.may||{})});
+}
 function flatten(db){
   const m=new Map();
   for(const k of Object.keys(SYNC_KINDS))db[k].forEach(x=>m.set(k+'/'+x.id,x));
-  if(db.settings&&db.settings.name)m.set('settings/me',db.settings);
+  if(db.settings&&!same(pubSettings(db.settings),EMPTY))m.set('settings/me',db.settings);
   return m;
 }
 /* Lægger rækker fra skyen ind i db. Eksisterende objekter ændres på stedet, så åbne visninger ikke mister dem. */
@@ -37,8 +47,7 @@ function applyRows(db,base,rows){
     const key=r.kind+'/'+r.id,cur=local.get(key),old=base[key];
     if(r.kind==='settings'){
       if(r.deleted||!r.data)continue;
-      const theirs={name:String(r.data.name||'').slice(0,120)};
-      const next=cur?{...cur,...merge3(old,{name:cur.name},theirs)}:{...db.settings,...(old?{name:db.settings.name}:theirs)};
+      const theirs=pubSettings(normSettings(r.data)),next=mergeSettings(old,pubSettings(db.settings),theirs);
       if(!same(next,db.settings)){db.settings=next;changed++}
       base[key]=theirs;continue;
     }
@@ -62,11 +71,11 @@ function applyRows(db,base,rows){
 function dirtyRows(db,base){
   const out=[],local=flatten(db);
   for(const [key,x] of local){
-    const data=key==='settings/me'?{name:x.name}:x;
+    const data=key==='settings/me'?pubSettings(x):x;
     if(!base[key]||!same(data,base[key]))out.push({key,data:JSON.parse(JSON.stringify(data)),deleted:false});
   }
   for(const key of Object.keys(base))if(!local.has(key)){
-    if(key==='settings/me'){if(base[key].name)out.push({key,data:{name:''},deleted:false})}
+    if(key==='settings/me'){if(!same(base[key],EMPTY))out.push({key,data:{...EMPTY},deleted:false})}
     else out.push({key,data:{},deleted:true});
   }
   return out;
@@ -79,8 +88,10 @@ const writeLS=(k,v)=>{if(v==null)localStorage.removeItem(k);else localStorage.se
 const syncReady=()=>/^https:\/\/|^http:\/\/localhost/.test(SUPABASE.url)&&!!SUPABASE.key;
 const session=()=>readLS(SES);
 const Sync={state:'',error:'',last:'',choose:null,running:false,again:false,timer:0};
-const emptyState=user=>({user,base:{},cursor:''});
-const loadState=user=>{const s=readLS(BASE);return s&&s.user===user&&s.base?s:emptyState(user)};
+const emptyState=user=>({user,base:{},cursor:'',v:2});
+const loadState=user=>{const s=readLS(BASE);if(!s||s.user!==user||!s.base)return emptyState(user);
+  if(s.v!==2){s.v=2;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
+  return s};
 
 function syncGuard(){ // kører lige efter loadDB: er de lokale data væk eller ødelagte, må det aldrig ligne, at alt er slettet
   const raw=readLS(KEY);if(!raw||typeof raw!=='object')try{localStorage.removeItem(BASE)}catch(e){}
@@ -144,7 +155,7 @@ async function syncRound(){
   if(!st.cursor&&!Object.keys(st.base).length){ // første gang på denne enhed
     const mine=[...flatten(DB).keys()].filter(k=>k!=='settings/me'),cloud=new Set(rows.filter(r=>!r.deleted&&r.kind!=='settings').map(r=>r.kind+'/'+r.id));
     if(cloud.size&&mine.some(k=>!cloud.has(k))&&Sync.choice==null){Sync.choose={mine:mine.length,cloud:cloud.size};setSync('');renderSoon();return}
-    if(Sync.choice==='cloud'){localStorage.setItem('jarvis-foer-sync',JSON.stringify(DB));DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings={name:''}}
+    if(Sync.choice==='cloud'){localStorage.setItem('jarvis-foer-sync',JSON.stringify(DB));DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings()}
   }
   Sync.choice=null;Sync.choose=null;
   const changed=applyRows(DB,st.base,rows);
@@ -209,4 +220,4 @@ function syncPanel(){
       h('button',{class:'btn',onclick:()=>chooseSync('cloud')},'Brug kun det fra skyen')):null,
     h('div',{class:'row'},h('button',{class:'btn',onclick:syncNow},'Synkronisér nu'),h('button',{class:'btn ghost',onclick:async()=>{await logout();render()}},'Log ud')));
 }
-if(typeof module!=='undefined')module.exports={stable,same,merge3,applyRows,dirtyRows,flatten};
+if(typeof module!=='undefined')module.exports={mergeSettings,pubSettings,stable,same,merge3,applyRows,dirtyRows,flatten};

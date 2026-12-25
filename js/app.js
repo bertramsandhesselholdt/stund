@@ -34,6 +34,7 @@ const I={
   cart:'<path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
   chess:'<path d="M8 20h9M9 17h7c.5-3-.5-4.500-1-6.500C14.500 7.500 12.500 6 10 6l-.500-2-1.500 2.500C6.500 8 6 10 5.500 12l1.500 1.500L10.500 12c0 2-2 2.500-1.500 5z"/>',
+  keep:'<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.300 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 function ring(pct,color='#3fd0ff',label='',size=56,stroke=4,spin=false){
@@ -93,7 +94,7 @@ function row(t,o={}){
   meta.push(...goalChips(t));
   return h('div',{class:'item'+(isDone?' done':'')+(FRESH.delete(t.id)?' fresh':'')},
     tapZone(check,el=>toggle(t,el)),
-    h('button',{class:'body',onclick:()=>openTask(t)},h('div',{class:'title'},t.title),meta.length?h('div',{class:'meta'},meta):null),
+    h('button',{class:'body',onclick:()=>openTask(t)},h('div',{class:'title'},t.prio?'★ ':'',t.title),meta.length?h('div',{class:'meta'},meta):null),
     t.time?h('div',{class:'when'},t.time):null);
 }
 const section=(title,n,kids,cls)=>h('div',{class:'sec'},h('h2',{class:cls},title,n!=null?h('span',{class:'n'},n):null),kids);
@@ -143,7 +144,7 @@ function viewToday(){
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(),undated());
-  return h('div',{class:'wrap fade-in'},hud,composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,orbCard()),side));
+  return h('div',{class:'wrap fade-in'},hud,composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard(),orbCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
@@ -410,7 +411,8 @@ function viewGoal(id){
   return h('div',{class:'wrap fade-in',style:{'--c':g.color}},
     h('button',{class:'back',onclick:()=>go('maal')},svg(I.left),'Alle mål'),
     h('div',{class:'hud'},ring(s.pct,g.color,'',80,5,true),
-      h('div',{class:'t'},h('div',{class:'label',style:{color:g.color}},g.deadline?'Deadline '+fmtShort(g.deadline)+(s.left>=0?' · '+s.left+' dage':''):'Mål'),h('h1',null,g.name),g.desc?h('div',{class:'sub'},g.desc):null,tempo?h('div',{class:'sub',style:{color:g.color}},tempo):null),
+      h('div',{class:'t'},h('div',{class:'label',style:{color:g.color}},g.deadline?'Deadline '+fmtShort(g.deadline)+(s.left>=0?' · '+s.left+' dage':''):'Mål'),h('h1',null,g.name),g.desc?h('div',{class:'sub'},g.desc):null,tempo?h('div',{class:'sub',style:{color:g.color}},tempo):null,
+        getKey()?h('button',{class:'btn sm',style:{marginTop:'.5rem'},onclick:()=>planGoal(g)},'Lad Jarvis lave en plan'):null),
       h('button',{class:'icon','aria-label':'Redigér mål',onclick:()=>openGoal(g)},svg(I.edit))),
     h('div',{class:'grid2'},
       h('div',{class:'panel corner'},
@@ -500,7 +502,7 @@ function quickAdd(text,goals=[]){
   const lines=String(text).split(/\n+/).map(s=>s.trim()).filter(Boolean);
   if(!lines.length)return [];
   const made=[];
-  commit(()=>lines.forEach(l=>{const p=parseText(l,DB.goals);const gs=[...new Set([...goals,...p.goals])],t=fromParsed(p,{goals:gs,date:thinkDay(l,p,gs)});DB.tasks.push(t);FRESH.add(t.id);made.push(t)}),lines.length>1?lines.length+' ting tilføjet':'Tilføjet');
+  commit(()=>lines.forEach(l=>{const p=parseText(l,DB.goals);const gs=[...new Set([...goals,...p.goals])],d=thinkDay(l,p,gs),t=fromParsed(p,{goals:gs,date:d,...(p.date?{}:{picked:d})});DB.tasks.push(t);FRESH.add(t.id);made.push(t)}),lines.length>1?lines.length+' ting tilføjet':'Tilføjet');
   if(made.length===1&&made[0].kind==='once'&&made[0].date)$('#toast span').textContent='Tilføjet · '+relDay(made[0].date);
   return made;
 }
@@ -550,6 +552,7 @@ function openTask(t,preset={},added=0){
   };
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];touched.add('goals');drawGoals()}},h('i'),g.name)),
     h('button',{type:'button',class:'chip','aria-pressed':'false',style:{opacity:.9},onclick:()=>openGoal(null,g=>{st.goals.push(g.id);drawGoals()})},'+ Nyt mål'));
+  const guessed=()=>{const s=title.value.split('\n')[0];return isNew&&!touched.has('date')&&!preset.date&&st.kind==='once'&&!!s.trim()&&!parseText(s,DB.goals).date}; // har Jarvis selv valgt dagen?
   const live=()=>{ // tolk teksten og udfyld felterne, som brugeren ikke selv har rørt
     if(!isNew)return;
     const p=parseText(title.value.split('\n')[0],DB.goals);
@@ -566,7 +569,7 @@ function openTask(t,preset={},added=0){
       drawKind();return;
     }
     if(p.chore){every.value=p.chore.every;unit.value=p.chore.unit;st.anchor=p.chore.anchor;plural()}
-    const guess=!touched.has('date')&&!p.date&&st.kind==='once'&&!!first.trim();
+    const guess=guessed();
     if(!touched.has('date'))date.value=p.date||preset.date||(guess?thinkDay(first,p,[...new Set([...st.goals,...p.goals])]):'');
     if(!touched.has('time'))time.value=p.time||preset.time||'';
     if(!touched.has('dur')&&p.dur){if(![...dur.options].some(o=>+o.value===p.dur))dur.append(h('option',{value:p.dur},p.dur+' min'));dur.value=p.dur}
@@ -600,6 +603,7 @@ function openTask(t,preset={},added=0){
     dtBox=h('div',{class:'field'},dateLab,date.el,h('div',{class:'dtrow'},h('div',{class:'field'},h('span',{class:'label'},'Tid'),time.el),h('label',{class:'field'},h('span',{class:'label'},'Længde'),dur)),fixSeg),
     h('div',{class:'field'},h('span',{class:'label'},'Mål'),goalsBox),
     extras,
+    !isNew&&due(t)&&!(t.kind==='once'&&t.done)?calButtons(t):null,
     h('details',{open:!!st.note},h('summary',{class:'label',style:{cursor:'pointer'}},'Note'),note),
     h('div',{class:'acts'},
       !isNew?h('button',{type:'button',class:'btn danger grow',onclick:()=>{dlg.close();commit(()=>DB.tasks=DB.tasks.filter(x=>x.id!==t.id),'Slettet')}},'Slet'):null,
@@ -627,7 +631,7 @@ function openTask(t,preset={},added=0){
       if(!again)dlg.close();
       commit(()=>lines.forEach((l,i)=>{
         const p=parseText(l,DB.goals);
-        const x=i===0?normTask({id:uid(),created:today(),title:p.title,...vals,start:vals.date||today(),prio:0,goals:[...new Set([...vals.goals,...p.goals])]}):fromParsed(p,{goals:[...new Set([...(preset.goals||[]),...p.goals])],date:p.date||preset.date||thinkDay(l,p)});
+        const x=i===0?normTask({id:uid(),created:today(),title:p.title,...vals,...(guessed()?{picked:vals.date}:{}),start:vals.date||today(),prio:0,goals:[...new Set([...vals.goals,...p.goals])]}):fromParsed(p,{goals:[...new Set([...(preset.goals||[]),...p.goals])],...(d=>({date:d,...(p.date||preset.date?{}:{picked:d})}))(p.date||preset.date||thinkDay(l,p))});
         if(x){DB.tasks.push(x);FRESH.add(x.id)}
       }),lines.length>1?lines.length+' ting tilføjet':'Tilføjet');after(again,lines.length);
       return;
@@ -641,6 +645,7 @@ function openTask(t,preset={},added=0){
         if(t.kind!=='chore'){o.start=vals.date||today();o.log=t.done?[t.doneAt||nowStamp()]:[]}
         else if(vals.date&&vals.date!==dueOf(t)){if(!lastDone(t))o.start=vals.date;else o.next=vals.date}
       }
+      if(touched.has('date')||vals.fixed!==t.fixed)delete o.picked; // nu er dagen valgt af en selv
       const n=normTask(o);
       if(n)DB.tasks[i]=n;
     },'Gemt');
@@ -688,7 +693,7 @@ function viewSettings(){
   file.addEventListener('change',async()=>{
     const f=file.files[0];if(!f)return;
     try{const raw=JSON.parse(await f.text());if(!raw||!Array.isArray(raw.tasks))throw 0;
-      commit(()=>{DB.goals=(raw.goals||[]).map(normGoal).filter(Boolean);DB.tasks=raw.tasks.map(normTask).filter(Boolean);DB.wishes=(raw.wishes||[]).map(normWish).filter(Boolean);DB.settings={...DB.settings,...(raw.settings||{})}},'Backup indlæst')}
+      commit(()=>{DB.goals=(raw.goals||[]).map(normGoal).filter(Boolean);DB.tasks=raw.tasks.map(normTask).filter(Boolean);DB.wishes=(raw.wishes||[]).map(normWish).filter(Boolean);DB.settings=normSettings({...DB.settings,...(raw.settings||{})})},'Backup indlæst')}
     catch(e){toast('Filen kunne ikke læses som en Jarvis-backup.')}
     file.value='';
   });
@@ -699,10 +704,12 @@ function viewSettings(){
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'goals'},
       syncPanel(),
+      memoryPanel(),
+      mayPanel(),
       soundPanel(),
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
       h('div',{class:'panel'},h('h2',null,'AI'),
-        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, og navnene på dine mål og åbne opgaver til Anthropic. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
+        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Det ved jeg om dig”. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
@@ -711,8 +718,10 @@ function viewSettings(){
       h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
         h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?tale=Alt det du siger')),h('div',null,h('code',null,'?vis=kalender')),
         h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
-      h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver fra alle dine enheder.':'Fjerner alle mål og opgaver fra denne enhed.'),
-        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[]},'Alt er slettet')}},'Slet alt'))));
+      h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
+        h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil')),
+      h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra alle dine enheder.':'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra denne enhed.'),
+        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings({...DB.settings,memory:[],quiet:{}})},'Alt er slettet')}},'Slet alt'))));
 }
 
 /* ---------- Navigation ---------- */
