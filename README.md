@@ -16,6 +16,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Flytter ting væk fra fyldte dage:** kun opgaver, hvor Jarvis selv har valgt dagen, og aldrig efter målets deadline. Det vises på I dag med fortryd.
 - **Det må Jarvis gøre selv:** fire kontakter under Mere bestemmer, om den må rykke, flytte, huske og foreslå.
 - **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
+- **Beskeder:** med login kan Jarvis skrive til enheden, også når den er lukket: dagens ting om morgenen, lige før en aftale, og om aftenen hvis noget mangler. Slås til pr. enhed under Mere. På iPhone kræver det, at Jarvis ligger på hjemmeskærmen.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
 - **Kalender** med dag- og ugevisning og tidsrum. Tryk på et tomt tidsrum for at lægge noget ind, og træk en opgave for at flytte den (på telefonen holder du fingeren på den først).
 - **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
@@ -49,7 +50,7 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/ics.js` kalenderfiler, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/ics.js` kalenderfiler, `js/push.js` beskeder, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 
@@ -62,6 +63,13 @@ Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme p
 5. Log ind på hver enhed øverst under Mere (tandhjulet på telefonen).
 
 Ændringer flettes felt for felt. Er samme felt ændret to steder, vinder den enhed, der synkroniserer sidst. Slettede ting markeres som slettet i databasen. AI-nøglen synkroniseres ikke. Gratis projekter sættes på pause ved for lidt aktivitet i en uge og skal så startes igen på supabase.com. Test: `node --test`.
+
+## Beskeder, når appen er lukket
+
+`supabase/functions/jarvis-push` regner ud, hvad der skal sendes (`plan.mjs`), og sender det krypteret til Apples, Googles eller Mozillas beskedtjeneste. Databasen kalder den hvert 5. minut, når mindst én enhed har sagt ja. Nøglerne laves på serveren første gang og kan ikke læses fra appen.
+
+1. Læg funktionen op med `verify_jwt` slået fra. Den tjekker selv, hvem der kalder.
+2. Kør `supabase/push.sql` i SQL Editor. Ret adressen i bunden, hvis det er et andet projekt.
 
 ## Skakanalysen
 
