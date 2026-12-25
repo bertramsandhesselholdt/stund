@@ -625,3 +625,24 @@ dialog.sheet{overscroll-behavior:contain}
 .taleitem .dayb svg{width:.85rem;height:.85rem}
 .taleitem .dayb.guess{--c:var(--warm);border-style:dashed}
 .taleitem .datefield{padding:.4rem 0 .5rem}
+
+/* ---------- Samtale ---------- */
+.talelog{display:grid;gap:.7rem;max-height:max(9rem,calc(100dvh - var(--kb,0px) - 23rem));overflow:auto;align-content:start;overscroll-behavior:contain}
+.talelog .talesaid{justify-self:end;max-width:85%;max-height:none;color:var(--ink);background:rgba(63,208,255,.12);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:.5rem .8rem}
+.talereply{display:grid;gap:.4rem;min-width:0}
+.talereply p{margin:0;color:var(--acc2);font-size:1.05rem}
+.talereply .taleplan>.btn{justify-self:start;margin-top:.3rem}
+.taleask{border:1px solid var(--line2);border-radius:12px;padding:.6rem .8rem}
+.taleask ul{margin:0 0 .5rem;padding-left:1.1rem}
+form.tale textarea.big{min-height:0;resize:none}
+form.tale .talestate:empty{display:none}
+
+/* ---------- Rykket af Jarvis ---------- */
+.moved{border-color:var(--line2)}
+.movedrow{border-bottom:1px solid rgba(96,206,255,.1);padding:.2rem 0 .5rem}
+.movedrow .item{border-bottom:0}
+.movedto{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .6rem;padding-left:2.9rem}
+.movedto .btn{margin-left:auto;padding-inline:.4rem}
+.movedrow .dayb{cursor:pointer;min-height:1.9rem}
+.movedrow .dayb svg{width:.85rem;height:.85rem}
+.keptlab{display:block;margin-top:.7rem}

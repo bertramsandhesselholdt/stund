@@ -41,7 +41,7 @@ function everyText(c){
 /* ---------- Datamodel ----------
    goal: {id,name,desc,deadline,color,created,archived}
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
-          once:  done, doneAt
+          once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen} når Jarvis har rykket den
           chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
 const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
@@ -75,7 +75,10 @@ function normTask(t){
     o.log=(Array.isArray(t.log)?t.log:[]).filter(x=>typeof x==='string'&&isDay(x.slice(0,10))).sort();
     if(isDay(t.next))o.next=t.next;
     delete o.date; // gøremål har en udregnet næste dato
-  }else{o.done=!!t.done;o.doneAt=o.done&&typeof t.doneAt==='string'?t.doneAt:''}
+  }else{o.done=!!t.done;o.doneAt=o.done&&typeof t.doneAt==='string'?t.doneAt:'';
+    if(typeof t.fixed==='boolean')o.fixed=t.fixed;
+    const m=t.moved;if(m&&isDay(m.from)&&isDay(m.to))o.moved={from:m.from,to:m.to,on:isDay(m.on)?m.on:today(),n:Math.max(0,Math.min(99,Math.round(+m.n||0))),seen:!!m.seen};
+  }
   return o;
 }
 function loadDB(){
@@ -297,4 +300,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
+if(typeof module!=='undefined')module.exports={diff,relDay,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
