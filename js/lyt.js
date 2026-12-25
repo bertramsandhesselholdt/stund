@@ -42,7 +42,8 @@ async function transcribe(wav,signal){
   f.append('prompt','En person taler dansk til sin personlige assistent Jarvis om opgaver, mål, aftaler og indkøb.');
   let res;
   try{res=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',signal,headers:{Authorization:'Bearer '+earKey()},body:f})}
-  catch(e){if(e.name==='AbortError')throw e;throw new Error(navigator.onLine?'Ingen forbindelse til OpenAI.':'Du er offline, så jeg kan ikke høre, hvad du siger.')}
+  catch(e){if(e.name==='AbortError')throw e;throw new Error( // en afvist nøgle ligner et netværksproblem, for det svar må browseren ikke læse
+    navigator.onLine?'OpenAI svarede ikke. Tjek nettet og OpenAI-nøglen under Mere.':'Du er offline, så jeg kan ikke høre, hvad du siger.')}
   const j=await res.json().catch(()=>null);
   if(!res.ok){
     const x=j&&j.error||{},m=(x.code||'')+' '+(x.type||'')+' '+(x.message||'');
