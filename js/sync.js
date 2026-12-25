@@ -172,7 +172,7 @@ async function syncNow(){
     try{await syncRound()}
     catch(e){if(e.status!==401)throw e;await token(true);await syncRound()}
   };
-  try{await (navigator.locks?navigator.locks.request('jarvis-sync',run):run());setSync('')}
+  try{await (navigator.locks?navigator.locks.request('jarvis-sync',run):run());setSync('');if(!Sync.choose&&typeof rollOver==='function')rollOver()}
   catch(e){
     if(e.auth)renderSoon();
     setSync('',e.auth?e.message:!navigator.onLine||e.name==='TypeError'||e.name==='AbortError'?'Ingen forbindelse. Alt er gemt her og sendes senere.':'Kunne ikke synkronisere: '+e.message);

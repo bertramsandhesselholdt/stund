@@ -160,20 +160,20 @@ const FRESH=new Set(); // nye rækker, der skal lyse op ved næste tegning
 function composer(){
   const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Hvad skal gøres?','aria-label':'Ny opgave',autocomplete:'off',enterkeyhint:'done'});
   const add=h('button',{type:'button',class:'qaadd','aria-label':'Tilføj'},svg(I.plus));
-  const mic=h('button',{type:'button',class:'qamic','aria-label':'Sig flere ting på én gang',title:'Sig flere ting på én gang',onclick:()=>openTale(q.value)},svg(MIC));
+  const mic=h('button',{type:'button',class:'qamic','aria-label':'Tal med Jarvis',title:'Tal med Jarvis',onclick:()=>openTale(q.value)},svg(MIC));
   const chips=h('div',{class:'qachips'}),said=h('div',{class:'qasaid','aria-hidden':'true'});
   const read=()=>{
     const text=q.value.trim(),p=parseText(text,DB.goals);
     const wish=isWishText(text)&&!p.date&&!p.time&&!p.chore&&!DRAFT.when;
-    const date=DRAFT.when??(p.date||today());
-    return {text,p,wish,date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
+    const day=p.chore?p.date||today():thinkDay(text,p,[...new Set([...DRAFT.goals,...p.goals])]),date=DRAFT.when??day;
+    return {text,p,wish,date,guess:DRAFT.when==null&&!p.date&&!p.chore&&!!date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
   };
   const chip=(label,on,fn,c)=>h('button',{type:'button',class:'chip','aria-pressed':on,style:c?{'--c':c}:null,onpointerdown:e=>e.preventDefault(),onclick:fn},c?h('i'):null,label);
   const seenBox=h('div',{class:'chips scroll'}),goalBox=h('div',{class:'chips scroll'});
   const pick=dayPick(d=>{DRAFT.when=d;draw()},()=>read().p.chore?'':'Når der er tid');
   chips.append(seenBox,pick.el,goalBox);
   const draw=()=>{
-    const {text,p,wish,date,goals}=read();
+    const {text,p,wish,date,guess,goals}=read();
     add.disabled=!text;chips.hidden=!text;
     if(!text)return;
     said.textContent='';
@@ -182,6 +182,7 @@ function composer(){
     if(p.chore)seen.push(everyText(p.chore));
     if(p.time)seen.push('kl. '+p.time);
     if(p.dur)seen.push(p.dur+' min');
+    if(guess&&!wish)seen.push('Mit forslag: '+relDay(date));
     seenBox.hidden=!seen.length;seenBox.replaceChildren(...seen.map(s=>h('span',{class:'chip seen'},s)));
     pick.draw(wish?null:date);
     const old=goalBox.scrollLeft;goalBox.hidden=!DB.goals.length;
