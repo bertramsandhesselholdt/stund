@@ -705,6 +705,7 @@ function viewSettings(){
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'goals'},
       syncPanel(),
+      pushPanel(),
       memoryPanel(),
       mayPanel(),
       soundPanel(),
@@ -764,7 +765,7 @@ function render(){
   const old=main.firstElementChild;
   if(same&&old&&composing())for(const s of ['.hud','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
   else main.replaceChildren(v);
-  shown=route;FRESH.clear();
+  shown=route;FRESH.clear();appBadge();
   document.title='Jarvis · '+(ROUTES[base]||ROUTES.idag)[0];
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
@@ -802,7 +803,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();if(!session())rollOver();
+render();incoming();loadSkak();startSync();pushCheck();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');

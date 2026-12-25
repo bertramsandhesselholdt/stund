@@ -218,6 +218,6 @@ function syncPanel(){
       h('small',null,`Skyen har ${Sync.choose.cloud} ting, og her ligger ${Sync.choose.mine}. Slår du dem sammen, kan ting, du har skrevet på begge enheder, stå dobbelt.`),
       h('button',{class:'btn main',onclick:()=>chooseSync('merge')},'Slå sammen'),
       h('button',{class:'btn',onclick:()=>chooseSync('cloud')},'Brug kun det fra skyen')):null,
-    h('div',{class:'row'},h('button',{class:'btn',onclick:syncNow},'Synkronisér nu'),h('button',{class:'btn ghost',onclick:async()=>{await logout();render()}},'Log ud')));
+    h('div',{class:'row'},h('button',{class:'btn',onclick:syncNow},'Synkronisér nu'),h('button',{class:'btn ghost',onclick:async()=>{await pushStop().catch(()=>{});await logout();render()}},'Log ud')));
 }
 if(typeof module!=='undefined')module.exports={mergeSettings,pubSettings,stable,same,merge3,applyRows,dirtyRows,flatten};
