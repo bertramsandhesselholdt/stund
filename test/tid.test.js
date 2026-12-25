@@ -70,3 +70,10 @@ test('svar fra AI: ukendte opgaver og ugyldige værdier smides væk',()=>{
   taskNames(x.tasks,names);assert.equal(k('a'),[...names].find(e=>e[1]==='a')[0]); // navnene holder hele samtalen
   assert.deepEqual(normChanges(null,names),[]);
 });
+test('det, der kan gøres på forskud i dag',()=>{
+  const {aheadTasks}=require('../js/tid.js'),c=(id,o)=>normTask({id,title:id,kind:'chore',every:1,unit:'w',created:'2026-12-01',start:'2026-12-01',...o});
+  const xs=[mk('sen','Printe billeder','2027-01-01'),mk('a','Vaske bil','2026-12-28'),mk('b','Sortere tøj','2026-12-26'),mk('idag','Støve af','2026-12-25'),mk('langt','Male hegn','2027-01-02'),
+    mk('møde','Møde med banken','2026-12-28'),mk('tid','Vaske bil','2026-12-28',{time:'10:00'}),mk('klar','Vaske bil','2026-12-28',{done:true}),mk('løs','Vaske bil',''),
+    c('gør',{log:['2026-12-20T10:00']}),c('fast',{anchor:'fixed',log:['2026-12-22T10:00']}),c('gjort',{log:['2026-12-25T08:00']})];
+  assert.deepEqual(aheadTasks(xs).map(t=>t.id),['b','gør','a','sen']);
+});

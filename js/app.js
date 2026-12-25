@@ -137,13 +137,15 @@ function viewToday(){
 
   const main=h('div',{class:'panel corner'});
   // engangsopgaver øverst; gentagne gøremål (også dem, der er bagud) samlet nedenunder
+  const ahead=aheadTasks(DB.tasks);
   const once=open.filter(t=>t.kind==='once'),chores=[...late,...open.filter(t=>t.kind==='chore')];
-  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':done.length?'Ikke mere i dag.':'Skriv det første ovenfor.')));
+  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':done.length?'Ikke mere i dag.':ahead.length?'Intet, der skal være i dag.':'Skriv det første ovenfor.')));
   if(chores.length)main.append(section('Gøremål',chores.length,h('div',{class:'list'},chores.map(t=>row(t))),late.length?'warmhead':''));
+  if(ahead.length)main.append(section('Kan også gøres i dag',ahead.length,h('div',{class:'list'},ahead.map(t=>row(t,{showDate:true})))));
   if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
-  const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(),undated());
+  const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
   return h('div',{class:'wrap fade-in'},hud,composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard(),orbCard()),side));
 }
 function buyMini(){
@@ -173,7 +175,7 @@ function itemsOn(d){ // alt der hører til en dag (til agenda og kalender)
   }
   return out.sort((a,b)=>(a.t.time||'99')<(b.t.time||'99')?-1:1);
 }
-function agenda(filter=null,n=7,title='Næste 7 dage'){
+function agenda(filter=null,n=7,title='Næste 7 dage',hide=false){
   const p=h('div',{class:'panel agenda'},h('h2',null,title));
   let any=false;
   for(let i=1;i<=n;i++){
@@ -185,6 +187,7 @@ function agenda(filter=null,n=7,title='Næste 7 dage'){
       h('div',null,its.slice(0,6).map(x=>h('button',{class:'ev',style:{'--c':taskColor(x.t),opacity:x.ghost?.6:1},onclick:()=>openTask(x.t)},h('i'),x.t.time?h('span',{class:'tm'},x.t.time):null,h('span',null,x.t.title),x.t.kind==='chore'?svg(I.rep,'rep'):null)),
         its.length>6?h('small',null,'+'+(its.length-6)+' mere'):null)));
   }
+  if(!any&&hide)return null;
   if(!any)p.append(h('div',{class:'empty'},filter?'Intet planlagt for målet de næste '+n+' dage.':'Intet planlagt den næste uge.'));
   p.append(h('button',{class:'btn sm ghost',onclick:()=>go('kalender')},'Åbn kalender',svg(I.right)));
   return p;
