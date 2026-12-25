@@ -41,11 +41,24 @@ function everyText(c){
 /* ---------- Datamodel ----------
    goal: {id,name,desc,deadline,color,created,archived}
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
-          once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen} når Jarvis har rykket den
+          once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
+                picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
           chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
 const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
+/* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må}
+   Tomme felter udelades, så en enhed uden dem ikke ser ud til at have slettet dem. */
+function normSettings(s){
+  s=s&&typeof s==='object'?s:{};
+  const {memory,quiet,may,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
+  const mem=(Array.isArray(memory)?memory:[]).filter(m=>m&&typeof m.text==='string'&&m.text.trim()&&m.id&&!seen.has(String(m.id))&&seen.add(String(m.id)))
+    .map(m=>({id:String(m.id),text:m.text.trim().slice(0,200),on:isDay(m.on)?m.on:today()})).slice(-80);
+  const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
+  const no=Object.entries(may&&typeof may==='object'?may:{}).filter(([,v])=>v===false);
+  if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
+  return o;
+}
 /* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
 function normWish(w){
   if(!w||typeof w.title!=='string'||!w.title.trim())return null;
@@ -77,7 +90,8 @@ function normTask(t){
     delete o.date; // gøremål har en udregnet næste dato
   }else{o.done=!!t.done;o.doneAt=o.done&&typeof t.doneAt==='string'?t.doneAt:'';
     if(typeof t.fixed==='boolean')o.fixed=t.fixed;
-    const m=t.moved;if(m&&isDay(m.from)&&isDay(m.to))o.moved={from:m.from,to:m.to,on:isDay(m.on)?m.on:today(),n:Math.max(0,Math.min(99,Math.round(+m.n||0))),seen:!!m.seen};
+    const m=t.moved;if(m&&isDay(m.from)&&isDay(m.to))o.moved={from:m.from,to:m.to,on:isDay(m.on)?m.on:today(),n:Math.max(0,Math.min(99,Math.round(+m.n||0))),seen:!!m.seen,...(m.why==='fuld'?{why:'fuld'}:{})};
+    if(isDay(t.picked)&&t.picked===o.date)o.picked=t.picked;
   }
   return o;
 }
@@ -90,7 +104,7 @@ function loadDB(){
     DB.tasks.forEach(t=>t.goals=t.goals.filter(id=>ids.has(id)));
     DB.wishes=(raw.wishes||[]).map(normWish).filter(Boolean);
     DB.wishes.forEach(w=>w.goals=w.goals.filter(id=>ids.has(id)));
-    DB.settings={name:'',...(raw.settings||{})};
+    DB.settings=normSettings(raw.settings);
   }
   return DB;
 }
@@ -300,4 +314,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={diff,relDay,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,everyText,weekNo,habitTime};
+if(typeof module!=='undefined')module.exports={diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};

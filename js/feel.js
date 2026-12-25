@@ -191,7 +191,7 @@ function composer(){
     goalBox.scrollLeft=old;
   };
   const submit=()=>{
-    const {text,p,wish,date,goals}=read();if(!text)return;
+    const {text,p,wish,date,guess,goals}=read();if(!text)return;
     let where;
     q.value=DRAFT.text='';DRAFT.when=null;DRAFT.goals=[];
     if(wish){
@@ -199,7 +199,7 @@ function composer(){
       w.goals=[...new Set([...goals,...w.goals])];where='Købelisten';
       commit(()=>DB.wishes.push(w),'Sat på købelisten');
     }else{
-      const t=fromParsed(p,{goals,...(p.chore?{start:date||today()}:{date})});if(!t){draw();return}
+      const t=fromParsed(p,{goals,...(p.chore?{start:date||today()}:{date,...(guess?{picked:date}:{})})});if(!t){draw();return}
       const d=due(t);where=!d?'Når der er tid':relDay(d);
       FRESH.add(t.id);
       commit(()=>DB.tasks.push(t),'Tilføjet · '+where);
