@@ -116,9 +116,11 @@ const hush=(key,days)=>{DB.settings=normSettings({...DB.settings,quiet:{...DB.se
 
 function ideaCard(){
   if(!may('ideas'))return null;
-  const xs=ideas(DB,dayLoad).slice(0,2);if(!xs.length)return null; // højst to ad gangen, så det ikke bliver støj
+  const xs=[...outIdeas(DB,Out).slice(0,1),...ideas(DB,dayLoad)].slice(0,2);if(!xs.length)return null; // højst to ad gangen, så det ikke bliver støj
   const btn=(l,fn,main)=>h('button',{type:'button',class:'btn sm'+(main?'':' ghost'),onclick:fn},l),task=x=>DB.tasks.find(t=>t.id===x.task);
   const acts=x=>{
+    if(x.kind==='weather')return [btn('Flyt til '+relDay(x.to),()=>commit(()=>takeOutIdea(DB,x),'Flyttet til '+relDay(x.to)),true)];
+    if(x.kind==='power')return [btn('Sæt til kl. '+x.time,()=>commit(()=>takeOutIdea(DB,x),'Sat til kl. '+x.time),true)];
     if(x.kind==='full')return [btn(x.tasks.length===1?'Ryk 1 ting':'Ryk '+x.tasks.length+' ting',()=>commit(()=>{x.tasks.forEach(id=>{const t=DB.tasks.find(t=>t.id===id);if(t)t.date=t.picked=laterDay(t,planLoad(),DB.goals)})},x.tasks.length+' ting rykket'),true)];
     if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openTask(null,{goals:[g.id]}),true)]}
     if(x.kind==='stuck')return [getKey()?btn('Del den op',()=>{const s=task(x).title;hush(x.key,14);saveDB();syncSoon();openTale('Del “'+s+'” op i små skridt, så jeg kommer i gang.',true)},true):btn('Åbn den',()=>openTask(task(x)),true),

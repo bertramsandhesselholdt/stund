@@ -25,13 +25,13 @@ function merge3(base,mine,theirs){ // felt for felt. Er det samme felt ændret b
 }
 /* Det i settings, der er fælles for enhederne. Tomme felter er udeladt. */
 const HAS=o=>!!o&&Object.keys(o).length>0;
-const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{})});
+const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{}),...(HAS(s.ude)?{ude:s.ude}:{})});
 const EMPTY={name:''};
 function mergeSettings(base,mine,theirs){ // to enheder kan have lært hver sit, så det flettes ting for ting
   const b=base||{},bm=b.memory||[],m=mine.memory||[],t=theirs.memory||[],has=(xs,id)=>xs.some(x=>x.id===id);
   const memory=[...t,...m.filter(x=>!has(t,x.id))].filter(x=>!has(bm,x.id)||has(m,x.id)&&has(t,x.id)).sort((x,y)=>x.on+x.id<y.on+y.id?-1:1);
   const quiet={...mine.quiet,...theirs.quiet};for(const [k,d] of Object.entries(mine.quiet||{}))if(d>quiet[k])quiet[k]=d;
-  return normSettings({name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,may:merge3(b.may||{},mine.may||{},theirs.may||{})});
+  return normSettings({name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,may:merge3(b.may||{},mine.may||{},theirs.may||{}),ude:merge3(b.ude||{},mine.ude||{},theirs.ude||{})});
 }
 function flatten(db){
   const m=new Map();

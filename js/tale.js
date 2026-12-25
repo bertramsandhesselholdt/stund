@@ -219,7 +219,8 @@ function context(db,names,load,learn=true){
     goals:lines(db.goals.filter(g=>!g.archived).map(g=>shortName(names,'G',g.id)+': '+JSON.stringify(g.name)+(g.deadline?' · deadline '+g.deadline:'')+' · '+'fremdrift '+goalStats(g).pct+' %')),
     wishes:lines(db.wishes.filter(w=>!w.got).slice(0,60).map(w=>shortName(names,'K',w.id)+': '+JSON.stringify(w.title))),
     memory:lines((db.settings.memory||[]).map(m=>shortName(names,'M',m.id)+': '+JSON.stringify(m.text))),
-    seen:lines([...patterns(db.tasks),...ideas(db,load).slice(0,4).map(x=>x.text)])};
+    seen:lines([...patterns(db.tasks),...ideas(db,load).slice(0,4).map(x=>x.text)]),
+    world:typeof Out==='undefined'?'':outFacts(Out)};
 }
 function planPrompt(load=()=>0,c={}){
   const T=today(),n=new Date(),days=Array.from({length:21},(_,i)=>{const d=addDays(T,i),n=load(d);return WD[dt(d).getDay()]+' '+d+(n?` (${n} ting)`:'')}).join(', ');
@@ -237,6 +238,9 @@ Det, personen har fortalt om sig selv:
 ${c.memory||'ingen'}
 Det, appen har set:
 ${c.seen||'ingen'}
+Udenfor (vejr, strømpris og helligdage):
+${c.world||'ukendt'}
+Brug vejret, når noget skal gøres udenfor, og strømprisen til fx tøjvask, hvis de står her. Er vejret ukendt, så sig, at det kan slås til under Mere → Forbindelser.
 
 Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke op.
 

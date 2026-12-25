@@ -25,6 +25,11 @@ function relDay(s){
   if(n<0)return -n+' dage siden';if(n<7)return WD[dt(s).getDay()];
   return fmtShort(s);
 }
+/* Danske helligdage og de dage, hvor meget er lukket. Påsken flytter sig, og resten følger den. '' når det er en almindelig dag. */
+const easter=y=>{const a=y%19,b=y/100|0,c=y%100,d=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,e=(32+2*(b%4)+2*(c/4|0)-d-c%4)%7,f=d+e-7*((a+11*d+22*e)/451|0)+114;return y+'-'+pad(f/31|0)+'-'+pad(f%31+1)};
+const FIXED_HOLI={'01-01':'nytårsdag','06-05':'grundlovsdag','12-24':'juleaften','12-25':'1. juledag','12-26':'2. juledag','12-31':'nytårsaften'};
+const EASTER_HOLI={'-3':'skærtorsdag','-2':'langfredag','0':'påskedag','1':'2. påskedag','39':'Kristi himmelfartsdag','49':'pinsedag','50':'2. pinsedag'};
+const holiday=s=>FIXED_HOLI[s.slice(5)]||EASTER_HOLI[diff(easter(+s.slice(0,4)),s)]||'';
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 
 /* ---------- Gentagelse ---------- */
@@ -48,15 +53,23 @@ const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
 /* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må}
+   ude: {by,strom,github} hvad der hentes udefra, se js/ude.js.
    Tomme felter udelades, så en enhed uden dem ikke ser ud til at have slettet dem. */
+function normUde(u){
+  u=u&&typeof u==='object'?u:{};const o={},b=u.by;
+  if(b&&typeof b.name==='string'&&Math.abs(b.lat)<=90&&Math.abs(b.lon)<=180)o.by={name:b.name.slice(0,80),lat:+b.lat,lon:+b.lon};
+  if(u.strom==='DK1'||u.strom==='DK2')o.strom=u.strom;if(u.github===false)o.github=false;
+  return o;
+}
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
-  const {memory,quiet,may,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
+  const {memory,quiet,may,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
   const mem=(Array.isArray(memory)?memory:[]).filter(m=>m&&typeof m.text==='string'&&m.text.trim()&&m.id&&!seen.has(String(m.id))&&seen.add(String(m.id)))
     .map(m=>({id:String(m.id),text:m.text.trim().slice(0,200),on:isDay(m.on)?m.on:today()})).slice(-80);
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
   const no=Object.entries(may&&typeof may==='object'?may:{}).filter(([,v])=>v===false);
   if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
+  const u=normUde(ude);if(Object.keys(u).length)o.ude=u;
   return o;
 }
 /* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
@@ -314,4 +327,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};

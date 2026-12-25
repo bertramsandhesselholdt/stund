@@ -5,7 +5,7 @@ if(typeof module!=='undefined')Object.assign(globalThis,require('./core.js'));
 
 /* ---------- En rimelig dag ---------- */
 const OFFICE=/(?:^|\s)(?:ring|ringe|bestil|bestille)(?=\s)|læge|bank|kommune|forsikring|værksted/i;
-const closed=d=>[0,6].includes(dt(d).getDay())||/-(12-2[456]|12-31|01-01)$/.test(d);
+const closed=d=>[0,6].includes(dt(d).getDay())||!!holiday(d);
 const FREE=/(?:^|\s)(?:på\s+et\s+tidspunkt|en\s+dag|engang|når\s+(?:der|jeg)\s+(?:er|har|får)\s+tid)(?=[\s,.]|$)/i;
 const HORIZON=[ // [genkendes på, tidligst om, senest om, helst weekend]
   [/haster|med\s+det\s+samme|akut/i,0,0],
