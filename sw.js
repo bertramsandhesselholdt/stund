@@ -1,5 +1,5 @@
 // Nettet først, så nye versioner slår igennem med det samme. Kopien bruges kun uden net.
-const CACHE = 'jarvis-22';
+const CACHE = 'jarvis-23';
 const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/config.js', 'js/sync.js', 'js/graph.js', 'js/orb.js', 'js/shop.js', 'js/brikker.js', 'js/skak.js', 'js/tid.js', 'js/viden.js', 'js/ics.js', 'js/lyt.js', 'js/tale.js', 'js/push.js', 'js/swipe.js', 'js/feel.js', 'js/app.js', 'data/skak.json', 'data/foersterapport.json', 'logo.svg', 'icon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
