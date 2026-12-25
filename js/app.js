@@ -199,6 +199,7 @@ function undated(){
 const CAL={mode:matchMedia('(min-width:700px)').matches?'week':'day',date:today(),H:52};
 const CAL_MODES=[['day','Dag'],['week','Uge'],['month','Måned'],['year','År']];
 function calBar(title,sub,move){
+  CAL.move=move; // bruges også, når man stryger
   const T=today();
   return h('div',{class:'calbar'},
     h('h1',null,h('small',{class:'label'},sub),cap(title)),

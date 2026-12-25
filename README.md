@@ -15,6 +15,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Foreslår selv:** højst to ting ad gangen på I dag, fx et mål uden et næste skridt, en opgave der er udskudt tre gange, et gøremål med en forkert rytme, en opgave der bliver ved med at komme igen, eller en dag med for meget. Intet sker, før du trykker, og "Ikke nu" giver ro i 14 dage. "Lav en plan" og "Del den op" kræver API-nøglen.
 - **Flytter ting væk fra fyldte dage:** kun opgaver, hvor Jarvis selv har valgt dagen, og aldrig efter målets deadline. Det vises på I dag med fortryd.
 - **Det må Jarvis gøre selv:** fire kontakter under Mere bestemmer, om den må rykke, flytte, huske og foreslå.
+- **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
 - **Kalender** med dag- og ugevisning og tidsrum. Tryk på et tomt tidsrum for at lægge noget ind, og træk en opgave for at flytte den (på telefonen holder du fingeren på den først).
 - **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
@@ -48,7 +49,7 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/ics.js` kalenderfiler, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/ics.js` kalenderfiler, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 
