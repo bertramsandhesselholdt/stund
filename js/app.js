@@ -55,7 +55,7 @@ function commit(fn,msg){
 function toast(msg,snap){
   if(!msg)return;
   undoSnap=snap||null;const t=$('#toast');
-  t.replaceChildren(h('span',null,msg),undoSnap?h('button',{class:'btn sm ghost',onclick:()=>{const s=JSON.parse(undoSnap);Object.assign(DB,s);saveDB();syncSoon();undoSnap=null;t.hidden=true;render()}},'Fortryd'):null);
+  t.replaceChildren(h('span',null,msg),undoSnap?h('button',{class:'btn sm ghost',onclick:()=>{const s=JSON.parse(undoSnap);Object.assign(DB,s);saveDB();syncSoon();undoSnap=null;t.hidden=true;render()}},'Fortryd'):'');
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,5000);
 }
 
@@ -137,13 +137,15 @@ function viewToday(){
 
   const main=h('div',{class:'panel corner'});
   // engangsopgaver øverst; gentagne gøremål (også dem, der er bagud) samlet nedenunder
+  const ahead=aheadTasks(DB.tasks);
   const once=open.filter(t=>t.kind==='once'),chores=[...late,...open.filter(t=>t.kind==='chore')];
-  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':done.length?'Ikke mere i dag.':'Skriv det første ovenfor.')));
+  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':done.length?'Ikke mere i dag.':ahead.length?'Intet, der skal være i dag.':'Skriv det første ovenfor.')));
   if(chores.length)main.append(section('Gøremål',chores.length,h('div',{class:'list'},chores.map(t=>row(t))),late.length?'warmhead':''));
+  if(ahead.length)main.append(section('Kan også gøres i dag',ahead.length,h('div',{class:'list'},ahead.map(t=>row(t,{showDate:true})))));
   if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
-  const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(),undated());
+  const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
   return h('div',{class:'wrap fade-in'},hud,outStrip(),composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard(),orbCard()),side));
 }
 function buyMini(){
@@ -173,7 +175,7 @@ function itemsOn(d){ // alt der hører til en dag (til agenda og kalender)
   }
   return out.sort((a,b)=>(a.t.time||'99')<(b.t.time||'99')?-1:1);
 }
-function agenda(filter=null,n=7,title='Næste 7 dage'){
+function agenda(filter=null,n=7,title='Næste 7 dage',hide=false){
   const p=h('div',{class:'panel agenda'},h('h2',null,title));
   let any=false;
   for(let i=1;i<=n;i++){
@@ -185,6 +187,7 @@ function agenda(filter=null,n=7,title='Næste 7 dage'){
       h('div',null,its.slice(0,6).map(x=>h('button',{class:'ev',style:{'--c':taskColor(x.t),opacity:x.ghost?.6:1},onclick:()=>openTask(x.t)},h('i'),x.t.time?h('span',{class:'tm'},x.t.time):null,h('span',null,x.t.title),x.t.kind==='chore'?svg(I.rep,'rep'):null)),
         its.length>6?h('small',null,'+'+(its.length-6)+' mere'):null)));
   }
+  if(!any&&hide)return null;
   if(!any)p.append(h('div',{class:'empty'},filter?'Intet planlagt for målet de næste '+n+' dage.':'Intet planlagt den næste uge.'));
   p.append(h('button',{class:'btn sm ghost',onclick:()=>go('kalender')},'Åbn kalender',svg(I.right)));
   return p;
@@ -706,6 +709,7 @@ function viewSettings(){
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'goals'},
       syncPanel(),
+      pushPanel(),
       memoryPanel(),
       mayPanel(),
       outPanel(),
@@ -714,6 +718,7 @@ function viewSettings(){
       h('div',{class:'panel'},h('h2',null,'AI'),
         h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste, det, der står under “Det ved jeg om dig”, og vejret og strømprisen, hvis de er slået til. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
+      earPanel(),
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
       hasStund?h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),
@@ -766,7 +771,7 @@ function render(){
   const old=main.firstElementChild;
   if(same&&old&&composing())for(const s of ['.hud','.ude','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
   else main.replaceChildren(v);
-  shown=route;FRESH.clear();
+  shown=route;FRESH.clear();appBadge();
   document.title='Jarvis · '+(ROUTES[base]||ROUTES.idag)[0];
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
@@ -804,7 +809,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();startOut();if(!session())rollOver();
+render();incoming();loadSkak();startSync();startOut();pushCheck();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
