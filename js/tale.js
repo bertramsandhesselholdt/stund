@@ -285,7 +285,7 @@ if(typeof module!=='undefined')module.exports={suggestDays,normPlan,localPlan,ap
 
 /* ---------- Mikrofon ---------- */
 /* På iPhone virker browserens talegenkendelse ikke fra hjemmeskærmen og er ustabil i Safari,
-   så dér bruges mikrofonen på tastaturet. */
+   så dér optager appen selv (lyt.js), når der er en OpenAI-nøgle. Ellers bruges mikrofonen på tastaturet. */
 const IOS=typeof navigator!=='undefined'&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const Speech=typeof window!=='undefined'&&!IOS&&(window.SpeechRecognition||window.webkitSpeechRecognition)||null;
 function listen({base,onText,onEnd,pause=0}){ // giver en funktion, der stopper. Venter på det sidste ord, før onEnd kaldes. Med pause stopper den selv, når man har tiet så længe
@@ -344,37 +344,48 @@ const YES=/^(?:ja|jo|jep|yes|okay|ok|gør\s+det|slet)(?:[\s,.!]+(?:tak|gerne|gø
 function openTale(text='',auto=false){
   const dlg=$('#sheet'),ctl=new AbortController(),alive=()=>!ctl.signal.aborted;
   const names=new Map(),history=[]; // samtalen, så "nej, hellere fredag" giver mening
+  const rec=!Speech&&canRecord()&&!!earKey(),hears=Speech||rec; // kan den lytte her?
   let stop=null,sendAfter=false,working=false,asking=null,undoLast=null,talk=false; // talk: lyt igen, når Jarvis har svaret
   const log=h('div',{class:'talelog',role:'log'});
-  const say=h('textarea',{class:'big',rows:2,value:text,placeholder:Speech?'Sig det, eller skriv her':'Hvad skal jeg gøre?','aria-label':'Det du siger',enterkeyhint:'send'});
+  const say=h('textarea',{class:'big',rows:2,value:text,placeholder:hears?'Sig det, eller skriv her':'Hvad skal jeg gøre?','aria-label':'Det du siger',enterkeyhint:'send'});
   const state=h('div',{class:'talestate',role:'status'}),acts=h('div',{class:'acts'});
   const bottom=()=>requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight});
   const setState=(msg,on)=>{state.className='talestate'+(on?' on':'');state.replaceChildren(...(on?[h('i'),h('i'),h('i')]:[]),...(msg?[h('span',null,msg)]:[]))};
   const drawActs=()=>acts.replaceChildren(...[
-    Speech?h('button',{type:'button',class:'btn grow',disabled:working,onclick:()=>{Voice.wake();if(stop){talk=false;finish(false)}else hear()}},svg(MIC),stop?'Stop':'Tal'):null,
+    hears?h('button',{type:'button',class:'btn grow',disabled:working,onclick:()=>{Voice.wake();if(stop){talk=false;if(rec){sendAfter=false;stop(true)}else finish(false)}else hear()}},svg(MIC),stop?'Stop':'Tal'):null,
     h('button',{class:'btn main',disabled:working,onpointerdown:e=>e.preventDefault()},'Send')].filter(Boolean));
 
-  const hear=()=>{
+  const recState=(msg,kind,lv)=>{ // streger, der følger stemmen, så man kan se, at den hører noget
+    if(!stop||!alive())return;
+    if(kind==='level'){state.style.setProperty('--lv',(.25+lv).toFixed(2));return}
+    setState(msg,true);state.classList.toggle('live',kind==='on');
+  };
+  const hear=clip=>{
     if(stop||working||!alive())return;
     Voice.hush();say.blur();talk=true;sendAfter=true;
-    stop=listen({base:say.value,pause:2200,onText:t=>{if(alive()&&stop){say.value=t;say.scrollTop=say.scrollHeight}},onEnd:err=>{
-      stop=null;if(!alive())return;
+    const start=!rec?listen:clip?o=>resend(clip,o):record;
+    setState('Jarvis lytter',true);
+    let quick=false; // svaret kan komme, før funktionen er vendt tilbage
+    const s=start({base:say.value,pause:rec?1500:2200,onState:(...a)=>queueMicrotask(()=>recState(...a)),onText:t=>{if(alive()&&stop){say.value=t;say.scrollTop=say.scrollHeight}},onEnd:(err,again)=>{
+      quick=true;stop=null;if(!alive())return;
       if(err)talk=false;
-      setState(err);drawActs();
-      if(sendAfter&&say.value.trim())send();else if(!err){talk=false;setState('')}
+      setState(err);if(again)state.append(h('button',{type:'button',class:'btn sm',onclick:()=>{Voice.wake();hear(again)}},'Prøv igen'));
+      drawActs();
+      if(sendAfter&&say.value.trim())send();else{talk=false;Mic.close();if(!err)setState(rec?'Tryk Tal, når du vil sige noget.':'')}
     }});
-    setState('Jarvis lytter',true);drawActs();
+    if(!quick)stop=s;
+    drawActs();
   };
   const finish=andSend=>{sendAfter=andSend;stop()};
-  say.addEventListener('input',()=>{talk=false;if(stop){const s=stop;stop=null;s();setState('');drawActs()}}); // skriver man selv, holder den op med at lytte
+  say.addEventListener('input',()=>{talk=sendAfter=false;if(stop){const s=stop;stop=null;s(true);Mic.close();setState('');drawActs()}}); // skriver man selv, holder den op med at lytte
   say.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();f.requestSubmit()}});
 
   const answer=async(reply,...extra)=>{
     const el=h('div',{class:'talereply'},reply?h('p',null,reply):null,...extra);log.append(el);
     requestAnimationFrame(()=>{log.scrollTop=el.offsetTop-log.offsetTop}); // begyndelsen af svaret skal kunne ses, også når listen er lang
     if(!reply)return;
-    if(Voice.on&&Voice.pick()){setState('Jarvis svarer',true);await Voice.say(reply);if(!alive()||stop||working)return;setState('')}
-    if(talk&&Speech&&alive()&&!stop&&!working)hear();
+    if(Voice.on&&Voice.pick()){setState('Jarvis svarer',true);await Voice.say(reply);if(!alive()||stop||working)return;setState('');if(rec)await new Promise(r=>setTimeout(r,250))} // ekkoet af svaret skal ikke høres som tale
+    if(talk&&hears&&alive()&&!stop&&!working)hear();else if(!talk&&!stop&&!working)Mic.close();
   };
   const note=(said,did)=>{history.push({role:'user',content:said},{role:'assistant',content:did||'Okay.'});if(history.length>12)history.splice(0,2)};
   const save=()=>{const ok=saveDB();syncSoon();render();if(!ok)setState('Kunne ikke gemme. Lageret er fuldt eller slået fra.')};
@@ -485,11 +496,17 @@ function openTale(text='',auto=false){
   const news=missedNews(DB.tasks),{open:now,late}=todayData(),left=now.length+late.length;
   log.append(h('div',{class:'talereply'},h('p',null,news.length?'Du nåede ikke '+(news.length===1?'“'+news[0].title+'”, så den':news.length+' ting, så dem')+' har jeg rykket. Hvad skal jeg ellers gøre?':left?'Du har '+left+' ting tilbage i dag. Hvad skal jeg gøre?':'Hvad skal jeg gøre?'),
     h('small',null,'Fx “ryk det, jeg ikke nåede”, “jeg skal ringe til banken og købe mælk”, “husk, at jeg helst træner om morgenen” eller “hvad skal jeg i morgen?”')));
+  const away=()=>{if(document.hidden&&rec){talk=sendAfter=false;if(stop)stop(true);Mic.close();Voice.hush()}}; // mikrofonen er aldrig åben i baggrunden
+  document.addEventListener('visibilitychange',away);
   DRAFT.text='';DRAFT.when=null;DRAFT.goals=[];
   drawActs();dlg.replaceChildren(f);
   if(!dlg.open)dlg.showModal();
-  dlg.addEventListener('close',()=>{ctl.abort();if(stop)stop();Voice.hush();render()},{once:true});
+  dlg.addEventListener('close',()=>{ctl.abort();if(stop)stop(true);Mic.close();document.removeEventListener('visibilitychange',away);Voice.hush();render()},{once:true});
   if(auto&&text.trim())send();
-  else if(Speech){Voice.wake();hear()}
-  else{setState(IOS?'Tryk på mikrofonen på tastaturet, tal, og tryk Send.':'Browseren her kan ikke lytte, så skriv det.');say.focus()}
+  else if(hears){Voice.wake();hear()}
+  else{
+    setState(IOS?'Tryk på mikrofonen på tastaturet, tal, og tryk Send.':'Browseren her kan ikke lytte, så skriv det.');
+    if(canRecord())log.append(h('div',{class:'hint'},h('span',null,'Vil du bare tale og få svar, uden at trykke Send? Det kræver en OpenAI-nøgle.'),h('button',{type:'button',class:'btn sm',onclick:()=>{dlg.close();go('indstillinger');const p=$('#samtale');if(p)p.scrollIntoView({block:'center'})}},'Slå til')));
+    say.focus();
+  }
 }
