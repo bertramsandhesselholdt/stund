@@ -55,7 +55,7 @@ function commit(fn,msg){
 function toast(msg,snap){
   if(!msg)return;
   undoSnap=snap||null;const t=$('#toast');
-  t.replaceChildren(h('span',null,msg),undoSnap?h('button',{class:'btn sm ghost',onclick:()=>{const s=JSON.parse(undoSnap);Object.assign(DB,s);saveDB();syncSoon();undoSnap=null;t.hidden=true;render()}},'Fortryd'):null);
+  t.replaceChildren(h('span',null,msg),undoSnap?h('button',{class:'btn sm ghost',onclick:()=>{const s=JSON.parse(undoSnap);Object.assign(DB,s);saveDB();syncSoon();undoSnap=null;t.hidden=true;render()}},'Fortryd'):'');
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,5000);
 }
 
@@ -713,6 +713,7 @@ function viewSettings(){
       h('div',{class:'panel'},h('h2',null,'AI'),
         h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Det ved jeg om dig”. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
+      earPanel(),
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
         h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
       hasStund?h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),

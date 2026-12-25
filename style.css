@@ -589,6 +589,9 @@ dialog.sheet{overscroll-behavior:contain}
 .talestate.on i:nth-child(3){animation-delay:-.6s;margin-right:.35rem}
 @keyframes tale{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.talestate.on i{animation:none}}
+.talestate.live i{animation:none;transform:scaleY(var(--lv,.25));transition:transform .09s}
+.talestate.live i:nth-child(2){transform:scaleY(calc(var(--lv,.25)*1.35))}
+.talestate .btn{margin-left:auto}
 .talesaid{margin:0;color:var(--mut);overflow-wrap:anywhere;max-height:40dvh;overflow:auto}
 .taleitem{display:flex;align-items:flex-start;gap:.6rem;padding:.35rem 0;border-bottom:1px solid rgba(96,206,255,.1)}
 .taleitem:last-child{border-bottom:0}
@@ -628,7 +631,7 @@ dialog.sheet{overscroll-behavior:contain}
 
 /* ---------- Samtale ---------- */
 .talelog{display:grid;gap:.7rem;max-height:max(9rem,calc(100dvh - var(--kb,0px) - 23rem));overflow:auto;align-content:start;overscroll-behavior:contain}
-.talelog .talesaid{justify-self:end;max-width:85%;max-height:none;color:var(--ink);background:rgba(63,208,255,.12);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:.5rem .8rem}
+.talelog .talesaid{overflow:visible;justify-self:end;max-width:85%;max-height:none;color:var(--ink);background:rgba(63,208,255,.12);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:.5rem .8rem}
 .talereply{display:grid;gap:.4rem;min-width:0}
 .talereply p{margin:0;color:var(--acc2);font-size:1.05rem}
 .talereply .taleplan>.btn{justify-self:start;margin-top:.3rem}
