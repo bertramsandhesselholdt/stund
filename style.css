@@ -279,7 +279,7 @@ a.chip.shop{text-decoration:none;padding:.3rem .7rem;font-size:.85rem}
 @keyframes breathe{50%{opacity:.4}}
 
 /* ---------- Top med logo (telefon; på computer sidder logoet i menuen) ---------- */
-#page{flex:1;min-width:0}
+#page{flex:1;min-width:0;overflow-x:clip} /* siden må gerne følge fingeren ud over kanten */
 #top{display:flex;align-items:center;gap:.55rem;padding:calc(env(safe-area-inset-top) + .7rem) 1rem 0}
 #top span{font-weight:650;letter-spacing:.32em;font-size:.82rem;color:var(--acc2);text-shadow:0 0 12px rgba(63,208,255,.45)}
 #top+main{padding-top:.8rem}
