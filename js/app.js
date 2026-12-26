@@ -793,7 +793,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();setTimeout(weighOld,6000);startRating();pushCheck();if(!session())rollOver();
+render();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();pushCheck();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');

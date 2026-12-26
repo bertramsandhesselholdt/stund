@@ -149,6 +149,15 @@ async function relate(){
   saveDB();syncSoon();GRAPH.fresh=true;renderSoon();
   if(mapStale())relateSoon();
 }
+function catchUp(){ // én gang på hver enhed: de mål, der fandtes før reglen, samler også op
+  const K='jarvis-samlet';if(localStorage.getItem(K)||!DB.goals.length)return;
+  if(document.querySelector('dialog[open]'))return void setTimeout(catchUp,5000);
+  const all=()=>[...DB.tasks,...DB.wishes],had=new Set(all().filter(x=>x.goals.length).map(x=>x.id)),n=adopt(DB,DB.goals.filter(g=>!g.archived).map(g=>g.id));
+  try{localStorage.setItem(K,'1')}catch(e){return}
+  if(!n)return;
+  const b=JSON.parse(JSON.stringify(DB));[...b.tasks,...b.wishes].forEach(x=>{if(x.goals.length&&!had.has(x.id)){x.goals=[];x.loose=true}});
+  saveDB();syncSoon();renderSoon();toast(n===1?'1 ting er lagt under dit mål':n+' ting er lagt under dine mål',JSON.stringify(b));
+}
 const openThing=x=>x.type==='goal'?go('maal/'+x.ref.id):x.type==='fact'?openFact(x.ref):x.type==='wish'?openWish(x.ref):openTask(x.ref);
 function tieList(key,before=()=>{}){ // "Hænger sammen med", eller null
   const xs=tiesOf(DB,key);if(!xs.length)return null;
