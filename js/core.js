@@ -44,7 +44,7 @@ function everyText(c){
 }
 
 /* ---------- Datamodel ----------
-   goal: {id,name,desc,deadline,color,created,archived}
+   goal: {id,name,desc,deadline,color,created,archived,rating}  rating: {from,to} eller false, se js/rating.js
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
@@ -53,14 +53,7 @@ const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
 /* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må}
-   ude: {by,github} hvad der hentes udefra, se js/ude.js.
    Tomme felter udelades, så en enhed uden dem ikke ser ud til at have slettet dem. */
-function normUde(u){
-  u=u&&typeof u==='object'?u:{};const o={},b=u.by;
-  if(b&&typeof b.name==='string'&&Math.abs(b.lat)<=90&&Math.abs(b.lon)<=180)o.by={name:b.name.slice(0,80),lat:+b.lat,lon:+b.lon};
-  if(u.github===false)o.github=false;
-  return o;
-}
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
   const {memory,quiet,may,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
@@ -69,7 +62,6 @@ function normSettings(s){
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
   const no=Object.entries(may&&typeof may==='object'?may:{}).filter(([,v])=>v===false);
   if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
-  const u=normUde(ude);if(Object.keys(u).length)o.ude=u;
   return o;
 }
 /* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
@@ -83,11 +75,13 @@ function normWish(w){
     ...(w.ai&&typeof normAI==='function'&&normAI(w.ai)?{ai:normAI(w.ai)}:{})};
 }
 
+const isElo=n=>Number.isInteger(n)&&n>=100&&n<=3500;
 function normGoal(g){
   if(!g||typeof g.name!=='string'||!g.name.trim())return null;
   return {id:String(g.id||uid()),name:g.name.trim().slice(0,120),desc:String(g.desc||'').slice(0,2000),
     deadline:isDay(g.deadline)?g.deadline:'',color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:COLORS[0],
-    created:isDay(g.created)?g.created:today(),archived:!!g.archived};
+    created:isDay(g.created)?g.created:today(),archived:!!g.archived,
+    ...(g.rating===false?{rating:false}:g.rating&&isElo(g.rating.from)&&isElo(g.rating.to)&&g.rating.from<g.rating.to?{rating:{from:g.rating.from,to:g.rating.to}}:{})};
 }
 function normTask(t){
   if(!t||typeof t.title!=='string'||!t.title.trim())return null;
@@ -170,8 +164,9 @@ function goalStats(g){
   const done=once.filter(t=>t.done).length;
   const onTrack=chores.filter(t=>{const d=due(t);return !d||d>=today()}).length;
   const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(onTrack/chores.length);
-  const pct=parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
-  return {ts,once,chores,done,onTrack,pct,left:g.deadline?diff(today(),g.deadline):null};
+  const r=typeof ratingGoal==='function'?ratingGoal(g):null; // skakmål følger ratingen, ikke opgaverne
+  const pct=r?ratingPct(r,Rate.now):parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
+  return {ts,once,chores,done,onTrack,pct,rating:r,left:g.deadline?diff(today(),g.deadline):null};
 }
 const goalById=id=>DB.goals.find(g=>g.id===id);
 const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#8d8a99'}; // grå (NOGOAL i tema.js), når opgaven ikke hører til et mål

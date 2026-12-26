@@ -84,7 +84,7 @@ function ideas(db,load){
   const T=today(),out=[],{cap,learned:known}=capacity(db.tasks),quiet=db.settings.quiet||{},add=o=>{if(!(quiet[o.key]>=T))out.push(o)};
   const n=load(T),xs=db.tasks.filter(t=>movable(t)&&t.date===T).sort((a,b)=>(a.picked?0:1)-(b.picked?0:1)||(a.created+a.id>b.created+b.id?-1:1)).slice(0,Math.max(0,n-cap));
   if(xs.length)add({key:'fuld',kind:'full',tasks:xs.map(t=>t.id),text:`Der ligger ${n} ting i dag, og `+(known?`du når som regel højst ${cap}.`:'det er mange.')});
-  for(const g of db.goals.filter(g=>!g.archived)){
+  for(const g of db.goals.filter(g=>!g.archived&&!(typeof ratingGoal==='function'&&ratingGoal(g)))){ // skakmål har ingen skridt at minde om
     const ts=db.tasks.filter(t=>t.goals.includes(g.id)),open=ts.filter(t=>t.kind==='chore'||!t.done),p=goalPace(g,db.tasks);
     if(!open.length&&g.created<T)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:ts.length?`Alt under “${g.name}” er klaret. Hvad er det næste?`:`“${g.name}” har ikke noget første skridt endnu.`});
     else if(p&&p.late>=20&&p.open)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:`“${g.name}” er bagud: ${p.left===0?'deadline er i dag':p.left+(p.left===1?' dag':' dage')+' tilbage'}, og ${p.open} ${p.open===1?'opgave':'opgaver'} mangler.`});
@@ -116,10 +116,9 @@ const hush=(key,days)=>{DB.settings=normSettings({...DB.settings,quiet:{...DB.se
 
 function ideaCard(){
   if(!may('ideas'))return null;
-  const xs=[...outIdeas(DB,Out).slice(0,1),...ideas(DB,dayLoad)].slice(0,2);if(!xs.length)return null; // højst to ad gangen, så det ikke bliver støj
+  const xs=ideas(DB,dayLoad).slice(0,2);if(!xs.length)return null; // højst to ad gangen, så det ikke bliver støj
   const btn=(l,fn,main)=>h('button',{type:'button',class:'btn sm'+(main?'':' ghost'),onclick:fn},l),task=x=>DB.tasks.find(t=>t.id===x.task);
   const acts=x=>{
-    if(x.kind==='weather')return [btn('Flyt til '+relDay(x.to),()=>commit(()=>takeOutIdea(DB,x),'Flyttet til '+relDay(x.to)),true)];
     if(x.kind==='full')return [btn(x.tasks.length===1?'Ryk 1 ting':'Ryk '+x.tasks.length+' ting',()=>commit(()=>{x.tasks.forEach(id=>{const t=DB.tasks.find(t=>t.id===id);if(t)t.date=t.picked=laterDay(t,planLoad(),DB.goals)})},x.tasks.length+' ting rykket'),true)];
     if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openTask(null,{goals:[g.id]}),true)]}
     if(x.kind==='stuck')return [getKey()?btn('Del den op',()=>{const s=task(x).title;hush(x.key,14);saveDB();syncSoon();openTale('Del “'+s+'” op i små skridt, så jeg kommer i gang.',true)},true):btn('Åbn den',()=>openTask(task(x)),true),

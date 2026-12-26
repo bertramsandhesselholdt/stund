@@ -2,41 +2,21 @@
 const test=require('node:test'),assert=require('node:assert');
 // Fast dag: fredag den 25. december 2026 kl. 10
 const Real=Date;global.Date=class extends Real{constructor(...a){super(...(a.length?a:['2026-12-25T10:00']))}};
-const {holiday,normTask,normGoal,normSettings,due}=require('../js/core.js');
+const {holiday,normSettings}=require('../js/core.js');
 const {mergeSettings,pubSettings}=require('../js/sync.js');
-const {readWeather,outside,rainFrom,outIdeas,takeOutIdea,outFacts,placeIn}=require('../js/ude.js');
+const {holiFacts,placeIn}=require('../js/ude.js');
 const {fromICS,mergeICS}=require('../js/icsind.js');
-const T='2026-12-25',mk=(id,title,date,o={})=>normTask({id,title,date,created:'2026-12-01',...o}),db=(tasks=[],goals=[])=>({tasks,goals,wishes:[],settings:{name:''}});
-const days=['2026-12-25','2026-12-26','2026-12-27','2026-12-28'];
-const weather=(rain,wind=[3,3,3,3])=>readWeather({daily:{time:days,weather_code:[3,61,1,0],temperature_2m_max:[4,5,6,7],temperature_2m_min:[0,1,2,3],precipitation_sum:rain,precipitation_probability_max:[10,90,10,0],wind_speed_10m_max:wind},
-  hourly:{time:[10,11,14].map(h=>T+'T'+h+':00'),temperature_2m:[3,3,4],precipitation:[0,0,1.2],weather_code:[3,3,61]}});
-
+const T='2026-12-25',db=(tasks=[],goals=[])=>({tasks,goals,wishes:[],settings:{name:''}});
 test('helligdage følger påsken',()=>{
   assert.equal(holiday('2027-03-28'),'påskedag');assert.equal(holiday('2027-03-26'),'langfredag');assert.equal(holiday('2027-05-06'),'Kristi himmelfartsdag');assert.equal(holiday('2027-05-17'),'2. pinsedag');
   assert.equal(holiday('2026-04-05'),'påskedag');assert.equal(holiday('2026-12-24'),'juleaften');assert.equal(holiday('2027-04-23'),'','store bededag er afskaffet');
 });
-test('vejr: udendørs ting får en bedre dag, resten bliver liggende',()=>{
-  const w=weather([0,8,0,0]),goal=normGoal({id:'g',name:'Form',deadline:'2026-12-26'});
-  const d=db([mk('a','Løb en tur','2026-12-26'),mk('b','Læs bog','2026-12-26'),mk('c','Løbetur','2026-12-26',{time:'10:00'}),mk('d','Gåtur','2026-12-26',{goals:['g']})],[goal]);
-  const xs=outIdeas(d,{weather:w});assert.deepEqual(xs.map(x=>[x.task,x.to]),[['a','2026-12-27']]);
-  takeOutIdea(d,xs[0]);assert.equal(due(d.tasks[0]),'2026-12-27');assert.equal(outIdeas(d,{weather:w}).length,0);
-  assert.equal(rainFrom(w,T,10),'14:00');assert.equal(rainFrom(w,T,14),'');
-  for(const s of ['Køb løbesko','Løb på løbebånd','Bestil haveslange'])assert(!outside({title:s}),s);
-  for(const s of ['Slå græsset','Cykeltur','Løb 5 km'])assert(outside({title:s}),s);
+test('Jarvis kender de kommende helligdage',()=>{
+  assert.deepEqual(holiFacts().split('\n'),['2026-12-25 er 1. juledag','2026-12-26 er 2. juledag','2026-12-31 er nytårsaften','2027-01-01 er nytårsdag']);
 });
-test('dagens vejr passer til, hvor meget det regner',()=>{
-  const code=(c,rain,chance=80)=>readWeather({daily:{time:[T],weather_code:[c],precipitation_sum:[rain],precipitation_probability_max:[chance]}}).days[T].code;
-  assert.deepEqual([code(51,.7,16),code(51,.4),code(51,1.9),code(53,9.8),code(73,.6),code(61,5,10),code(95,0),code(0,0)],[3,3,51,61,73,3,95,0]);
-});
-test('dårlige svar udefra vælter ikke noget',()=>{
-  assert.throws(()=>readWeather({error:true}));
-  assert.equal(outFacts({}).split('\n')[0],'2026-12-25 er 1. juledag');assert(outFacts({weather:weather([0,8,0,0])}).includes('8 mm regn'));
-});
-test('valgene synkroniseres og kan slås fra',()=>{
-  const by={name:'Aarhus',lat:56.16,lon:10.2},a={name:'',ude:{by,github:false}};
-  assert.deepEqual(mergeSettings({name:''},{name:''},a).ude,{by,github:false});
-  assert.deepEqual(mergeSettings(a,{name:'',ude:{github:false}},a).ude,{github:false});
-  assert.equal(pubSettings(normSettings({name:'',ude:{by:{name:'x',lat:'nej'}}})).ude,undefined);
+test('gamle valg om GitHub, vejr og strøm ryddes væk',()=>{
+  const old={name:'',ude:{github:false,by:{name:'Aarhus',lat:56.16,lon:10.2},strom:'DK1'}};
+  assert.equal(normSettings(old).ude,undefined);assert.equal(pubSettings(old).ude,undefined);assert.equal(mergeSettings({name:''},{name:''},old).ude,undefined);
 });
 const ev=(...l)=>['BEGIN:VEVENT',...l,'END:VEVENT'].join('\r\n'),cal=(...e)=>['BEGIN:VCALENDAR',...e,'END:VCALENDAR'].join('\r\n');
 test('kalenderfil ind: tid, tidszone, sted, linjer og gentagelser',()=>{
