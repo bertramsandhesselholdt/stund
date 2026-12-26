@@ -6,6 +6,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 
 - **Mål** er selvstændige med navn, beskrivelse, deadline og farve. Hvert mål viser fremdrift ud fra de opgaver og gøremål, der er koblet til det, og om du er foran eller bagud i forhold til deadline.
 - **Engangsopgaver** forsvinder, når de er klaret. **Gøremål** kommer igen med et frit interval (hver 3. dag, hver 2. uge, hver måned). De kan regnes fra sidst, du gjorde dem, eller følge en fast rytme.
+- **Mål eller opgave:** skriver man "Tabe 5 kg inden sommer", bliver det til et mål, og "Ring til tandlægen" bliver til en opgave. Jarvis viser sit gæt, mens man skriver, og det rettes med ét tryk på Opgave, Mål eller Køb. Bagefter kan en opgave laves om til et mål og et mål uden opgaver til en opgave. Det sker med faste regler på enheden, og er den i tvivl, bliver det en opgave.
 - **I dag** samler det, der skal gøres nu, med det, der venter fra før, øverst. Under det står det, der først skal være gjort de næste 7 dage, men kan gøres allerede nu. Ved siden af står målene, aftaler de næste 7 dage og ting uden dato.
 - **Skriv og kryds af:** feltet øverst på I dag tager imod én ting efter den anden, uden at tastaturet lukker, og du vælger dag og mål med ét tryk. Et kryds giver en kort animation, lyd (kan slås fra under Mere) og vibration, og beskeden viser, hvor meget målet rykkede sig. "Klaret i denne uge" viser, hvad du har nået. Der er med vilje ingen point eller streaks.
 - **Tal med Jarvis:** tryk på mikrofonen på I dag, og sig flere ting på én gang. Claude Haiku laver det om til mål, opgaver, gøremål og køb, og kan også rykke, klare, omdøbe, gentage, koble til mål og slette det, der ligger der, også mål og købelisten ("ryk de her opgaver længere frem, dem har jeg ikke nået"). Det sker med det samme og kan rettes eller fortrydes i samtalen, også ved at sige "fortryd". Kun sletning spørger først. Jarvis svarer på skærmen og med enhedens danske stemme, hvis den har en. Det kræver din egen API-nøgle under Mere. Uden nøgle bruges enklere regler på enheden. I Chrome og Edge lytter Jarvis selv igen efter svaret, og det er browserens egen tjeneste, der laver tale om til tekst. Safaris talegenkendelse virker ikke fra iPhones hjemmeskærm. Dér optager appen selv, hører, hvornår man er færdig, og får OpenAI (`gpt-transcribe`) til at lave lyden om til tekst, så samtalen også kører uden at trykke Send. Det kræver en OpenAI-nøgle under Mere og koster cirka 3 øre for et minuts tale. Uden den tales der med mikrofonen på tastaturet.
@@ -35,6 +36,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 
 | Du skriver | Det bliver |
 | --- | --- |
+| `Tabe 5 kg inden sommer` | Et mål med deadline 1. juni |
 | `Støvsug hver 2. uge #lejlighed` | Gøremål hver anden uge, koblet til målet "Holde lejligheden ren" |
 | `Tandlæge fredag kl 10` | Engangsopgave fredag kl. 10:00 |
 | `Løb 30 min hver mandag` | Gøremål hver mandag, 30 minutter |

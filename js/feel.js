@@ -154,47 +154,55 @@ const timeField=({value='',onChange=()=>{}})=>smartField({value,parse:parseClock
 
 /* ---------- Hurtig indtastning på forsiden ---------- */
 /* Hvornår er det første valg, fordi en opgave med et tidspunkt oftere bliver gjort. */
-const DRAFT={text:'',when:null,goals:[]}; // when: null er ikke valgt, '' er ingen dag
+const DRAFT={text:'',when:null,goals:[],kind:null}; // when: null er ikke valgt, '' er ingen dag. kind: 'task', 'goal' eller 'wish', når man selv har valgt
+const draftClear=()=>Object.assign(DRAFT,{text:'',when:null,goals:[],kind:null});
 const composing=()=>(document.activeElement||{}).id==='qa';
 const FRESH=new Set(); // nye rækker, der skal lyse op ved næste tegning
 function composer(){
-  const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Hvad skal gøres?','aria-label':'Ny opgave',autocomplete:'off',enterkeyhint:'done'});
+  const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Skriv en opgave eller et mål','aria-label':'Ny opgave eller nyt mål',autocomplete:'off',enterkeyhint:'done'});
   const add=h('button',{type:'button',class:'qaadd','aria-label':'Tilføj'},svg(I.plus));
   const mic=h('button',{type:'button',class:'qamic','aria-label':'Tal med Jarvis',title:'Tal med Jarvis',onclick:()=>openTale(q.value)},svg(MIC));
   const chips=h('div',{class:'qachips'}),said=h('div',{class:'qasaid','aria-hidden':'true'});
   const read=()=>{
     const text=q.value.trim(),p=parseText(text,DB.goals);
-    const wish=isWishText(text)&&!p.date&&!p.time&&!p.chore&&!DRAFT.when;
+    const g=parseGoal(text),kind=DRAFT.kind||(g.goal?'goal':isWishText(text)&&!p.date&&!p.time&&!p.chore&&!DRAFT.when?'wish':'task'),wish=kind==='wish';
+    if(kind==='goal')return {text,p,g,kind,wish,date:DRAFT.when??g.deadline,guess:false,goals:[]};
     const day=p.chore?p.date||today():thinkDay(text,p,[...new Set([...DRAFT.goals,...p.goals])]),date=DRAFT.when??day;
-    return {text,p,wish,date,guess:DRAFT.when==null&&!p.date&&!p.chore&&!!date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
+    return {text,p,g,kind,wish,date,guess:DRAFT.when==null&&!p.date&&!p.chore&&!!date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
   };
   const chip=(label,on,fn,c)=>h('button',{type:'button',class:'chip','aria-pressed':on,style:c?{'--c':c}:null,onpointerdown:e=>e.preventDefault(),onclick:fn},c?h('i'):null,label);
-  const seenBox=h('div',{class:'chips scroll'}),goalBox=h('div',{class:'chips scroll'});
-  const pick=dayPick(d=>{DRAFT.when=d;draw()},()=>read().p.chore?'':'Når der er tid');
-  chips.append(seenBox,pick.el,goalBox);
+  const kindSeg=h('div',{class:'seg qakind',role:'group','aria-label':'Hvad er det?'}),seenBox=h('div',{class:'chips scroll'}),goalBox=h('div',{class:'chips scroll'});
+  const pick=dayPick(d=>{DRAFT.when=d;if(DRAFT.kind==='wish'&&d)DRAFT.kind='task';draw()},()=>{const r=read();return r.kind==='goal'?'Ingen deadline':r.p.chore?'':'Når der er tid'});
+  chips.append(kindSeg,seenBox,pick.el,goalBox);
   const draw=()=>{
-    const {text,p,wish,date,guess,goals}=read();
+    const {text,p,kind,wish,date,guess,goals}=read(),aim=kind==='goal';
     add.disabled=!text;chips.hidden=!text;
     if(!text)return;
     said.textContent='';
+    kindSeg.replaceChildren(...[['task',p.chore?'Gøremål':'Opgave'],['goal','Mål'],['wish','Køb']].map(([k,l])=>h('button',{type:'button','aria-pressed':kind===k,onpointerdown:keepKb,onclick:()=>{
+      DRAFT.kind=k;if(k==='wish')DRAFT.when=null;draw()}},l)));
     const seen=[];
-    if(wish)seen.push('Købelisten');
-    if(p.chore)seen.push(everyText(p.chore));
-    if(p.time)seen.push('kl. '+p.time);
-    if(p.dur)seen.push(p.dur+' min');
+    if(aim)seen.push(date?'Deadline: '+relDay(date):'Noget, du vil nå over tid');
+    if(p.chore&&!aim)seen.push(everyText(p.chore));
+    if(p.time&&!aim)seen.push('kl. '+p.time);
+    if(p.dur&&!aim)seen.push(p.dur+' min');
     if(guess&&!wish)seen.push('Mit forslag: '+relDay(date));
     seenBox.hidden=!seen.length;seenBox.replaceChildren(...seen.map(s=>h('span',{class:'chip seen'},s)));
     pick.draw(wish?null:date);
-    const old=goalBox.scrollLeft;goalBox.hidden=!DB.goals.length;
+    const old=goalBox.scrollLeft;goalBox.hidden=aim||!DB.goals.length;
     goalBox.replaceChildren(...DB.goals.filter(g=>!g.archived).map(g=>chip(g.name,goals.includes(g.id),()=>{
       DRAFT.goals=DRAFT.goals.includes(g.id)?DRAFT.goals.filter(x=>x!==g.id):[...DRAFT.goals,g.id];draw()},g.color)));
     goalBox.scrollLeft=old;
   };
   const submit=()=>{
-    const {text,p,wish,date,guess,goals}=read();if(!text)return;
+    const {text,p,g,kind,wish,date,guess,goals}=read();if(!text)return;
     let where;
-    q.value=DRAFT.text='';DRAFT.when=null;DRAFT.goals=[];
-    if(wish){
+    if(kind==='goal'&&sameGoal(DB.goals,g.name)){toast('Det mål har du allerede.');return}
+    q.value='';draftClear();
+    if(kind==='goal'){
+      const x=normGoal({id:uid(),name:g.name,deadline:date,color:COLORS[DB.goals.length%COLORS.length],created:today()});if(!x){draw();return}
+      where='Mål';commit(()=>DB.goals.push(x),'Nyt mål · '+x.name);
+    }else if(wish){
       const w=normWish({...parseWish(text,DB.goals),id:uid(),created:today()});if(!w){draw();return}
       w.goals=[...new Set([...goals,...w.goals])];where='Købelisten';
       commit(()=>DB.wishes.push(w),'Sat på købelisten');
@@ -206,7 +214,7 @@ function composer(){
     }
     buzz(8);draw();said.replaceChildren(svg(I.check),'Tilføjet · '+where);
   };
-  q.addEventListener('input',()=>{DRAFT.text=q.value;if(!q.value.trim()){DRAFT.when=null;DRAFT.goals=[]}draw()});
+  q.addEventListener('input',()=>{DRAFT.text=q.value;if(!q.value.trim())draftClear();draw()});
   q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(q.value.trim())submit();else q.blur()}});
   q.addEventListener('paste',e=>{ // en hel liste åbnes i arket, hvor hver linje bliver til en opgave
     const s=(e.clipboardData||{getData:()=>''}).getData('text');if(!/\S\s*\n\s*\S/.test(s))return;

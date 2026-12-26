@@ -183,10 +183,11 @@ const NUMW={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6,syv:7,otte:8,ni:9,ti:10,ell
 const ORDW={};'første anden tredje fjerde femte sjette syvende ottende niende tiende ellevte tolvte trettende fjortende femtende sekstende syttende attende nittende tyvende enogtyvende toogtyvende treogtyvende fireogtyvende femogtyvende seksogtyvende syvogtyvende otteogtyvende niogtyvende tredivte enogtredivte'.split(' ').forEach((w,i)=>ORDW[w]=i+1);
 const unitOf=w=>/^dag/i.test(w)?'d':/^uge/i.test(w)?'w':'m';
 const nextWd=(w,allowToday)=>{const n=(w-dt(today()).getDay()+7)%7;return addDays(today(),n===0&&!allowToday?7:n)};
-function parseText(raw,goals=[]){
+function parseText(raw,goals=[],dayOnly=false){ // dayOnly: tag kun datoen ud, så "5 km under 25 min" bliver stående i et mål
   let text=' '+String(raw||'').replace(/\s+/g,' ').trim()+' ';
   const r={title:'',date:'',time:'',dur:0,chore:null,goals:[],found:[]};
-  const take=(re,fn)=>{const m=text.match(re);if(m){text=text.replace(m[0],' ');fn(m)}return m};
+  let off=dayOnly;
+  const take=(re,fn)=>{const m=!off&&text.match(re);if(m){text=text.replace(m[0],' ');fn(m)}return m};
   const wdRe=WD.join('|');
   // mål: #navn
   text=text.replace(/#([0-9a-zæøå_-]+)/gi,(all,tag)=>{
@@ -225,6 +226,7 @@ function parseText(raw,goals=[]){
     const n=m[1]==='halvanden'?1.5:m[1]==='halv'?.5:NUMW[m[1]]||parseFloat(m[1].replace(',','.'));
     r.dur=Math.round(/^t/i.test(m[2])?n*60:n);
   });
+  off=false;
   // dato
   if(!r.date){
     const mon='jan(?:uar)?|feb(?:ruar)?|mar(?:ts)?|apr(?:il)?|maj|juni?|juli?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?';
@@ -306,6 +308,48 @@ function parseWish(raw,goals=[]){
   r.title=t?t[0].toUpperCase()+t.slice(1):'';
   return r;
 }
+
+/* Mål eller opgave? Et mål er noget, man vil opnå eller blive over tid ("Tabe 5 kg", "Blive bedre til skak").
+   En opgave er en handling, man kan gøre færdig. Tvivl bliver til en opgave, for den er lettest at rette. */
+const GOAL_SAID=/^\s*(?:(?:nyt\s+)?mål\s*:|(?:(?:mit|et|målet)\s+(?:nye?\s+|andet\s+|stort?e?\s+)?(?:mål\s+)?(?:er|bliver)|jeg\s+har\s+(?:et|som)\s+mål(?:\s+om)?)(?=\s)(?:\s+at(?=\s))?)\s*/i;
+const GOAL_LEAD=/^\s*(?:(?:jeg\s+(?:vil|skal|ønsker|håber|drømmer\s+om)|jeg\s+kunne)(?:\s+(?:rigtig|virkelig|også|godt|gerne))*(?:\s+at)?|at)\s+/i;
+const MORE='(?:mere|mindre|flere|færre|bedre|bedst|sundere|sjovere|stærkere|større|hurtigere|længere|tidligere|renere|pænere|flottere|gladere|roligere|tyndere|slankere|klogere|rigere)';
+const GOAL_RES=[
+  'bliv(?:e)?\\s+(?!(?:hjemme|klippet|færdig|hentet|vaccineret|undersøgt|tjekket|her|der|oppe|længe)'+E+')\\S',
+  'vær(?:e)?\\s+(?:en\\s+|et\\s+)?(?:'+MORE+'|god|rig|sund|stærk|glad|gældfri|uafhængig|økonomisk)',
+  'kunne\\s+\\S','(?:kom(?:me)?|være|holde\\s+mig)\\s+i\\s+(?:\\S+\\s+)?(?:form|balance)','kom(?:me)?\\s+ud\\s+af\\s+(?:min\\s+)?gæld',
+  'lær(?:e)?\\s+(?!(?:gloser|kapitel|side|replikker|talen|lektie\\S*|pensum)'+E+')\\S',
+  'tabe?\\s+(?:mig|\\d|et\\s+par\\s+kilo)','tage?\\s+\\d+\\s*(?:kg|kilo)\\s+på','(?:gå|komme?)\\s+(?:ned|op)\\s+(?:i\\s+vægt|på\\s+\\d|under\\s+\\d)','veje?\\s+\\d+',
+  '(?:bænke?|bænkpresse?|dødløfte?|squatte?|løfte?)\\s+\\d+','(?:tage?|lave?)\\s+\\d+\\s+(?:pull|push|chin|armbøj|armstræk)\\S*',
+  '(?:løbe?|gennemføre?|fuldføre?)\\s+(?:(?:et|en|mit|min)\\s+)?(?:første\\s+)?(?:halv|hel)?\\s*(?:mara\\S*|ironman|triatlon)','(?:løbe?|cykle?|svømme?)\\s+[\\d.,]+\\s*(?:km|kilometer|m|meter)\\s+(?:på\\s+)?under',
+  'nå\\s+(?:op\\s+(?:på|over)|ned\\s+(?:på|under)|over|under|\\d)','spare?\\s+(?:op|\\d|penge)',
+  '(?:stoppe?|holde?\\s+op|slutte?)\\s+med\\s+at','kvitte?\\s+(?:snus|smøg|cigaret|nikotin|sukker|vape)\\S*',
+  '(?:få|have|opnå)\\s+(?:(?:en|et|mit|min|mine)\\s+)?(?:'+MORE+'|styr\\s+på|ren\\s+hud|pæn\\s+hud|sixpack|six-pack|muskler|mavemuskler|kørekort|kæreste|drømmejob|nyt\\s+job)',
+  '(?:forbedre?|styrke?|opbygge?|øge?)\\s+(?:min|mit|mine|en|et|muskler|styrke|kondition)','udvikle?\\s+mig',
+  '(?:spise?|sove?|træne?|leve?|drikke?|læse?|løbe?|bruge?|stå|komme?|gå|tjene?)\\s+(?:\\S+\\s+)?'+MORE,'læse?\\s+\\d+\\s+bøger',
+  'bestå\\s+\\S','starte?\\s+(?:(?:min|mit|en|et)\\s+)?(?:egen|eget|egne)?\\s*(?:virksomhed|firma|forretning)',
+  'holde?\\s+.+\\s(?:ren|rent|ryddelig|ryddeligt|i\\s+orden|ved\\s+lige)\\s*$',
+].map(r=>new RegExp('^(?:'+r+')'+(/\\S\*?$|\\d$|under$|at$|på$|\\s\*\$$/.test(r)?'':'(?![a-zæøå])'),'i'));
+function parseGoal(raw){ // -> {goal: er det et mål?, name, deadline}. Navn og deadline er også med, når man selv vælger mål
+  const s=String(raw||'').replace(/\s+/g,' ').trim(),said=GOAL_SAID.test(s),core=s.replace(GOAL_SAID,'').replace(GOAL_LEAD,'');
+  const p=parseText(core,[],true),all=parseText(core);
+  const soon=p.date&&diff(today(),p.date)<=7; // det, der skal være klaret inden for en uge, er en opgave
+  const goal=!!core.trim()&&(said||!all.chore&&!all.time&&!soon&&GOAL_RES.some(r=>r.test(core)));
+  return {goal,name:p.title,deadline:p.date};
+}
+const sameGoal=(goals,name)=>goals.find(g=>!g.archived&&g.name.toLowerCase()===String(name).trim().toLowerCase());
+/* Rettelse af et forkert gæt. Begge giver det nye tilbage, eller null */
+function taskToGoal(db,id){
+  const t=db.tasks.find(t=>t.id===id);if(!t)return null;
+  const g=normGoal({id:uid(),name:t.title,desc:t.note,deadline:t.picked&&t.picked===t.date?'':t.date,color:COLORS[db.goals.length%COLORS.length],created:t.created});
+  db.tasks=db.tasks.filter(x=>x!==t);db.goals.push(g);return g;
+}
+function goalToTask(db,id,day=''){ // day: Jarvis' forslag, når målet ikke har en deadline
+  const g=db.goals.find(g=>g.id===id);if(!g)return null;
+  const t=normTask({id:uid(),title:g.name,note:g.desc,date:g.deadline||day,...(!g.deadline&&day?{picked:day}:{}),created:g.created});
+  db.goals=db.goals.filter(x=>x!==g);for(const k of ['tasks','wishes'])db[k].forEach(x=>x.goals=x.goals.filter(i=>i!==id));
+  db.tasks.push(t);return t;
+}
 const kr=n=>n?Number(n).toLocaleString('da-DK')+' kr.':'';
 
 /* ---------- Gammel Stund-data ---------- */
@@ -327,4 +371,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,goalToTask,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};
