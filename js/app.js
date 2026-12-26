@@ -146,7 +146,7 @@ function viewToday(){
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},weekCard(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
-  return h('div',{class:'wrap fade-in home'},hud,composer(),goalTanks(),outStrip(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard()),side));
+  return h('div',{class:'wrap fade-in home'},hud,composer(),goalTanks(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
@@ -713,7 +713,6 @@ function viewSettings(){
       pushPanel(),
       memoryPanel(),
       mayPanel(),
-      outPanel(),
       soundPanel(),
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
       h('div',{class:'panel'},h('h2',null,'AI'),
@@ -730,6 +729,7 @@ function viewSettings(){
       h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
         h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil'),
         h('small',null,'Du kan også hente en fil ind, fx et skema, en billet eller en eksport fra en anden kalender. Du ser, hvad der er i den, før noget bliver lagt ind.'),icsPick()),
+      outPanel(),
       h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra alle dine enheder.':'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra denne enhed.'),
         h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings({...DB.settings,memory:[],quiet:{}})},'Alt er slettet')}},'Slet alt'))));
 }
@@ -784,7 +784,7 @@ function render(){
   }
   // skriver man på forsiden, bliver feltet stående, så tastaturet ikke lukker
   const old=main.firstElementChild;
-  if(same&&old&&composing())for(const s of ['.hud','.tanks','.ude','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
+  if(same&&old&&composing())for(const s of ['.hud','.tanks','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
   else main.replaceChildren(v);
   shown=route;FRESH.clear();appBadge();
   document.title='Jarvis · '+(ROUTES[base]||ROUTES.idag)[0];
@@ -824,7 +824,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();startOut();startRating();pushCheck();if(!session())rollOver();
+render();incoming();loadSkak();startSync();startRating();pushCheck();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');

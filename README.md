@@ -21,7 +21,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
 - **Beskeder:** med login kan Jarvis skrive til enheden, også når den er lukket: dagens ting om morgenen, lige før en aftale, og om aftenen hvis noget mangler. Slås til pr. enhed under Mere. På iPhone kræver det, at Jarvis ligger på hjemmeskærmen.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
-- **Åbne ændringer på GitHub** til appen vises på I dag, men kun dem, projektets ejer selv har lavet. Kan slås fra under Mere → Forbindelser.
+- **Åbne ændringer på GitHub** til appen ligger foldet sammen nederst under Mere → Jarvis på GitHub, og kun dem, projektets ejer selv har lavet. De hentes først, når man folder ud.
 - **Hent en kalenderfil ind** (.ics) under Mere, fx et skema eller en billet. Du ser indholdet først. Gentagne ting er med 90 dage frem, og den samme fil igen retter i stedet for at lægge dobbelt ind.
 - **Find vej:** en linje som `Sted: Banegårdspladsen 1, Aarhus` i noten giver en knap med ruten i Google Maps.
 - **Helligdage** er markeret i kalenderen, og Jarvis foreslår ikke at ringe til lægen på en af dem.

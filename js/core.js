@@ -53,9 +53,7 @@ const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
 /* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må}
-   ude: {github} hvad der hentes udefra, se js/ude.js.
    Tomme felter udelades, så en enhed uden dem ikke ser ud til at have slettet dem. */
-const normUde=u=>u&&u.github===false?{github:false}:{};
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
   const {memory,quiet,may,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
@@ -64,7 +62,6 @@ function normSettings(s){
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
   const no=Object.entries(may&&typeof may==='object'?may:{}).filter(([,v])=>v===false);
   if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
-  const u=normUde(ude);if(Object.keys(u).length)o.ude=u;
   return o;
 }
 /* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */

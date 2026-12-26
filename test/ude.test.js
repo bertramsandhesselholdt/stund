@@ -14,10 +14,9 @@ test('helligdage følger påsken',()=>{
 test('Jarvis kender de kommende helligdage',()=>{
   assert.deepEqual(holiFacts().split('\n'),['2026-12-25 er 1. juledag','2026-12-26 er 2. juledag','2026-12-31 er nytårsaften','2027-01-01 er nytårsdag']);
 });
-test('GitHub kan slås fra på alle enheder, og en gammel by ryddes væk',()=>{
-  const a={name:'',ude:{github:false}};
-  assert.deepEqual(mergeSettings({name:''},{name:''},a).ude,{github:false});assert.equal(mergeSettings(a,{name:''},a).ude,undefined);
-  const old=normSettings({name:'',ude:{by:{name:'Aarhus',lat:56.16,lon:10.2},strom:'DK1'}});assert.equal(pubSettings(old).ude,undefined);
+test('gamle valg om GitHub, vejr og strøm ryddes væk',()=>{
+  const old={name:'',ude:{github:false,by:{name:'Aarhus',lat:56.16,lon:10.2},strom:'DK1'}};
+  assert.equal(normSettings(old).ude,undefined);assert.equal(pubSettings(old).ude,undefined);assert.equal(mergeSettings({name:''},{name:''},old).ude,undefined);
 });
 const ev=(...l)=>['BEGIN:VEVENT',...l,'END:VEVENT'].join('\r\n'),cal=(...e)=>['BEGIN:VCALENDAR',...e,'END:VCALENDAR'].join('\r\n');
 test('kalenderfil ind: tid, tidszone, sted, linjer og gentagelser',()=>{
