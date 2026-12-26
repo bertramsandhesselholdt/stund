@@ -4,13 +4,12 @@ const test=require('node:test'),assert=require('node:assert');
 const Real=Date;global.Date=class extends Real{constructor(...a){super(...(a.length?a:['2026-12-25T10:00']))}};
 const {holiday,normTask,normGoal,normSettings,due}=require('../js/core.js');
 const {mergeSettings,pubSettings}=require('../js/sync.js');
-const {readWeather,outside,rainFrom,readPower,powerWindow,outIdeas,takeOutIdea,outFacts,placeIn,HUNGRY}=require('../js/ude.js');
+const {readWeather,outside,rainFrom,outIdeas,takeOutIdea,outFacts,placeIn}=require('../js/ude.js');
 const {fromICS,mergeICS}=require('../js/icsind.js');
 const T='2026-12-25',mk=(id,title,date,o={})=>normTask({id,title,date,created:'2026-12-01',...o}),db=(tasks=[],goals=[])=>({tasks,goals,wishes:[],settings:{name:''}});
 const days=['2026-12-25','2026-12-26','2026-12-27','2026-12-28'];
 const weather=(rain,wind=[3,3,3,3])=>readWeather({daily:{time:days,weather_code:[3,61,1,0],temperature_2m_max:[4,5,6,7],temperature_2m_min:[0,1,2,3],precipitation_sum:rain,precipitation_probability_max:[10,90,10,0],wind_speed_10m_max:wind},
   hourly:{time:[10,11,14].map(h=>T+'T'+h+':00'),temperature_2m:[3,3,4],precipitation:[0,0,1.2],weather_code:[3,3,61]}});
-const price=(day,f)=>Array.from({length:24},(_,i)=>({DKK_per_kWh:f(i),time_start:`${day}T${String(i).padStart(2,'0')}:00:00+01:00`}));
 
 test('helligdage følger påsken',()=>{
   assert.equal(holiday('2027-03-28'),'påskedag');assert.equal(holiday('2027-03-26'),'langfredag');assert.equal(holiday('2027-05-06'),'Kristi himmelfartsdag');assert.equal(holiday('2027-05-17'),'2. pinsedag');
@@ -29,25 +28,14 @@ test('dagens vejr passer til, hvor meget det regner',()=>{
   const code=(c,rain,chance=80)=>readWeather({daily:{time:[T],weather_code:[c],precipitation_sum:[rain],precipitation_probability_max:[chance]}}).days[T].code;
   assert.deepEqual([code(51,.7,16),code(51,.4),code(51,1.9),code(53,9.8),code(73,.6),code(61,5,10),code(95,0),code(0,0)],[3,3,51,61,73,3,95,0]);
 });
-test('strøm: billigste timer i dagtimerne, også når priserne kommer i kvarter',()=>{
-  const p=readPower([price(T,i=>i===3?.01:i>=12&&i<15?.2:i>=17&&i<20?2:1)]);
-  const lo=powerWindow(p,{from:T+'T11'}),hi=powerWindow(p,{from:T+'T11',high:true});
-  assert.deepEqual([lo.start,lo.end,hi.start],[12,15,17]);assert.equal(lo.kr.toFixed(2),'0.25','med moms');
-  const q=readPower([price(T,()=>1).flatMap(x=>[0,1,2,3].map(k=>({...x,DKK_per_kWh:k,time_start:x.time_start.replace(':00:00',':'+['00','15','30','45'][k]+':00')})))]);
-  assert.equal(q.length,24);assert.equal(q[0].kr,1.875);
-  const d=db([mk('a','Vask tøj',T),mk('b','Vask bilen',T)]),xs=outIdeas(d,{power:p});assert.equal(xs.length,1);takeOutIdea(d,xs[0]);
-  assert.equal(d.tasks[0].time,'12:00');assert.equal(d.tasks[0].fixed,false,'må stadig rykkes');
-  assert.equal(outIdeas(db([mk('a','Vask tøj',T)]),{power:readPower([price(T,()=>1)])}).length,0,'ens priser giver intet forslag');
-  assert(!HUNGRY.test('Køb vaskepulver'));
-});
 test('dårlige svar udefra vælter ikke noget',()=>{
-  assert.throws(()=>readWeather({error:true}));assert.deepEqual(readPower([[{x:1},null,{time_start:'nej',DKK_per_kWh:1}]]),[]);
+  assert.throws(()=>readWeather({error:true}));
   assert.equal(outFacts({}).split('\n')[0],'2026-12-25 er 1. juledag');assert(outFacts({weather:weather([0,8,0,0])}).includes('8 mm regn'));
 });
 test('valgene synkroniseres og kan slås fra',()=>{
-  const by={name:'Aarhus',lat:56.16,lon:10.2},a={name:'',ude:{by,strom:'DK1'}};
-  assert.deepEqual(mergeSettings({name:''},{name:''},a).ude,{by,strom:'DK1'});
-  assert.deepEqual(mergeSettings(a,{name:'',ude:{strom:'DK1'}},a).ude,{strom:'DK1'});
+  const by={name:'Aarhus',lat:56.16,lon:10.2},a={name:'',ude:{by,github:false}};
+  assert.deepEqual(mergeSettings({name:''},{name:''},a).ude,{by,github:false});
+  assert.deepEqual(mergeSettings(a,{name:'',ude:{github:false}},a).ude,{github:false});
   assert.equal(pubSettings(normSettings({name:'',ude:{by:{name:'x',lat:'nej'}}})).ude,undefined);
 });
 const ev=(...l)=>['BEGIN:VEVENT',...l,'END:VEVENT'].join('\r\n'),cal=(...e)=>['BEGIN:VCALENDAR',...e,'END:VCALENDAR'].join('\r\n');

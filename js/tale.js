@@ -238,9 +238,9 @@ Det, personen har fortalt om sig selv:
 ${c.memory||'ingen'}
 Det, appen har set:
 ${c.seen||'ingen'}
-Udenfor (vejr, strømpris og helligdage):
+Udenfor (vejr og helligdage):
 ${c.world||'ukendt'}
-Brug vejret, når noget skal gøres udenfor, og strømprisen til fx tøjvask, hvis de står her. Er vejret ukendt, så sig, at det kan slås til under Mere → Forbindelser.
+Brug vejret, når noget skal gøres udenfor. Er vejret ukendt, så sig, at det kan slås til under Mere → Forbindelser.
 
 Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke op.
 
