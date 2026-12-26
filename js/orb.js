@@ -50,7 +50,7 @@ function mountOrb(cv,goals,tasks){
     let p;
     if(gs.length){const b=nodes[gs[0]].p,u=unit();p=b.map((v,k)=>v+u[k]*.28);const l=Math.hypot(...p);if(l>.92)p=p.map(v=>v/l*.92)}
     else p=unit().map(v=>v*(.45+rnd()*.4));
-    const n={p,c:hex(t.goals.some(goalById)?fillFor(taskColor(t),farve):'#e8e4f5'),s:t.kind==='chore'?2.5:2.1};
+    const n={p,c:hex(t.goals.some(goalById)?fillFor(taskColor(t),farve):'#e8e4f5'),s:[0,1.6,2.4,4.2][taskWeight(t)]};
     gs.forEach(g=>nlinks.push([g,nodes.length]));nodes.push(n);
   });
 

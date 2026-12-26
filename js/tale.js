@@ -21,7 +21,7 @@ function normPlan(raw,goals=[]){
     const it={kind:x.type==='chore'?'chore':x.type==='buy'?'wish':'once',title,goals:[...new Set(list(x.goals).map(n=>ref.get(lowName(n))).filter(Boolean))]};
     if(it.kind==='wish')it.price=Math.max(0,Math.round(+x.price||0));
     else{
-      it.date=future(x.date);if(it.kind==='once'){it.guess=!!it.date&&x.day==='suggested';it.free=x.day==='none'&&!it.date;if(typeof x.event==='boolean')it.fixed=x.event}it.time=isTime(x.time)?x.time:'';it.dur=Math.max(0,Math.min(720,Math.round(+x.minutes||0)));
+      it.date=future(x.date);if(it.kind==='once'){it.guess=!!it.date&&x.day==='suggested';it.free=x.day==='none'&&!it.date;if(typeof x.event==='boolean')it.fixed=x.event}it.time=isTime(x.time)?x.time:'';if([1,2,3].includes(x.weight))it.weight=x.weight;it.dur=Math.max(0,Math.min(720,Math.round(+x.minutes||0)));
       if(it.kind==='chore'){it.every=Math.max(1,Math.min(365,Math.round(+x.every||1)));it.unit=['d','w','m'].includes(x.unit)?x.unit:'w';it.anchor=x.fixed?'fixed':'done'}
     }
     plan.items.push(it);
@@ -48,7 +48,6 @@ function eachDay(s){
 }
 
 /* Uden AI: del ved punktum, ny linje og "og så", og tolk hver bid med de samme regler som skrevet tekst. */
-const GOAL_RE=/^(?:(?:mit|et)\s+(?:nye?\s+|andet\s+|stort?e?\s+)?mål\s+(?:er|bliver)(?:\s+at)?|jeg\s+har\s+(?:et|som)\s+mål(?:\s+om)?(?:\s+at)?)\s+/i;
 const saidParts=text=>String(text||'').replace(/(^|\s)(?:øhm?|hmm?|altså)(?=[\s,.]|$),?/gi,'$1').replace(/\bkl\./gi,'kl')
     .replace(/([^\d\s])[.!?;]+(?:\s+|$)/g,'$1\n') // "20. december" skal ikke deles
     .replace(/,?\s+og\s+så\s+/gi,'\n').replace(/,?\s+og\s+(?=(?:jeg\s+(?:skal|vil)|mit\s+mål)\s)/gi,'\n').split('\n');
@@ -58,7 +57,7 @@ function localPlan(text,goals=[]){
   for(let s of parts.flatMap(eachDay)){
     s=s.trim().replace(/^(?:(?:og|så|også|derefter|bagefter)\s+)+/i,'').replace(/^skal\s+jeg\s+(?:også\s+)?/i,'jeg skal ').replace(/^jeg\s+skal\s+(?:også\s+|huske\s+(?:at\s+)?)/i,'jeg skal ');
     if(!/[a-zæøå0-9]/i.test(s))continue;
-    if(GOAL_RE.test(s)){const p=parseText(s.replace(GOAL_RE,''),[]);raw.goals.push({name:p.title,deadline:p.date});continue}
+    const g=parseGoal(s);if(g.goal){raw.goals.push({name:g.name,deadline:g.deadline});continue}
     const none=FREE.test(s);if(none)s=s.replace(FREE,' ').trim();
     const p=parseText(s,goals),names=p.goals.map(id=>goals.find(g=>g.id===id).name);
     if(isWishText(s)&&!p.date&&!p.time&&!p.chore){const w=parseWish(s,goals);raw.items.push({type:'buy',title:w.title,price:w.price,goals:names});continue}
@@ -114,7 +113,7 @@ function applyChanges(db,changes,load){
     else if(c.do==='reopen'){if(t.kind==='chore')t.log=t.log.filter(x=>x.slice(0,10)!==T);else{t.done=false;t.doneAt=''}}
     else if(c.do==='length')t.dur=c.dur;
     else if(c.do==='note')t.note=[t.note,c.title].filter(Boolean).join('\n').slice(0,4000);
-    else if(c.do==='important'||c.do==='unimportant')t.prio=c.do==='important'?1:0;
+    else if(c.do==='important'||c.do==='unimportant'){t.prio=c.do==='important'?1:0;t.weight=c.do==='important'?3:1}
     else if(c.do==='goals'){const ids=db.goals.filter(g=>c.goals.includes(lowName(g.name))).map(g=>g.id);if(ids.length||!c.goals.length)t.goals=ids}
     else if(c.do==='repeat'){
       if(c.unit==='none'){if(t.kind==='chore')swap(normTask({...t,kind:'once',date:from}))}
@@ -195,7 +194,7 @@ const orNull=type=>({type:[type,'null']}),obj=properties=>({type:'object',proper
 const PLAN_SCHEMA=obj({
   goals:{type:'array',items:obj({name:{type:'string'},desc:{type:'string'},deadline:orNull('string')})},
   items:{type:'array',items:obj({type:{type:'string',enum:['task','chore','buy']},title:{type:'string'},goals:{type:'array',items:{type:'string'}},
-    day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},minutes:orNull('integer'),every:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
+    day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},weight:{type:'integer',enum:[1,2,3]},minutes:orNull('integer'),every:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
   changes:{type:'array',items:obj({task:{type:'string'},do:{type:'string',enum:DOES.tasks},day:{type:'string',enum:['said','suggested','none','same']},date:orNull('string'),time:orNull('string'),title:orNull('string'),
     goals:{type:'array',items:{type:'string'}},every:{type:'integer'},unit:{type:'string',enum:['d','w','m','none']},minutes:{type:'integer'}})},
   remember:{type:'array',items:{type:'string'}},
@@ -243,12 +242,13 @@ ${c.holidays||'ingen'}
 
 Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke op.
 
-"goals" er nye mål: noget større, personen vil opnå over tid, fx "Komme i form". Skriv ikke et nuværende mål igen. En enkelt handling er ikke et mål.
+"goals" er nye mål: noget større, personen vil opnå over tid, fx "Komme i form", "Tabe 5 kg", "Blive 1700 i skak" eller "Få bedre hud", også når personen ikke siger ordet mål. Skriv ikke et nuværende mål igen. En enkelt handling, der kan gøres færdig på én gang, er ikke et mål, fx "Løbe 5 km i morgen" eller "Bestille tid til hudlægen". Noget, der gentages, er en chore. Læg ikke det samme ind både som mål og som punkt. Er du i tvivl, så gør det til en task.
 "items" er nye ting, der skal gøres eller købes. Læg ikke noget ind, der allerede står på listen:
 - type "task": gøres én gang.
 - type "chore": gentages. Sæt every og unit (d=dag, w=uge, m=måned), fx hver 14. dag er every 2, unit "w". Siger personen en bestemt ugedag, så sæt fixed til true og date til den første dag, det gælder. Flere ugedage bliver til ét punkt pr. ugedag. "Tre gange om ugen" uden ugedage er every 2, unit "d".
 - type "buy": en ting, der skal købes, uden dag eller tidspunkt. Én ting pr. punkt. Med dag eller tidspunkt er det en task.
 "goals" på et punkt er navnene på de mål, det tydeligt hører til, skrevet præcis som ovenfor eller som i dine nye mål. Ellers en tom liste.
+"weight" er, hvor stor betydning det har for personen: 3 får tydelige følger, hvis det ikke bliver gjort (helbred, penge, studie, arbejde, frister), eller flytter et mål mærkbart, 2 er nyttigt, men kan vente lidt, og 1 er småting og rutiner. De fleste ting er 1 eller 2.
 "event" er true, når det hører til en bestemt dag og ikke giver mening at rykke, hvis det ikke blev nået, fx en fødselsdag, et møde eller en aftale. Ellers false.
 
 "changes" ændrer det, der står på listen. "task" er det korte navn, fx "T3":
@@ -409,11 +409,13 @@ function openTale(text='',auto=false){
       const ed=editing===x.id?dateField({value:val,...field,onChange:(d,picked)=>{set(d);turn.guess.delete(x.id);save();if(picked){editing='';draw()}}}).el:null;
       return [b,ed];
     };
+    const swap=(label,fn)=>h('button',{type:'button',class:'chip swap',onclick:()=>{editing='';fn();save();draw()}},label); // gættede Jarvis forkert?
     const taskLine=(t,from,what,onRemove)=>{
       const chore=t.kind==='chore',d=due(t);
       const [b,ed]=what==='done'?[h('span',{class:'ok'},'Klaret'),null]:dayChip(t,d,d?(chore&&!from?'fra ':'')+relDay(d):'når der er tid',turn.guess.has(t.id),v=>{
         if(!chore)t.date=v;else if(!v)return;else if(!lastDone(t)){t.start=v;delete t.next}else t.next=v},{none:'Ingen dag',label:'Dato',canClear:()=>!chore});
-      const el=line(t,'title',chore?I.rep:I.today,[b,what==='move'&&from&&from!==d?h('span',null,'flyttet fra '+relDay(from)):null,chore?h('span',null,everyText(t)):null,t.time?h('span',null,'kl. '+t.time):null,t.dur?h('span',null,t.dur+' min'):null],goalChips(t),onRemove);
+      const el=line(t,'title',chore?I.rep:I.today,[b,what==='move'&&from&&from!==d?h('span',null,'flyttet fra '+relDay(from)):null,chore?h('span',null,everyText(t)):null,t.time?h('span',null,'kl. '+t.time):null,t.dur?h('span',null,t.dur+' min'):null,
+        what==='new'&&!chore?swap('Gør til mål',()=>{const g=taskToGoal(DB,t.id);turn.made.tasks=turn.made.tasks.filter(x=>x!==t.id);turn.made.goals.push(g.id)}):null],goalChips(t),onRemove);
       if(ed)el.querySelector('.body').append(ed);
       return el;
     };
@@ -421,7 +423,8 @@ function openTale(text='',auto=false){
     const draw=()=>{
       const m=turn.made,kids=[];
       m.goals.map(id=>goalById(id)).filter(Boolean).forEach(g=>{const [b,ed]=dayChip(g,g.deadline,g.deadline?'inden '+fmtShort(g.deadline):'ingen deadline',false,v=>g.deadline=v,{none:'Ingen deadline',label:'Deadline'});
-        const el=line(g,'name',I.goal,[h('span',null,'Nyt mål'),b],[],()=>drop('goals',g.id));if(ed)el.querySelector('.body').append(ed);kids.push(el)});
+        const el=line(g,'name',I.goal,[h('span',null,'Nyt mål'),b,goalStats(g).ts.length||DB.wishes.some(w=>w.goals.includes(g.id))?null:swap('Gør til opgave',()=>{
+          const t=goalToTask(DB,g.id,g.deadline?'':thinkDay(g.name,parseText(g.name)));turn.made.goals=turn.made.goals.filter(x=>x!==g.id);turn.made.tasks.push(t.id);if(t.picked)turn.guess.add(t.id)})],[],()=>drop('goals',g.id));if(ed)el.querySelector('.body').append(ed);kids.push(el)});
       m.tasks.map(find).filter(Boolean).forEach(t=>kids.push(taskLine(t,'','new',()=>drop('tasks',t.id))));
       m.wishes.map(id=>DB.wishes.find(w=>w.id===id)).filter(Boolean).forEach(w=>kids.push(line(w,'title',I.cart,[h('span',null,'Købelisten'),w.price?h('span',null,kr(w.price)):null],w.goals.map(goalById).filter(Boolean).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)),()=>drop('wishes',w.id))));
       const shownTasks=new Set();
@@ -501,7 +504,7 @@ function openTale(text='',auto=false){
     h('small',null,'Fx “ryk det, jeg ikke nåede”, “jeg skal ringe til banken og købe mælk”, “husk, at jeg helst træner om morgenen” eller “hvad skal jeg i morgen?”')));
   const away=()=>{if(document.hidden&&rec){talk=sendAfter=false;if(stop)stop(true);Mic.close();Voice.hush()}}; // mikrofonen er aldrig åben i baggrunden
   document.addEventListener('visibilitychange',away);
-  DRAFT.text='';DRAFT.when=null;DRAFT.goals=[];
+  draftClear();
   drawActs();dlg.replaceChildren(f);
   if(!dlg.open)dlg.showModal();
   dlg.addEventListener('close',()=>{ctl.abort();if(stop)stop(true);Mic.close();document.removeEventListener('visibilitychange',away);Voice.hush();render()},{once:true});

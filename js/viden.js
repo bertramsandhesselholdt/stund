@@ -109,7 +109,7 @@ if(typeof module!=='undefined')module.exports={remember,forget,factIn,lagHist,ca
 
 /* ---------- I appen ---------- */
 const MAY=[['roll','Rykke det, jeg ikke nåede','Aftaler og begivenheder bliver stående.'],['level','Flytte ting væk fra fyldte dage','Kun opgaver, hvor Jarvis selv har valgt dagen. Dem, du har sat en dag på, bliver stående.'],
-  ['learn','Huske det, jeg fortæller om mig selv','Fx at du helst træner om morgenen.'],['ideas','Komme med forslag på I dag','Intet sker, før du trykker.']];
+  ['learn','Huske det, jeg fortæller om mig selv','Fx at du helst træner om morgenen.'],['think','Vurdere det, jeg tilføjer','Med API-nøglen ser Claude på, om det er et køb, et mål eller en opgave, og hvor meget det betyder. Ellers bruges enkle regler.'],['ideas','Komme med forslag på I dag','Intet sker, før du trykker.']];
 const may=k=>!(DB.settings.may&&DB.settings.may[k]===false);
 function planLoad(){const b=dayBias(DB.tasks);return d=>dayLoad(d)+(b[dt(d).getDay()]||0)} // travlhed, og hvor godt ugedagen plejer at gå
 const hush=(key,days)=>{DB.settings=normSettings({...DB.settings,quiet:{...DB.settings.quiet,[key]:addDays(today(),days-1)}})};

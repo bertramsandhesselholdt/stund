@@ -599,6 +599,10 @@ dialog.sheet{overscroll-behavior:contain}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:.15rem .3rem}
 .chips.scroll::-webkit-scrollbar{display:none}
 .chips.scroll .chip{flex:none;min-height:2.3rem;padding:.3rem .8rem;font-size:.88rem}
+.qakind{display:grid;grid-template-columns:repeat(3,1fr);margin:0 .3rem}
+.qakind button{min-height:2.4rem;padding:.3rem .5rem}
+.chips button.chip.what{border-style:dashed;background:none}
+.chips button.chip.what::after{content:'Ret';margin-left:.35rem;font-weight:700;text-decoration:underline;text-underline-offset:.15em}
 .chip.seen{border-style:dashed;color:var(--ink)}
 .qasaid{display:flex;align-items:center;gap:.35rem;padding:0 .6rem;font-size:.86rem;color:var(--ok)}
 .qasaid:empty{display:none}
@@ -652,6 +656,7 @@ dialog.sheet{overscroll-behavior:contain}
 .taleitem input:focus{border-color:var(--acc)}
 .taleitem .meta{display:flex;flex-wrap:wrap;gap:.25rem .6rem;padding:0 .4rem .2rem;color:var(--mut);font-size:.82rem}
 .taleitem .meta .chip{white-space:normal}
+.taleitem .meta .chip.swap{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
 .taleitem .icon{border-color:transparent;color:var(--dim)}
 
 /* ---------- Vælg dag ---------- */
