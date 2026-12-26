@@ -671,3 +671,14 @@ form.tale .talestate:empty{display:none}
 .mayrow[aria-checked=true] i{background:rgba(63,208,255,.3);border-color:var(--acc)}
 .mayrow[aria-checked=true] i::after{transform:translateX(1.1rem);background:var(--acc)}
 a.btn{text-decoration:none}
+
+/* ---------- Udenfor: vejr, strøm og GitHub ---------- */
+.ude{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.5rem 0 .9rem}
+.ude:empty{display:none}
+.ude .chip{min-height:2.2rem;cursor:pointer}
+.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;text-align:center}
+.wdays div{display:grid;gap:.15rem;justify-items:center;padding:.4rem 0;border-radius:10px;background:rgba(96,206,255,.06)}
+.wdays b{font-size:.78rem;font-weight:600;color:var(--mut)}
+.wdays small{font-size:.72rem;white-space:nowrap}
+.mday.holi>b,.cal .heads .holi b{color:var(--warm)}
+.holiname{display:block;color:var(--warm);margin:-.3rem 0 .4rem}

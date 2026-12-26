@@ -146,7 +146,7 @@ function viewToday(){
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
-  return h('div',{class:'wrap fade-in'},hud,composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard(),orbCard()),side));
+  return h('div',{class:'wrap fade-in'},hud,outStrip(),composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard(),orbCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
@@ -226,8 +226,8 @@ function viewMonth(){
   grid.append(...['man','tir','ons','tor','fre','lør','søn'].map(w=>h('div',{class:'mhead'},w)));
   for(let i=0;i<weeks*7;i++){
     const d=addDays(start,i),xs=its(d),out=dt(d).getMonth()!==m;
-    const cell=h('div',{class:'mday'+(out?' out':'')+(d===T?' today':'')+(d===CAL.date?' sel':'')+(d<T?' past':''),role:'button',tabindex:0,
-      'aria-label':fmtDay(d)+(xs.length?', '+xs.length+' ting':''),'aria-pressed':d===CAL.date,'data-day':d,
+    const cell=h('div',{class:'mday'+(out?' out':'')+(d===T?' today':'')+(d===CAL.date?' sel':'')+(d<T?' past':'')+(holiday(d)?' holi':''),role:'button',tabindex:0,
+      title:holiday(d)||null,'aria-label':fmtDay(d)+(holiday(d)?', '+holiday(d):'')+(xs.length?', '+xs.length+' ting':''),'aria-pressed':d===CAL.date,'data-day':d,
       onclick:e=>{if(e.target.closest('.pill'))return;if(CAL.date===d&&!out){CAL.mode='day';render();return}CAL.date=d;render()},
       onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();CAL.date=d;render()}}},
       h('b',null,dt(d).getDate()),
@@ -237,7 +237,7 @@ function viewMonth(){
   }
   const sel=its(CAL.date);
   const dayBox=h('div',{class:'panel mdaybox'},
-    h('h2',null,cap(fmtDay(CAL.date)),h('span',{class:'n'},sel.length||'')),
+    h('h2',null,cap(fmtDay(CAL.date)),h('span',{class:'n'},sel.length||'')),holiday(CAL.date)?h('small',{class:'holiname'},cap(holiday(CAL.date))):null,
     sel.length?h('div',{class:'list'},sel.map(x=>row(x.t))):h('div',{class:'empty'},CAL.date<T?'Intet den dag.':'Intet planlagt endnu.'),
     h('div',{class:'row',style:{display:'flex',gap:'.5rem',flexWrap:'wrap',marginTop:'.6rem'}},
       h('button',{class:'btn sm',onclick:()=>openTask(null,{date:CAL.date})},svg(I.plus),'Ny den dag'),
@@ -280,7 +280,7 @@ function viewCal(){
   const T=today(),days=CAL.mode==='week'?Array.from({length:7},(_,i)=>addDays(mondayOf(CAL.date),i)):[CAL.date];
   const step=CAL.mode==='week'?7:1;
   const title=CAL.mode==='week'?`Uge ${weekNo(days[0])}`:fmtDay(CAL.date);
-  const sub=CAL.mode==='week'?`${fmtShort(days[0])} – ${fmtShort(days[6])} ${dt(days[6]).getFullYear()}`:relDay(CAL.date);
+  const sub=CAL.mode==='week'?`${fmtShort(days[0])} – ${fmtShort(days[6])} ${dt(days[6]).getFullYear()}`:[relDay(CAL.date),holiday(CAL.date)].filter(Boolean).join(' · ');
   const bar=calBar(title,sub,n=>addDays(CAL.date,n*step));
 
   const late=todayData().late; // kun gøremål; gamle engangsopgaver bliver på deres egen dag
@@ -289,7 +289,7 @@ function viewCal(){
     const wk=Array.from({length:7},(_,i)=>addDays(mondayOf(CAL.date),i));
     cal.append(h('div',{class:'strip'},wk.map(d=>{const n=itemsOn(d).length+(d===T?late.length:0);
       return h('button',{class:d===T?'today':'','aria-pressed':d===CAL.date,onclick:()=>{CAL.date=d;render()}},WD[dt(d).getDay()].slice(0,3),h('b',null,dt(d).getDate()),h('i',null,Array.from({length:Math.min(4,n)},()=>h('u'))))})));
-  }else cal.append(h('div',{class:'heads'},h('div'),days.map(d=>h('button',{class:d===T?'today':'',onclick:()=>{CAL.mode='day';CAL.date=d;render()}},WD[dt(d).getDay()].slice(0,3),h('b',null,dt(d).getDate())))));
+  }else cal.append(h('div',{class:'heads'},h('div'),days.map(d=>h('button',{class:(d===T?'today':'')+(holiday(d)?' holi':''),title:holiday(d)||null,onclick:()=>{CAL.mode='day';CAL.date=d;render()}},WD[dt(d).getDay()].slice(0,3),h('b',null,dt(d).getDate())))));
 
   const all=h('div',{class:'allday'},h('div',{class:'lab'},'hele'));
   const perDay=days.map(d=>itemsOn(d));
@@ -607,6 +607,7 @@ function openTask(t,preset={},added=0){
     dtBox=h('div',{class:'field'},dateLab,date.el,h('div',{class:'dtrow'},h('div',{class:'field'},h('span',{class:'label'},'Tid'),time.el),h('label',{class:'field'},h('span',{class:'label'},'Længde'),dur)),fixSeg),
     h('div',{class:'field'},h('span',{class:'label'},'Mål'),goalsBox),
     extras,
+    isNew?null:placeRow(t),
     !isNew&&due(t)&&!(t.kind==='once'&&t.done)?calButtons(t):null,
     h('details',{open:!!st.note},h('summary',{class:'label',style:{cursor:'pointer'}},'Note'),note),
     h('div',{class:'acts'},
@@ -711,10 +712,11 @@ function viewSettings(){
       pushPanel(),
       memoryPanel(),
       mayPanel(),
+      outPanel(),
       soundPanel(),
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
       h('div',{class:'panel'},h('h2',null,'AI'),
-        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Det ved jeg om dig”. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
+        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste, det, der står under “Det ved jeg om dig”, og vejret og strømprisen, hvis de er slået til. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
       earPanel(),
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
@@ -725,7 +727,8 @@ function viewSettings(){
         h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?tale=Alt det du siger')),h('div',null,h('code',null,'?vis=kalender')),
         h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
       h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
-        h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil')),
+        h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil'),
+        h('small',null,'Du kan også hente en fil ind, fx et skema, en billet eller en eksport fra en anden kalender. Du ser, hvad der er i den, før noget bliver lagt ind.'),icsPick()),
       h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra alle dine enheder.':'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra denne enhed.'),
         h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings({...DB.settings,memory:[],quiet:{}})},'Alt er slettet')}},'Slet alt'))));
 }
@@ -766,7 +769,7 @@ function render(){
   }
   // skriver man på forsiden, bliver feltet stående, så tastaturet ikke lukker
   const old=main.firstElementChild;
-  if(same&&old&&composing())for(const s of ['.hud','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
+  if(same&&old&&composing())for(const s of ['.hud','.ude','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
   else main.replaceChildren(v);
   shown=route;FRESH.clear();appBadge();
   document.title='Jarvis · '+(ROUTES[base]||ROUTES.idag)[0];
@@ -806,7 +809,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();pushCheck();if(!session())rollOver();
+render();incoming();loadSkak();startSync();startOut();pushCheck();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
