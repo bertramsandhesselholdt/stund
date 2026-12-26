@@ -224,7 +224,7 @@ function home(d){
   const t=d.total,s=d.naeste,all=d.praecision.find(x=>x.navn==='alle'),old=(Date.now()/1000-d.opdateret)/86400>9;
   const hud=h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Skak · 10 minutter'),h('h1',null,'Rating '+d.elo),
     h('div',{class:'sub'},`Seneste ${partier(t.n)}: ${t.v} vundet, ${t.r} remis, ${t.t} tabt`),old?h('div',{class:'sub',style:{color:'var(--warm)'}},'Den ugentlige kørsel er forsinket. Du ser de seneste gemte resultater.'):null),
-    all?ring(all.mig,'#3fd0ff',all.mig,80,4,true):null);
+    all?ring(all.mig,'var(--ink)',all.mig,80,4,true):null);
   if(all)hud.querySelector('.ring .v div').append(h('small',{class:'label rl'},'præcision'));
   const step=h('div',{class:'panel corner step'},h('div',{class:'label'},'Dit næste skridt'),h('h2',{class:'big'},s.titel,' ',sure(s.sikkerhed)),h('p',null,HVORFOR[s.id](s)),h('p',{class:'mut sm'},`Store fejl pr. parti: ${num(s.maal.snit)} i de seneste ${s.maal.seneste.length}. Målet er højst 1.`),
     h('div',{class:'acts'},trainBtn(s),h('button',{class:'btn',onclick:()=>go('skak/skridt')},'Sådan gør du')));
@@ -310,7 +310,7 @@ const phasePage=navn=>d=>{ // øverst det ene, der betyder mest i fasen. Resten 
   }
   // helst tre forskellige partier
   const game=i=>i.replace(/:\d+$/,''),top=[...ids.filter((x,i)=>ids.findIndex(y=>game(y)===game(x))===i),...ids.filter((x,i)=>ids.findIndex(y=>game(y)===game(x))!==i)].slice(0,3);
-  return [h('div',{class:'hud'},h('div',{class:'t'},h('h1',null,FASE[navn]),h('div',{class:'sub'},x?`Præcision ${x.mig}. Dine modstandere har ${x.mod}. ${(NIVEAU[x.retning]||NIVEAU.niveau)[0]}.`:'For få partier endnu.')),x?ring(x.mig,'#3fd0ff',x.mig,72,4,true):null),
+  return [h('div',{class:'hud'},h('div',{class:'t'},h('h1',null,FASE[navn]),h('div',{class:'sub'},x?`Præcision ${x.mig}. Dine modstandere har ${x.mod}. ${(NIVEAU[x.retning]||NIVEAU.niveau)[0]}.`:'For få partier endnu.')),x?ring(x.mig,'var(--ink)',x.mig,72,4,true):null),
     title?h('div',{class:'panel corner'},h('div',{class:'label'},'Det vigtigste her'),h('h2',{class:'big'},title),h('p',null,text),fokus?h('div',{class:'focus'},h('span',{class:'label'},'Gør sådan'),h('span',null,fokus.tekst)):null,
       h('div',{class:'examples three'},top.map(i=>example(i,{kort:true})))):h('div',{class:'panel'},h('div',{class:'empty'},'Ingen fejl at vise endnu.')),
     h('details',{class:'alt'},h('summary',{class:'btn'},'Vis alle detaljer'),old.slice(1))];
@@ -322,7 +322,7 @@ function overview(d){
     const hud=h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Skak · 10 minutter'),h('h1',null,'Alle tal'),
       h('div',{class:'sub'},`${partier(d.antal)} fra ${skDay(d.fra)} til ${skDay(d.til)} · rating ${d.elo} · opdateret ${skDay(d.opdateret)}`),
       old?h('div',{class:'sub',style:{color:'var(--warm)'}},'Den ugentlige kørsel er forsinket. Du ser de seneste gemte resultater.'):null),
-      ring(t.score,'#3fd0ff',t.score+'%',80,4,true));
+      ring(t.score,'var(--ink)',t.score+'%',80,4,true));
     hud.querySelector('.ring .v div').append(h('small',{class:'label'},'score'));
     const week=h('div',{class:'panel corner'},h('h2',null,'Ugen ',h('span',{class:'n'},skDay(w.fra)+' – '+skDay(w.til))),
       w.n&&s?[h('div',{class:'label'},'Største svaghed'),h('div',{class:'title'},s.navn,' ',sure(s.sikkerhed)),trendLine(w),

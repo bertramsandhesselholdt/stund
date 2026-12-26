@@ -8,7 +8,7 @@ function h(tag,props,...kids){
   if(props)for(const [k,v] of Object.entries(props)){
     if(v==null||v===false)continue;
     if(k==='class')e.className=v;
-    else if(k==='style'&&typeof v==='object')Object.entries(v).forEach(([p,x])=>e.style.setProperty(p.startsWith('--')?p:p.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()),x)); // setProperty kender kun navne med bindestreg
+    else if(k==='style'&&typeof v==='object')Object.entries(v).flatMap(([p,x])=>p==='--c'?Object.entries(toneVars(x)):[[p,p==='color'?tone(x):x]]).forEach(([p,x])=>e.style.setProperty(p.startsWith('--')?p:p.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()),x)); // setProperty kender kun navne med bindestreg
     else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
     else if(k==='html')e.innerHTML=v; // kun til vores egne SVG-ikoner
     else if(k in e&&!['list','form'].includes(k))e[k]=v;
@@ -23,7 +23,7 @@ const I={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   goal:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   graph:'<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="3"/><path d="M8 8.5l2.8 6M16.4 7.4l-3.2 7.2M8.4 7l7.6-.8"/>',
-  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  set:'<path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>',
   rep:'<path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 015-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 01-5 5H4"/>',
@@ -35,12 +35,15 @@ const I={
   link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
   chess:'<path d="M8 20h9M9 17h7c.5-3-.5-4.500-1-6.500C14.500 7.500 12.500 6 10 6l-.500-2-1.500 2.500C6.500 8 6 10 5.500 12l1.500 1.500L10.500 12c0 2-2 2.500-1.500 5z"/>',
   keep:'<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.300 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z"/>',
+  sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 function ring(pct,color='#3fd0ff',label='',size=56,stroke=4,spin=false){
+  color=tone(color);
   const r=size/2-stroke-2,c=2*Math.PI*r,p=Math.max(0,Math.min(100,pct||0));
   const ticks=spin?Array.from({length:24},(_,i)=>{const a=i/24*2*Math.PI,r1=size/2-1,r2=r1-(i%6?2:4);return `<line x1="${size/2+r1*Math.cos(a)}" y1="${size/2+r1*Math.sin(a)}" x2="${size/2+r2*Math.cos(a)}" y2="${size/2+r2*Math.sin(a)}" stroke="${color}" stroke-opacity=".45" stroke-width="1"/>`}).join(''):'';
-  return h('div',{class:'ring',html:`<svg viewBox="0 0 ${size} ${size}">${spin?`<g class="spin">${ticks}</g>`:''}<circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-opacity=".15" stroke-width="${stroke}" fill="none"/><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="${stroke}" fill="none" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" style="filter:drop-shadow(0 0 4px ${color})"/></svg>`},
+  return h('div',{class:'ring',html:`<svg viewBox="0 0 ${size} ${size}">${spin?`<g class="spin">${ticks}</g>`:''}<circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-opacity=".15" stroke-width="${stroke}" fill="none"/><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="${stroke}" fill="none" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}"/></svg>`},
     h('div',{class:'v'},h('div',null,label||Math.round(p)+'%')));
 }
 const nowStamp=()=>{const d=new Date();return iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -92,7 +95,7 @@ function row(t,o={}){
   else if(d&&d<today()&&!isDone&&!o.plain)meta.push(h('span',{class:'late'},t.kind==='chore'?'skulle være gjort '+relDay(d):'fra '+relDay(d)));
   if(t.dur)meta.push(h('span',null,t.dur+' min'));
   meta.push(...goalChips(t));
-  return h('div',{class:'item'+(isDone?' done':'')+(FRESH.delete(t.id)?' fresh':'')},
+  return h('div',{class:'item'+(isDone?' done':'')+(FRESH.delete(t.id)?' fresh':''),style:{'--c':c}},
     tapZone(check,el=>toggle(t,el)),
     h('button',{class:'body',onclick:()=>openTask(t)},h('div',{class:'title'},t.prio?'★ ':'',t.title),meta.length?h('div',{class:'meta'},meta):null),
     t.time?h('div',{class:'when'},t.time):null);
@@ -126,14 +129,11 @@ function todayData(){
 const todaySig=()=>{const {open,late,gone}=todayData();return today()+'|'+open.length+'|'+late.length+'|'+gone.length};
 function greet(){const h=new Date().getHours(),n=DB.settings.name?', '+DB.settings.name:'';return (h<5?'God nat':h<10?'Godmorgen':h<17?'God eftermiddag':'Godaften')+n}
 function viewToday(){
-  const {open,late,gone,done}=todayData(),T=today(),total=open.length+late.length+done.length;
-  const pct=total?done.length/total*100:0;
-  const hud=h('div',{class:'hud'},
-    h('div',{class:'t'},h('div',{class:'label'},fmtDay(T)+' · uge '+weekNo(T)),h('h1',null,greet()),
-      h('div',{class:'sub'},total?(open.length+late.length?`${open.length+late.length} ting tilbage i dag`:'Alt er klaret i dag.'):'Intet planlagt i dag.')),
-    ring(pct,'#3fd0ff',total?done.length+'/'+total:'–',80,4,true),
-    h('button',{class:'icon gear','aria-label':'Indstillinger',onclick:()=>go('indstillinger')},svg(I.set)));
-  hud.querySelector('.ring .v div').append(h('small',{class:'label'},'i dag'));
+  const {open,late,gone,done}=todayData(),T=today(),left=open.length+late.length,total=left+done.length;
+  const hud=h('div',{class:'hud hero'},
+    h('div',{class:'t'},h('div',{class:'label'},greet()),h('h1',null,left?left+' ting':total?'Alt klaret':'Intet',h('br'),'i dag'),
+      h('div',{class:'sub'},cap(fmtDay(T)),h('br'),'Uge '+weekNo(T)+(left&&done.length?` · ${done.length} klaret`:''))),
+    orbButton());
 
   const main=h('div',{class:'panel corner'});
   // engangsopgaver øverst; gentagne gøremål (også dem, der er bagud) samlet nedenunder
@@ -145,8 +145,8 @@ function viewToday(){
   if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
-  const side=h('div',{class:'stack'},weekCard(),goalsMini(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
-  return h('div',{class:'wrap fade-in'},hud,outStrip(),composer(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard(),orbCard()),side));
+  const side=h('div',{class:'stack'},weekCard(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
+  return h('div',{class:'wrap fade-in home'},hud,composer(),goalTanks(),outStrip(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
@@ -157,11 +157,11 @@ function buyMini(){
     open.length?h('div',{class:'list'},open.slice(0,5).map(wishRow)):null,
     open.length>5?h('button',{class:'btn sm ghost',onclick:()=>go('kob')},'Se alle '+open.length,svg(I.right)):null);
 }
-function goalsMini(){
-  const p=h('div',{class:'panel'},h('h2',null,'Mål',h('span',{class:'n'},DB.goals.length||'')));
-  if(!DB.goals.length){p.append(h('div',{class:'empty'},'Ingen mål endnu.'),h('button',{class:'btn sm',onclick:()=>openGoal()},svg(I.plus),'Nyt mål'));return p}
-  p.append(h('div',{class:'mini'},DB.goals.map(g=>{const s=goalStats(g);return h('button',{style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},h('i',{class:'dot'}),h('span',null,g.name),h('span',{class:'pct'},s.pct+'%'),h('div',{class:'bar'},h('i',{style:{width:s.pct+'%'}})))})));
-  return p;
+// hvert mål er en beholder, der fyldes op. Tallet står i den største del, så det altid kan læses
+const tank=pct=>h('span',{class:'tank'+(pct>=50?' hi':'')},h('i',{style:{height:pct+'%'}}),h('strong',null,pct+'%'));
+function goalTanks(){
+  return h('div',{class:'tanks'},DB.goals.length?DB.goals.map(g=>h('button',{style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},tank(goalStats(g).pct),h('b',null,g.name))):
+    h('button',{class:'newgoal',onclick:()=>openGoal()},svg(I.plus),'Sæt dit første mål'));
 }
 function itemsOn(d){ // alt der hører til en dag (til agenda og kalender)
   const out=[];
@@ -382,16 +382,14 @@ function dragEvent(e,t,day){
 
 /* ---------- Mål ---------- */
 function goalCard(g){
-  const s=goalStats(g),open=s.once.length-s.done;
-  const bits=[];
+  const s=goalStats(g),bits=[];
   if(s.once.length)bits.push(`${s.done}/${s.once.length} opgaver`);
   if(s.chores.length)bits.push(`${s.onTrack}/${s.chores.length} gøremål i rute`);
   const ws=DB.wishes.filter(w=>!w.got&&w.goals.includes(g.id)).length;if(ws)bits.push(ws+' at købe');
   if(s.left!=null)bits.push(s.left<0?'deadline overskredet':s.left===0?'deadline i dag':s.left+' dage tilbage');
   return h('button',{class:'panel goal',style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},
-    ring(s.pct,g.color,'',56,4),
-    h('div',{class:'g'},h('div',{class:'name'},g.name),g.desc?h('div',{class:'desc'},g.desc):null,h('small',null,bits.join(' · ')||'Ingen opgaver endnu'),
-      open||s.chores.length?h('div',{class:'bar'},h('i',{style:{width:s.pct+'%'}})):null));
+    tank(s.pct),
+    h('div',{class:'g'},h('div',{class:'name'},g.name),g.desc?h('div',{class:'desc'},g.desc):null,h('small',null,bits.join(' · ')||'Ingen opgaver endnu')));
 }
 function viewGoals(){
   return h('div',{class:'wrap fade-in'},
@@ -438,7 +436,7 @@ function wishRow(w){
   if(w.url)meta.push(h('a',{href:w.url,target:'_blank',rel:'noopener noreferrer',onclick:e=>e.stopPropagation(),class:'rep'},svg(I.link),new URL(w.url).hostname.replace(/^www\./,'')));
   if(w.got)meta.push(h('span',null,'købt '+relDay(w.gotAt.slice(0,10)||today())));
   meta.push(...w.goals.map(goalById).filter(Boolean).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)));
-  return h('div',{class:'item'+(w.got?' done':'')},
+  return h('div',{class:'item'+(w.got?' done':''),style:{'--c':w.goals.some(goalById)?c:NOGOAL}},
     tapZone(h('button',{class:'check wish'+(w.got?' on':''),style:{'--c':c},'aria-label':(w.got?'Fortryd ':'Købt: ')+w.title},svg(I.check)),el=>{
       const was=w.got,snap=JSON.stringify(DB);
       w.got=!was;w.gotAt=w.got?nowStamp():'';
@@ -708,6 +706,7 @@ function viewSettings(){
   return h('div',{class:'wrap fade-in settings'},
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'goals'},
+      temaPanel(),
       syncPanel(),
       pushPanel(),
       memoryPanel(),
@@ -733,6 +732,18 @@ function viewSettings(){
         h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings({...DB.settings,memory:[],quiet:{}})},'Alt er slettet')}},'Slet alt'))));
 }
 
+/* ---------- Tema ---------- */
+function temaButton(cls,text){ // skifter mellem lyst og mørkt med ét tryk
+  const dark=temaDark(),to=dark?'Lyst':'Mørkt';
+  return h('button',{class:cls,'aria-label':'Skift til '+to.toLowerCase()+' tema',onclick:()=>{temaSet(dark?'lys':'moerk');render()}},svg(dark?I.sun:I.moon),text?to:null);
+}
+function temaPanel(){
+  const seg=(list,now,set,cls,kids)=>h('div',{class:cls},list.map(([k,l])=>h('button',{type:'button','aria-pressed':String(now===k),'data-farve':cls==='farver'?k:null,onclick:()=>{set(k);render()}},kids&&kids(k),l)));
+  return h('div',{class:'panel'},h('h2',null,'Udseende'),h('small',null,'Gælder kun denne enhed.'),
+    seg(TEMAER,temaPick(),temaSet,'seg'),
+    seg(FARVER,farvePick(),farveSet,'farver',k=>h('span',{class:'prove','aria-hidden':'true'},h('i'),...['#ff8f5a','#3fd0ff','#ffb547'].map(c=>h('i',{style:{background:fillFor(c,k)}})))));
+}
+
 /* ---------- Navigation ---------- */
 const ROUTES={idag:['I dag',I.today],kalender:['Kalender',I.cal],maal:['Mål',I.goal],kob:['Køb',I.cart],graf:['Graf',I.graph],skak:['Skak',I.chess],indstillinger:['Mere',I.set]};
 let route='idag',unmount=null,shown=null,going=false;
@@ -745,12 +756,14 @@ function render(){
   const [base,arg]=route.split('/');
   const rail=$('#rail');
   rail.replaceChildren(
-    h('div',{class:'brand'},h('img',{src:'logo.svg',alt:'Jarvis',width:46,height:46})),
+    h('div',{class:'brand'},h('span',{class:'logo',role:'img','aria-label':'Jarvis'})),
     ...Object.entries(ROUTES).map(([k,[l,ic]],i)=>{
       const b=h('button',{class:'nav'+(k==='indstillinger'||k==='skak'?' more':''),'aria-current':base===k?'page':null,onclick:()=>go(k)},svg(ic),l);
       return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openTask(null,base==='kob'?{kind:'wish'}:base==='maal'&&arg?{goals:[arg]}:base==='kalender'&&CAL.mode==='day'?{date:CAL.date}:{})},svg(I.plus)),b]:b;
-    }).flat());
+    }).flat(),temaButton('nav more temab',true));
+  $('#top').replaceChildren(h('span',{class:'logo','aria-hidden':'true'}),h('b',null,'Jarvis'),temaButton('icon'),h('button',{class:'icon','aria-label':'Indstillinger',onclick:()=>go('indstillinger')},svg(I.set)));
   if(unmount){unmount();unmount=null}
+  document.body.dataset.side=ROUTES[base]?base:'idag';
   const main=$('#main');
   let v;
   if(base==='kalender')v=viewCal();
@@ -769,7 +782,7 @@ function render(){
   }
   // skriver man på forsiden, bliver feltet stående, så tastaturet ikke lukker
   const old=main.firstElementChild;
-  if(same&&old&&composing())for(const s of ['.hud','.ude','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
+  if(same&&old&&composing())for(const s of ['.hud','.tanks','.ude','.grid2'])old.querySelector(':scope>'+s).replaceWith(v.querySelector(':scope>'+s));
   else main.replaceChildren(v);
   shown=route;FRESH.clear();appBadge();
   document.title='Jarvis · '+(ROUTES[base]||ROUTES.idag)[0];
