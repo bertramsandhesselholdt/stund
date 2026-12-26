@@ -672,7 +672,7 @@ form.tale .talestate:empty{display:none}
 .mayrow[aria-checked=true] i::after{transform:translateX(1.1rem);background:var(--acc)}
 a.btn{text-decoration:none}
 
-/* ---------- Udenfor: vejr, strøm og GitHub ---------- */
+/* ---------- Udenfor: vejr og GitHub ---------- */
 .ude{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.5rem 0 .9rem}
 .ude:empty{display:none}
 .ude .chip{min-height:2.2rem;cursor:pointer}
