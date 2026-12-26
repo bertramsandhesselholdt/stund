@@ -1,6 +1,6 @@
 # Jarvis
 
-En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hænger sammen. Lyst og roligt udseende med blå accent, og et mørkt tema, der kan slås til. Appen kører helt i browseren uden server og uden byggetrin, og den virker offline, når den er lagt på hjemmeskærmen.
+En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hænger sammen. Store farveflader, hvor hvert mål har sin farve, i lyst og mørkt tema og tre farvekombinationer. Appen kører helt i browseren uden server og uden byggetrin, og den virker offline, når den er lagt på hjemmeskærmen.
 
 ## Hvad den kan
 
@@ -15,7 +15,8 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Foreslår selv:** højst to ting ad gangen på I dag, fx et mål uden et næste skridt, en opgave der er udskudt tre gange, et gøremål med en forkert rytme, en opgave der bliver ved med at komme igen, eller en dag med for meget. Intet sker, før du trykker, og "Ikke nu" giver ro i 14 dage. "Lav en plan" og "Del den op" kræver API-nøglen.
 - **Flytter ting væk fra fyldte dage:** kun opgaver, hvor Jarvis selv har valgt dagen, og aldrig efter målets deadline. Det vises på I dag med fortryd.
 - **Det må Jarvis gøre selv:** fire kontakter under Mere bestemmer, om den må rykke, flytte, huske og foreslå.
-- **Lyst og mørkt:** skift med ét tryk øverst på telefonen eller nederst i menuen på computeren. Under Mere kan den også følge enheden. Valget gælder kun den enhed. Målenes farver gemmes uændret og vises mørkere på hvid bund, så de kan læses.
+- **Udseende:** skift mellem lyst og mørkt med ét tryk øverst. Under Mere kan man vælge farverne Lavendel, Hav eller Solopgang og lade temaet følge enheden. Valget gælder kun den enhed. Målenes gemte farver ændres ikke, kun hvordan de vises.
+- **Kuglen** øverst på I dag viser målene og opgaverne som lys. Den kan drejes med fingeren, og et tryk åbner grafen.
 - **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
 - **Beskeder:** med login kan Jarvis skrive til enheden, også når den er lukket: dagens ting om morgenen, lige før en aftale, og om aftenen hvis noget mangler. Slås til pr. enhed under Mere. På iPhone kræver det, at Jarvis ligger på hjemmeskærmen.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
@@ -55,7 +56,7 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/tema.js` lyst og mørkt tema (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` vejr og GitHub, `js/push.js` beskeder, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Hanken Grotesk (SIL Open Font License, se `font/OFL.txt`). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` vejr og GitHub, `js/push.js` beskeder, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 

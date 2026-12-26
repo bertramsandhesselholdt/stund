@@ -92,7 +92,7 @@ function mountGraph(root,{openTask,openGoal}){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
     // svag radar i baggrunden
     ctx.save();ctx.translate(V.x,V.y);ctx.scale(V.k,V.k);
-    ctx.strokeStyle=dark?'rgba(92,196,255,.07)':'rgba(11,87,227,.09)';ctx.lineWidth=1/V.k;
+    ctx.strokeStyle=dark?'rgba(205,184,255,.07)':'rgba(74,47,168,.09)';ctx.lineWidth=1/V.k;
     for(let r=100;r<=500;r+=100){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke()}
     drawDust();
     near.clear();if(hover){near.add(hover);links.forEach(l=>{if(l.s===hover)near.add(l.t);if(l.t===hover)near.add(l.s)})}
@@ -107,7 +107,7 @@ function mountGraph(root,{openTask,openGoal}){
       if(n.type==='goal'){
         const g=ctx.createRadialGradient(n.x,n.y,n.r*.4,n.x,n.y,n.r*2.4);g.addColorStop(0,n.color+'55');g.addColorStop(1,n.color+'00');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(n.x,n.y,n.r*2.4,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle=dark?'#0a1019':'#ffffff';ctx.strokeStyle=n.color;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle=dark?'#15131b':'#ffffff';ctx.strokeStyle=n.color;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill();ctx.stroke();
         const s=goalStats(n.ref);ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r-5,-Math.PI/2,-Math.PI/2+Math.PI*2*s.pct/100);ctx.stroke();
         ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,3,0,Math.PI*2);ctx.fill();
       }else if(n.type==='wish'){
@@ -123,12 +123,12 @@ function mountGraph(root,{openTask,openGoal}){
       const show=n.type==='goal'||V.k>1.25||near.has(n);if(!show)continue;
       ctx.globalAlpha=(n.done?.45:1)*(dimmed(n)?.3:1);
       const fs=(n.type==='goal'?13:11)/Math.max(.8,Math.min(1.6,V.k));
-      ctx.font=(n.type==='goal'?'600 ':'')+fs+'px "Hanken Grotesk",-apple-system,system-ui,sans-serif';
+      ctx.font=(n.type==='goal'?'600 ':'')+fs+'px Figtree,-apple-system,system-ui,sans-serif';
       const txt=n.label.length>28?n.label.slice(0,27)+'…':n.label;
-      ctx.fillStyle=n.type==='goal'?dark?'#edf3fb':'#0c1b33':dark?'#9badc4':'#56647a';ctx.fillText(txt,n.x,n.y+n.r+(n.type==='goal'?7:4));
+      ctx.fillStyle=n.type==='goal'?dark?'#f7f4fc':'#191720':dark?'#b3adc2':'#5d5968';ctx.fillText(txt,n.x,n.y+n.r+(n.type==='goal'?7:4));
     }
     ctx.restore();ctx.globalAlpha=1;
-    if(!nodes.length){ctx.fillStyle=dark?'#9badc4':'#56647a';ctx.font='15px "Hanken Grotesk",-apple-system,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Opret et mål og nogle opgaver, så tegnes grafen her.',W/2,H/2)}
+    if(!nodes.length){ctx.fillStyle=dark?'#9badc4':'#56647a';ctx.font='15px Figtree,-apple-system,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Opret et mål og nogle opgaver, så tegnes grafen her.',W/2,H/2)}
   }
   function loop(){raf=0;for(let i=0;i<2;i++)tick();if(!V.fitted||alpha>.3&&!drag)fit();draw();if(alpha>.02)raf=requestAnimationFrame(loop)}
   function kick(a=.5){alpha=Math.max(alpha,a);if(still){for(let i=0;i<250&&alpha>.02;i++)tick();draw();return}if(!raf)raf=requestAnimationFrame(loop)}

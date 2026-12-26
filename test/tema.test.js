@@ -1,9 +1,18 @@
 const test=require('node:test'),assert=require('node:assert');
-const {toneFor,TONER}=require('../js/tema.js');
-const lum=c=>{const l=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*l[0]+.7152*l[1]+.0722*l[2]};
+const {toneFor,fillFor,TONER,FLADER,lum,NOGOAL,INK}=require('../js/tema.js');
+const {COLORS}=require('../js/core.js');
+const kon=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+const egne=['#ffff00','#eeeeee','#123456','#000000'];
 test('målfarver kan læses på hvid bund',()=>{
-  for(const c of [...Object.keys(TONER),'#ffff00','#eeeeee','#123456'])assert.ok(1.05/(lum(toneFor(c,false))+.05)>=4.5,c);
+  for(const c of [...Object.keys(TONER),...egne])assert.ok(kon(toneFor(c,false),'#ffffff')>=4.5,c);
 });
-test('mørkt tema beholder de gemte farver, og ugyldige røres ikke',()=>{
-  assert.equal(toneFor('#ffb547',true),'#ffb547');assert.equal(toneFor('var(--x)',false),'var(--x)');
+test('mørk tekst kan læses på alle farveflader, og målfarver kan ses på mørk bund',()=>{
+  for(const f in FLADER)for(const c of [...COLORS,...egne]){
+    assert.ok(kon(fillFor(c,f),INK)>=7,f+' '+c);assert.ok(kon(toneFor(c,true,f),'#15131b')>=4.5,f+' '+c);
+  }
+  assert.ok(kon(toneFor(NOGOAL,true),'#15131b')>=4.5);
 });
+test('hver farvekombination har otte forskellige målfarver',()=>{
+  for(const f in FLADER)assert.equal(new Set(COLORS.map(c=>fillFor(c,f))).size,COLORS.length,f);
+});
+test('farver, der ikke er hex, røres ikke',()=>assert.equal(toneFor('var(--x)',false),'var(--x)'));

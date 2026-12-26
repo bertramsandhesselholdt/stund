@@ -174,7 +174,7 @@ function goalStats(g){
   return {ts,once,chores,done,onTrack,pct,left:g.deadline?diff(today(),g.deadline):null};
 }
 const goalById=id=>DB.goals.find(g=>g.id===id);
-const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#3fd0ff'};
+const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#8d8a99'}; // grå (NOGOAL i tema.js), når opgaven ikke hører til et mål
 
 /* ---------- Dansk tekst -> opgave ----------
    "Støvsug hver 2. uge #lejlighed", "Ring til tandlægen i morgen kl 10", "Løb 30 min hver mandag" */
