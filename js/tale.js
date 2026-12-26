@@ -21,7 +21,7 @@ function normPlan(raw,goals=[]){
     const it={kind:x.type==='chore'?'chore':x.type==='buy'?'wish':'once',title,goals:[...new Set(list(x.goals).map(n=>ref.get(lowName(n))).filter(Boolean))]};
     if(it.kind==='wish')it.price=Math.max(0,Math.round(+x.price||0));
     else{
-      it.date=future(x.date);if(it.kind==='once'){it.guess=!!it.date&&x.day==='suggested';it.free=x.day==='none'&&!it.date;if(typeof x.event==='boolean')it.fixed=x.event}it.time=isTime(x.time)?x.time:'';it.dur=Math.max(0,Math.min(720,Math.round(+x.minutes||0)));
+      it.date=future(x.date);if(it.kind==='once'){it.guess=!!it.date&&x.day==='suggested';it.free=x.day==='none'&&!it.date;if(typeof x.event==='boolean')it.fixed=x.event}it.time=isTime(x.time)?x.time:'';if([1,2,3].includes(x.weight))it.weight=x.weight;it.dur=Math.max(0,Math.min(720,Math.round(+x.minutes||0)));
       if(it.kind==='chore'){it.every=Math.max(1,Math.min(365,Math.round(+x.every||1)));it.unit=['d','w','m'].includes(x.unit)?x.unit:'w';it.anchor=x.fixed?'fixed':'done'}
     }
     plan.items.push(it);
@@ -113,7 +113,7 @@ function applyChanges(db,changes,load){
     else if(c.do==='reopen'){if(t.kind==='chore')t.log=t.log.filter(x=>x.slice(0,10)!==T);else{t.done=false;t.doneAt=''}}
     else if(c.do==='length')t.dur=c.dur;
     else if(c.do==='note')t.note=[t.note,c.title].filter(Boolean).join('\n').slice(0,4000);
-    else if(c.do==='important'||c.do==='unimportant')t.prio=c.do==='important'?1:0;
+    else if(c.do==='important'||c.do==='unimportant'){t.prio=c.do==='important'?1:0;t.weight=c.do==='important'?3:1}
     else if(c.do==='goals'){const ids=db.goals.filter(g=>c.goals.includes(lowName(g.name))).map(g=>g.id);if(ids.length||!c.goals.length)t.goals=ids}
     else if(c.do==='repeat'){
       if(c.unit==='none'){if(t.kind==='chore')swap(normTask({...t,kind:'once',date:from}))}
@@ -194,7 +194,7 @@ const orNull=type=>({type:[type,'null']}),obj=properties=>({type:'object',proper
 const PLAN_SCHEMA=obj({
   goals:{type:'array',items:obj({name:{type:'string'},desc:{type:'string'},deadline:orNull('string')})},
   items:{type:'array',items:obj({type:{type:'string',enum:['task','chore','buy']},title:{type:'string'},goals:{type:'array',items:{type:'string'}},
-    day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},minutes:orNull('integer'),every:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
+    day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},weight:{type:'integer',enum:[1,2,3]},minutes:orNull('integer'),every:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
   changes:{type:'array',items:obj({task:{type:'string'},do:{type:'string',enum:DOES.tasks},day:{type:'string',enum:['said','suggested','none','same']},date:orNull('string'),time:orNull('string'),title:orNull('string'),
     goals:{type:'array',items:{type:'string'}},every:{type:'integer'},unit:{type:'string',enum:['d','w','m','none']},minutes:{type:'integer'}})},
   remember:{type:'array',items:{type:'string'}},
@@ -248,6 +248,7 @@ Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke
 - type "chore": gentages. Sæt every og unit (d=dag, w=uge, m=måned), fx hver 14. dag er every 2, unit "w". Siger personen en bestemt ugedag, så sæt fixed til true og date til den første dag, det gælder. Flere ugedage bliver til ét punkt pr. ugedag. "Tre gange om ugen" uden ugedage er every 2, unit "d".
 - type "buy": en ting, der skal købes, uden dag eller tidspunkt. Én ting pr. punkt. Med dag eller tidspunkt er det en task.
 "goals" på et punkt er navnene på de mål, det tydeligt hører til, skrevet præcis som ovenfor eller som i dine nye mål. Ellers en tom liste.
+"weight" er, hvor stor betydning det har for personen: 3 får tydelige følger, hvis det ikke bliver gjort (helbred, penge, studie, arbejde, frister), eller flytter et mål mærkbart, 2 er nyttigt, men kan vente lidt, og 1 er småting og rutiner. De fleste ting er 1 eller 2.
 "event" er true, når det hører til en bestemt dag og ikke giver mening at rykke, hvis det ikke blev nået, fx en fødselsdag, et møde eller en aftale. Ellers false.
 
 "changes" ændrer det, der står på listen. "task" er det korte navn, fx "T3":

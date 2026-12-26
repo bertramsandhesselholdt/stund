@@ -48,6 +48,7 @@ function everyText(c){
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
+          weight: betydning 1-3, sat af en selv eller Claude. Mangler den, regner js/vurder.js den ud
           chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
 const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
@@ -89,6 +90,7 @@ function normTask(t){
     goals:Array.isArray(t.goals)?[...new Set(t.goals.map(String))]:[],
     date:isDay(t.date)?t.date:'',time:isTime(t.time)?t.time:'',dur:Math.max(0,Math.min(720,+t.dur||0)),
     note:String(t.note||'').slice(0,4000),prio:[0,1,2].includes(+t.prio)?+t.prio:0,created:isDay(t.created)?t.created:today()};
+  if([1,2,3].includes(t.weight))o.weight=t.weight;
   if(o.kind==='chore'){
     o.every=Math.max(1,Math.min(365,Math.round(+t.every)||1));o.unit='dwm'.includes(t.unit)&&t.unit?t.unit:'w';
     o.anchor=t.anchor==='fixed'?'fixed':'done';o.start=isDay(t.start)?t.start:(o.date||today());
@@ -293,6 +295,10 @@ function parseClock(s){
 /* Købeliste: "Køb mælk", "Skal købe løbesko 900 kr", "Jeg ønsker mig AirPods" */
 const WISH_RE=/^\s*(?:(?:jeg\s+)?(?:skal\s+købe|ønsker\s+mig|vil\s+gerne\s+have|mangler)|husk\s+(?:at\s+)?(?:købe|køb)|køb\s*:|købe\s*:|køb|ønske\s*:)\s+/i;
 const isWishText=s=>WISH_RE.test(s||'');
+/* Kun en vare uden "køb" foran: "mælk og brød", "nye løbesko", "løbesko 900 kr" */
+const GOODS=new RegExp('^(?:(?:en|et|ny|nyt|nye|bedre|flere|mere|lidt|\\d+(?:\\s*(?:x|stk\\.?|liter|l|kg|g|pk\\.?|pakker|poser|flasker|dåser))?|en\\s+pakke|en\\s+pose)\\s+)*(?:(?:rug|fransk|hav(?:re)?|sød|skummet|let|mini|toilet|køkken|hud|sol|ansigts|hånd|tand|løbe|fodbold|vinter|sommer|gaming|computer|telefon|mobil|protein|opvaske?|vaske?|hånd)-?)?(?:mælk|brød|smør|ost|æg|kaffe|te|sukker|mel|ris|pasta|kød|kylling|fisk|skinke|bacon|yoghurt|skyr|gryn|havregryn|frugt|æbler?|bananer?|tomater?|agurk|løg|kartofler|gulerødder|salat|juice|sodavand|cola|øl|vin|slik|chips|papir|sæbe|shampoo|balsam|creme|tandpasta|børster?|deodorant|tabs|pulver|batterier|pærer|sko|støvler|sneakers|bukser|jeans|jakke|trøje|t-shirts?|skjorte|sokker|strømper|undertøj|hue|handsker|taske|rygsæk|høretelefoner|hovedtelefoner|headset|oplader|kabel|skærm|tastatur|mus|computer|telefon|covere?|stol|lampe|pude|dyne|håndklæder?|vitaminer|kreatin)$','i');
+const isGoods=s=>{const xs=parseWish(s).title.split(/\s*(?:,|\s+og\s+|\+)\s*/).filter(Boolean);return xs.length>0&&xs.every(x=>GOODS.test(x))};
+const isBuyText=s=>isWishText(s)||isGoods(s);
 function parseWish(raw,goals=[]){
   let text=' '+String(raw||'').replace(WISH_RE,'').replace(/\s+/g,' ').trim()+' ';
   const r={title:'',price:0,url:'',goals:[]};
@@ -312,7 +318,7 @@ const MORE='(?:mere|mindre|flere|færre|bedre|bedst|sundere|sjovere|stærkere|st
 const GOAL_RES=[
   'bliv(?:e)?\\s+(?!(?:hjemme|klippet|færdig|hentet|vaccineret|undersøgt|tjekket|her|der|oppe|længe)'+E+')\\S',
   'vær(?:e)?\\s+(?:en\\s+|et\\s+)?(?:'+MORE+'|god|rig|sund|stærk|glad|gældfri|uafhængig|økonomisk)',
-  'kunne\\s+\\S','(?:kom(?:me)?|være|holde\\s+mig)\\s+i\\s+(?:\\S+\\s+)?(?:form|balance)','kom(?:me)?\\s+ud\\s+af\\s+(?:min\\s+)?gæld',
+  '(?:bedre|stærkere|sundere)\\s+\\S','mere\\s+(?:styr|energi|søvn|motion|muskelmasse|ro|overskud)','kunne\\s+\\S','(?:kom(?:me)?|være|holde\\s+mig)\\s+i\\s+(?:\\S+\\s+)?(?:form|balance)','kom(?:me)?\\s+ud\\s+af\\s+(?:min\\s+)?gæld',
   'lær(?:e)?\\s+(?!(?:gloser|kapitel|side|replikker|talen|lektie\\S*|pensum)'+E+')\\S',
   'tabe?\\s+(?:mig|\\d|et\\s+par\\s+kilo)','tage?\\s+\\d+\\s*(?:kg|kilo)\\s+på','(?:gå|komme?)\\s+(?:ned|op)\\s+(?:i\\s+vægt|på\\s+\\d|under\\s+\\d)','veje?\\s+\\d+',
   '(?:bænke?|bænkpresse?|dødløfte?|squatte?|løfte?)\\s+\\d+','(?:tage?|lave?)\\s+\\d+\\s+(?:pull|push|chin|armbøj|armstræk)\\S*',
@@ -329,7 +335,7 @@ function parseGoal(raw){ // -> {goal: er det et mål?, name, deadline}. Navn og 
   const s=String(raw||'').replace(/\s+/g,' ').trim(),said=GOAL_SAID.test(s),core=s.replace(GOAL_SAID,'').replace(GOAL_LEAD,'');
   const p=parseText(core,[],true),all=parseText(core);
   const soon=p.date&&diff(today(),p.date)<=7; // det, der skal være klaret inden for en uge, er en opgave
-  const goal=!!core.trim()&&(said||!all.chore&&!all.time&&!soon&&GOAL_RES.some(r=>r.test(core)));
+  const goal=!!core.trim()&&(said||!all.chore&&!all.time&&!soon&&!isGoods(core)&&GOAL_RES.some(r=>r.test(core)));
   return {goal,name:p.title,deadline:p.date};
 }
 const sameGoal=(goals,name)=>goals.find(g=>!g.archived&&g.name.toLowerCase()===String(name).trim().toLowerCase());
@@ -366,4 +372,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,goalToTask,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};

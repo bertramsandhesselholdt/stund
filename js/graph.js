@@ -10,6 +10,7 @@ function mountGraph(root,{openTask,openGoal}){
     h('div',{class:'legend'},
       h('span',null,h('i',{style:{width:'14px',height:'14px',border:'2px solid var(--acc)'}}),'Mål'),
       h('span',null,h('i',{style:{width:'7px',height:'7px',background:'var(--acc)'}}),'Opgave'),
+      h('span',null,h('i',{style:{width:'13px',height:'13px',background:'var(--acc)'}}),'Betyder meget'),
       h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed var(--acc)'}}),'Gøremål'),
       h('span',null,h('i',{style:{width:'8px',height:'8px',background:tone('#ff6b8b'),borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb')));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen'))),panel);
@@ -26,7 +27,7 @@ function mountGraph(root,{openTask,openGoal}){
     DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:tone(g.color),label:g.name,r:15};byId.set(n.id,n);nodes.push(n)});
     DB.tasks.forEach(t=>{
       if(t.kind==='once'&&t.done&&!GRAPH.showDone)return;
-      const n={id:'t:'+t.id,type:'task',ref:t,color:tone(taskColor(t)),label:t.title,r:t.kind==='chore'?5.5:4.5,chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
+      const n={id:'t:'+t.id,type:'task',ref:t,color:tone(taskColor(t)),label:t.title,r:[0,3.4,5.6,10][taskWeight(t)],big:taskWeight(t)===3&&!(t.kind==='once'&&t.done),chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
       byId.set(n.id,n);nodes.push(n);
       t.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
     });
@@ -54,7 +55,7 @@ function mountGraph(root,{openTask,openGoal}){
       for(let j=i+1;j<N;j++){const b=nodes[j];let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2<1){dx=Math.random()-.5;dy=Math.random()-.5;d2=1}
         const qa=a.type==='goal'?9:1,qb=b.type==='goal'?9:1,f=Math.min(40,(160*qa*qb)/d2)*alpha,d=Math.sqrt(d2);
         const fx=dx/d*f,fy=dy/d*f;a.vx-=fx/qa;a.vy-=fy/qa;b.vx+=fx/qb;b.vy+=fy/qb}}
-    for(const l of links){const dx=l.t.x-l.s.x,dy=l.t.y-l.s.y,d=Math.sqrt(dx*dx+dy*dy)||1,want=l.t.r+38,f=(d-want)*.06*alpha;
+    for(const l of links){const dx=l.t.x-l.s.x,dy=l.t.y-l.s.y,d=Math.sqrt(dx*dx+dy*dy)||1,want=l.t.r+l.s.r+33,f=(d-want)*.06*alpha;
       l.s.vx+=dx/d*f;l.s.vy+=dy/d*f;l.t.vx-=dx/d*f*.15;l.t.vy-=dy/d*f*.15}
     const linked=nodes.filter(n=>!n.free);
     let R=120;linked.forEach(n=>{R=Math.max(R,Math.hypot(n.x,n.y)+60)});
@@ -113,14 +114,15 @@ function mountGraph(root,{openTask,openGoal}){
       }else if(n.type==='wish'){
         const r=n.r+1;ctx.fillStyle=n.color;ctx.beginPath();ctx.moveTo(n.x,n.y-r);ctx.lineTo(n.x+r,n.y);ctx.lineTo(n.x,n.y+r);ctx.lineTo(n.x-r,n.y);ctx.closePath();ctx.fill();
       }else{
-        ctx.fillStyle=n.late&&!n.done?tone('#ffb547'):n.color;ctx.beginPath();ctx.arc(n.x,n.y,n.chore?3.2:n.r,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=n.late&&!n.done?tone('#ffb547'):n.color;ctx.beginPath();if(n.big){const g=ctx.createRadialGradient(n.x,n.y,n.r*.6,n.x,n.y,n.r*2.2);g.addColorStop(0,ctx.fillStyle+'66');g.addColorStop(1,ctx.fillStyle+'00');const c=ctx.fillStyle;ctx.fillStyle=g;ctx.arc(n.x,n.y,n.r*2.2,0,Math.PI*2);ctx.fill();ctx.fillStyle=c;ctx.beginPath()}
+        ctx.arc(n.x,n.y,n.chore?n.r*.6:n.r,0,Math.PI*2);ctx.fill();
         if(n.chore){ctx.strokeStyle=n.color;ctx.lineWidth=1.3;ctx.setLineDash([2.5,2]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+1.5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
       }
     }
     // etiketter
     ctx.textAlign='center';ctx.textBaseline='top';
     for(const n of nodes){
-      const show=n.type==='goal'||V.k>1.25||near.has(n);if(!show)continue;
+      const show=n.type==='goal'||n.big&&V.k>.3||V.k>1.25||near.has(n);if(!show)continue;
       ctx.globalAlpha=(n.done?.45:1)*(dimmed(n)?.3:1);
       const fs=(n.type==='goal'?13:11)/Math.max(.8,Math.min(1.6,V.k));
       ctx.font=(n.type==='goal'?'600 ':'')+fs+'px Figtree,-apple-system,system-ui,sans-serif';

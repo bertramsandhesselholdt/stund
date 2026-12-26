@@ -601,6 +601,8 @@ dialog.sheet{overscroll-behavior:contain}
 .chips.scroll .chip{flex:none;min-height:2.3rem;padding:.3rem .8rem;font-size:.88rem}
 .qakind{display:grid;grid-template-columns:repeat(3,1fr);margin:0 .3rem}
 .qakind button{min-height:2.4rem;padding:.3rem .5rem}
+.chips button.chip.what{border-style:dashed;background:none}
+.chips button.chip.what::after{content:'Ret';margin-left:.35rem;font-weight:700;text-decoration:underline;text-underline-offset:.15em}
 .chip.seen{border-style:dashed;color:var(--ink)}
 .qasaid{display:flex;align-items:center;gap:.35rem;padding:0 .6rem;font-size:.86rem;color:var(--ok)}
 .qasaid:empty{display:none}

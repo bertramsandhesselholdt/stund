@@ -502,19 +502,14 @@ function openWish(w){
   if(!dlg.open)dlg.showModal();
 }
 
-function addAim(line,o={}){ // lægger linjen ind som mål, hvis den er et, eller hvis man selv har valgt det (o.force)
-  const g=parseGoal(line);if(!g.goal&&!o.force)return false;
-  if(!sameGoal(DB.goals,g.name)){const x=normGoal({id:uid(),name:g.name,desc:o.desc,deadline:o.deadline??g.deadline,color:COLORS[DB.goals.length%COLORS.length],created:today()});if(x)DB.goals.push(x)}
-  return true;
-}
 function quickAdd(text,goals=[]){
   const lines=String(text).split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  if(!lines.length)return [];
-  const made=[],aims=[];
-  commit(()=>lines.forEach(l=>{if(!goals.length&&addAim(l)){aims.push(l);return}const p=parseText(l,DB.goals);const gs=[...new Set([...goals,...p.goals])],d=thinkDay(l,p,gs),t=fromParsed(p,{goals:gs,date:d,...(p.date?{}:{picked:d})});DB.tasks.push(t);FRESH.add(t.id);made.push(t)}),lines.length>1?lines.length+' ting tilføjet':'Tilføjet');
-  if(aims.length===1&&lines.length===1)$('#toast span').textContent='Nyt mål · '+parseGoal(aims[0]).name;
-  if(made.length===1&&!aims.length&&made[0].kind==='once'&&made[0].date)$('#toast span').textContent='Tilføjet · '+relDay(made[0].date);
-  return made;
+  if(!lines.length)return;
+  let made=[];
+  commit(()=>{made=lines.map(l=>addAuto(l,{goals})).filter(Boolean)},lines.length>1?lines.length+' ting tilføjet':'Tilføjet');
+  if(!made.length)toast('Det mål har du allerede.');
+  else if(lines.length===1){const [m]=made,x=JSON.parse(m.was);$('#toast span').textContent=m.kind==='goal'?'Nyt mål · '+x.name:m.kind==='wish'?'Sat på købelisten':'Tilføjet'+(x.date?' · '+relDay(x.date):'')}
+  think(made);
 }
 function fromParsed(p,extra={}){
   const base={id:uid(),title:p.title,goals:p.goals,time:p.time,dur:p.dur,created:today()};
@@ -527,11 +522,12 @@ function openTask(t,preset={},added=0){
   const st=t?{...t,goals:[...t.goals],date:t.kind==='chore'?dueOf(t):t.date}:{kind:preset.kind||'once',title:'',goals:preset.goals||[],date:preset.date||'',time:preset.time||'',dur:0,every:1,unit:'w',anchor:'done',note:'',prio:0};
   const touched=new Set(Object.keys(preset));
   if(preset.kind)touched.add('kind');
-  let dtBox,timeRow,goalField;
+  let dtBox,timeRow,goalField,weightField,fix=!!preset.kind; // fix: valget af opgave, mål eller køb er foldet ud
   const head3=h('h3',null,isNew?'Ny opgave':t.kind==='chore'?'Gøremål':'Opgave');
-  const title=h(isNew?'textarea':'input',{class:'big',rows:isNew?2:null,value:st.title,placeholder:isNew?'Skriv en opgave eller et mål':'',required:true,'aria-label':'Titel'});
+  const title=h(isNew?'textarea':'input',{class:'big',rows:isNew?2:null,value:st.title,placeholder:isNew?'Skriv hvad som helst':'',required:true,'aria-label':'Titel'});
   const pv=h('div',{class:'preview'});
-  const kindSeg=h('div',{class:'seg'});
+  const kindSeg=h('div',{class:'seg'}),kindBtn=h('button',{type:'button',class:'chip what',onclick:()=>{fix=!fix;drawKind()}}),weightSeg=h('div',{class:'seg'});
+  const drawWeight=()=>weightSeg.replaceChildren(...[1,2,3].map(n=>h('button',{type:'button','aria-pressed':(st.weight||taskWeight(st))===n,onclick:()=>{st.weight=n;st.prio=n===3?st.prio:0;touched.add('weight');drawWeight()}},WEIGHTS[n])));
   const every=h('input',{type:'number',min:1,max:365,value:st.every,style:{width:'5rem',flex:'none'},'aria-label':'Interval'});
   const unit=h('select',{'aria-label':'Enhed'},Object.entries(UNIT).map(([k,v])=>h('option',{value:k,selected:st.unit===k},v[1])));
   const anchorSeg=h('div',{class:'seg'});
@@ -557,10 +553,12 @@ function openTask(t,preset={},added=0){
   const drawKind=()=>{
     kindSeg.replaceChildren(...[['once','Opgave'],['chore','Gøremål'],...(isNew||t.kind==='once'?[['goal','Mål']]:[]),...(isNew?[['wish','Køb']]:[])].map(([k,l])=>h('button',{type:'button','aria-pressed':st.kind===k,onclick:()=>{
       if(!isNew&&t.picked===t.date&&!touched.has('date'))date.value=k==='goal'?'':t.date; // Jarvis' eget forslag er ikke en deadline
-      st.kind=k;touched.add('kind');live();drawKind()}},k==='chore'?svg(I.rep,'rep'):k==='wish'?svg(I.cart,'rep'):k==='goal'?svg(I.goal,'rep'):null,' ',l)));
+      st.kind=k;fix=false;touched.add('kind');live();drawKind()}},k==='chore'?svg(I.rep,'rep'):k==='wish'?svg(I.cart,'rep'):k==='goal'?svg(I.goal,'rep'):null,' ',l)));
     anchorSeg.replaceChildren(...[['done','Regn fra sidst gjort'],['fixed','Fast rytme']].map(([k,l])=>h('button',{type:'button','aria-pressed':st.anchor===k,onclick:()=>{st.anchor=k;drawKind()}},l)));
-    if(isNew)head3.textContent=st.kind==='wish'?'Ny ting at købe':st.kind==='chore'?'Nyt gøremål':st.kind==='goal'?'Nyt mål':'Ny opgave';
-    const aim=st.kind==='goal';timeRow.hidden=goalField.hidden=aim;
+    if(isNew)head3.textContent=st.kind==='wish'?'Ny ting at købe':st.kind==='chore'?'Nyt gøremål':st.kind==='goal'?'Nyt mål':title.value.trim()?'Ny opgave':'Tilføj';
+    const aim=st.kind==='goal';timeRow.hidden=goalField.hidden=aim;if(weightField)weightField.hidden=aim;
+    if(kindBtn.parentNode)kindBtn.parentNode.hidden=!isNew||!title.value.trim();kindSeg.hidden=isNew&&!fix;kindBtn.setAttribute('aria-expanded',String(fix));
+    if(isNew){const p=parseText(title.value.split('\n')[0],DB.goals);kindBtn.textContent=(st.kind==='chore'?'Gøremål':KINDNAME[st.kind==='once'?'task':st.kind])+(aim||st.kind==='wish'?'':' · '+WEIGHTS[taskWeight({title:p.title,goals:st.goals,dur:+dur.value,kind:st.kind})].toLowerCase()+' betydning')}
     date.redraw();choreBox.hidden=st.kind!=='chore';wishBox.hidden=st.kind!=='wish';dtBox.hidden=st.kind==='wish';dateLab.textContent=st.kind==='chore'?(isNew?'Første gang':'Næste gang'):aim?'Deadline (valgfri)':'Dato';drawFix();
   };
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];touched.add('goals');drawGoals()}},h('i'),g.name)),
@@ -571,7 +569,7 @@ function openTask(t,preset={},added=0){
     const p=parseText(title.value.split('\n')[0],DB.goals);
     const first=title.value.split('\n')[0];
     const aim=parseGoal(first);
-    if(!touched.has('kind'))st.kind=aim.goal&&!(preset.goals||[]).length?'goal':isWishText(first)&&!p.date&&!p.time&&!p.chore?'wish':p.chore?'chore':'once';
+    if(!touched.has('kind'))st.kind=aim.goal&&!(preset.goals||[]).length?'goal':isBuyText(first)&&!p.date&&!p.time&&!p.chore?'wish':p.chore?'chore':'once';
     if(st.kind==='wish'){
       const w=parseWish(first,DB.goals);
       if(!touched.has('price'))price.value=w.price||'';
@@ -618,10 +616,11 @@ function openTask(t,preset={},added=0){
   const form=h('form',{method:'dialog'},
     h('header',null,head3,h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
     title,isNew?pv:null,
-    kindSeg,choreBox,
+    h('div',{class:'chips'},kindBtn),kindSeg,choreBox,
     wishBox,
     dtBox=h('div',{class:'field'},dateLab,date.el,timeRow=h('div',{class:'dtrow'},h('div',{class:'field'},h('span',{class:'label'},'Tid'),time.el),h('label',{class:'field'},h('span',{class:'label'},'Længde'),dur)),fixSeg),
     goalField=h('div',{class:'field'},h('span',{class:'label'},'Mål'),goalsBox),
+    isNew?null:(weightField=h('div',{class:'field'},h('span',{class:'label'},'Betydning'),weightSeg)),
     extras,
     isNew?null:placeRow(t),
     !isNew&&due(t)&&!(t.kind==='once'&&t.done)?calButtons(t):null,
@@ -637,26 +636,23 @@ function openTask(t,preset={},added=0){
   form.addEventListener('submit',e=>{
     e.preventDefault();const again=more;
     const vals={kind:st.kind,goals:st.goals,date:date.value,time:time.value,dur:+dur.value,every:+every.value,unit:unit.value,anchor:st.anchor,note:note.value,fixed:st.fixed};
-    if(isNew&&st.kind==='wish'){
-      const lines=title.value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
-      if(!again)dlg.close();
-      commit(()=>lines.forEach((l,i)=>{
-        const w=parseWish(l,DB.goals);if(!w.title)return;
-        const x=normWish({...w,id:uid(),created:today(),note:i?'':note.value,price:i?w.price:+price.value||0,url:i?w.url:link.value,goals:[...new Set([...(i?preset.goals||[]:st.goals),...w.goals])]});
-        if(x)DB.wishes.push(x);
-      }),lines.length>1?lines.length+' ting sat på købelisten':'Sat på købelisten');after(again,lines.length);
-      return;
-    }
     if(isNew){
-      const lines=title.value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
-      if(st.kind==='goal'&&sameGoal(DB.goals,parseGoal(lines[0]).name)&&lines.length===1){pv.replaceChildren(h('span',{class:'chip',role:'status'},'Det mål har du allerede'));return}
+      const lines=title.value.split('\n').map(s=>s.trim()).filter(Boolean),first=lines[0],kind=st.kind==='chore'||st.kind==='once'?'task':st.kind;if(!lines.length)return;
+      if(kind==='goal'&&lines.length===1&&sameGoal(DB.goals,parseGoal(first).name)){pv.replaceChildren(h('span',{class:'chip',role:'status'},'Det mål har du allerede'));return}
       if(!again)dlg.close();
+      const own=touched.has('date')?date.value:null,goals=preset.goals||[],made=[]; // own: en dag, man selv har valgt
       commit(()=>lines.forEach((l,i)=>{
-        if(i?!(preset.goals||[]).length&&addAim(l):st.kind==='goal'&&addAim(l,{force:true,deadline:date.value,desc:note.value}))return;
-        const p=parseText(l,DB.goals);
-        const x=i===0?normTask({id:uid(),created:today(),title:p.title,...vals,...(guessed()?{picked:vals.date}:{}),start:vals.date||today(),prio:0,goals:[...new Set([...vals.goals,...p.goals])]}):fromParsed(p,{goals:[...new Set([...(preset.goals||[]),...p.goals])],...(d=>({date:d,...(p.date||preset.date?{}:{picked:d})}))(p.date||preset.date||thinkDay(l,p))});
-        if(x){DB.tasks.push(x);FRESH.add(x.id)}
-      }),lines.length>1?lines.length+' ting tilføjet':st.kind==='goal'?'Mål oprettet':'Tilføjet');after(again,lines.length);
+        if(i&&preset.kind==='wish'){const w=makeItem(l,'wish',{goals});if(w){DB.wishes.push(w);made.push(noted('wish',w,l,{goals,sure:true}))}return}
+        if(i){made.push(addAuto(l,{goals,when:preset.date||null}));return}
+        const p=parseText(l,DB.goals),w=parseWish(l,DB.goals);
+        const x=kind==='wish'?normWish({...w,id:uid(),created:today(),note:note.value,price:+price.value||0,url:link.value,goals:[...new Set([...st.goals,...w.goals])]})
+          :kind==='goal'?(g=>g&&normGoal({...g,deadline:date.value,desc:note.value}))(makeItem(l,'goal'))
+          :normTask({id:uid(),created:today(),title:p.title,...vals,...(guessed()?{picked:vals.date}:{}),start:vals.date||today(),prio:0,goals:[...new Set([...vals.goals,...p.goals])]});
+        if(!x)return;
+        DB[LIST[kind]].push(x);if(kind==='task')FRESH.add(x.id);
+        made.push(noted(kind,x,l,{when:own,goals:st.goals,sure:touched.has('kind')||!!note.value.trim()}));
+      }),lines.length>1?lines.length+' ting tilføjet':kind==='goal'?'Mål oprettet':kind==='wish'?'Sat på købelisten':'Tilføjet');after(again,lines.length);
+      think(made);
       return;
     }
     if(!title.value.trim())return;
@@ -667,7 +663,7 @@ function openTask(t,preset={},added=0){
     }
     commit(()=>{
       const i=DB.tasks.findIndex(x=>x.id===t.id);
-      const o={...t,...vals,title:title.value};
+      const o={...t,...vals,title:title.value,...(touched.has('weight')?{weight:st.weight,prio:st.prio}:{})};
       if(o.kind==='chore'){
         if(t.kind!=='chore'){o.start=vals.date||today();o.log=t.done?[t.doneAt||nowStamp()]:[]}
         else if(vals.date&&vals.date!==dueOf(t)){if(!lastDone(t))o.start=vals.date;else o.next=vals.date}
@@ -677,7 +673,7 @@ function openTask(t,preset={},added=0){
       if(n)DB.tasks[i]=n;
     },'Gemt');
   });
-  dlg.replaceChildren(form);drawKind();drawGoals();live();plural();
+  dlg.replaceChildren(form);drawKind();drawGoals();drawWeight();live();plural();
   if(!dlg.open)dlg.showModal();
   if(isNew)title.focus();
 }
@@ -739,7 +735,7 @@ function viewSettings(){
       soundPanel(),
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
       h('div',{class:'panel'},h('h2',null,'AI'),
-        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Det ved jeg om dig”. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
+        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du tilføjer noget, sendes teksten til Anthropic sammen med navnene på dine mål og det, Jarvis ved om dig, så Claude kan vurdere, hvad det er, og hvor meget det betyder. De åbne opgaver, du har i forvejen, vurderes på samme måde. Det kan slås fra under “Det må Jarvis gøre selv”. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Det ved jeg om dig”. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
       earPanel(),
       h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
@@ -847,7 +843,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();startRating();pushCheck();if(!session())rollOver();
+render();incoming();loadSkak();startSync();setTimeout(weighOld,6000);startRating();pushCheck();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
