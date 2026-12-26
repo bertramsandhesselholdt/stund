@@ -88,9 +88,9 @@ const writeLS=(k,v)=>{if(v==null)localStorage.removeItem(k);else localStorage.se
 const syncReady=()=>/^https:\/\/|^http:\/\/localhost/.test(SUPABASE.url)&&!!SUPABASE.key;
 const session=()=>readLS(SES);
 const Sync={state:'',error:'',last:'',choose:null,running:false,again:false,timer:0};
-const emptyState=user=>({user,base:{},cursor:'',v:2});
+const emptyState=user=>({user,base:{},cursor:'',v:3});
 const loadState=user=>{const s=readLS(BASE);if(!s||s.user!==user||!s.base)return emptyState(user);
-  if(s.v!==2){s.v=2;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
+  if(s.v!==3){s.v=3;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
   return s};
 
 function syncGuard(){ // kører lige efter loadDB: er de lokale data væk eller ødelagte, må det aldrig ligne, at alt er slettet

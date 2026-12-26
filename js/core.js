@@ -44,7 +44,7 @@ function everyText(c){
 }
 
 /* ---------- Datamodel ----------
-   goal: {id,name,desc,deadline,color,created,archived}
+   goal: {id,name,desc,deadline,color,created,archived,rating}  rating: {from,to} eller false, se js/rating.js
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
@@ -78,11 +78,13 @@ function normWish(w){
     ...(w.ai&&typeof normAI==='function'&&normAI(w.ai)?{ai:normAI(w.ai)}:{})};
 }
 
+const isElo=n=>Number.isInteger(n)&&n>=100&&n<=3500;
 function normGoal(g){
   if(!g||typeof g.name!=='string'||!g.name.trim())return null;
   return {id:String(g.id||uid()),name:g.name.trim().slice(0,120),desc:String(g.desc||'').slice(0,2000),
     deadline:isDay(g.deadline)?g.deadline:'',color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:COLORS[0],
-    created:isDay(g.created)?g.created:today(),archived:!!g.archived};
+    created:isDay(g.created)?g.created:today(),archived:!!g.archived,
+    ...(g.rating===false?{rating:false}:g.rating&&isElo(g.rating.from)&&isElo(g.rating.to)&&g.rating.from<g.rating.to?{rating:{from:g.rating.from,to:g.rating.to}}:{})};
 }
 function normTask(t){
   if(!t||typeof t.title!=='string'||!t.title.trim())return null;
@@ -165,8 +167,9 @@ function goalStats(g){
   const done=once.filter(t=>t.done).length;
   const onTrack=chores.filter(t=>{const d=due(t);return !d||d>=today()}).length;
   const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(onTrack/chores.length);
-  const pct=parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
-  return {ts,once,chores,done,onTrack,pct,left:g.deadline?diff(today(),g.deadline):null};
+  const r=typeof ratingGoal==='function'?ratingGoal(g):null; // skakmål følger ratingen, ikke opgaverne
+  const pct=r?ratingPct(r,Rate.now):parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
+  return {ts,once,chores,done,onTrack,pct,rating:r,left:g.deadline?diff(today(),g.deadline):null};
 }
 const goalById=id=>DB.goals.find(g=>g.id===id);
 const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#8d8a99'}; // grå (NOGOAL i tema.js), når opgaven ikke hører til et mål
