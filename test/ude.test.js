@@ -25,6 +25,10 @@ test('vejr: udendørs ting får en bedre dag, resten bliver liggende',()=>{
   for(const s of ['Køb løbesko','Løb på løbebånd','Bestil haveslange'])assert(!outside({title:s}),s);
   for(const s of ['Slå græsset','Cykeltur','Løb 5 km'])assert(outside({title:s}),s);
 });
+test('dagens vejr passer til, hvor meget det regner',()=>{
+  const code=(c,rain,chance=80)=>readWeather({daily:{time:[T],weather_code:[c],precipitation_sum:[rain],precipitation_probability_max:[chance]}}).days[T].code;
+  assert.deepEqual([code(51,.7,16),code(51,.4),code(51,1.9),code(53,9.8),code(73,.6),code(61,5,10),code(95,0),code(0,0)],[3,3,51,61,73,3,95,0]);
+});
 test('strøm: billigste timer i dagtimerne, også når priserne kommer i kvarter',()=>{
   const p=readPower([price(T,i=>i===3?.01:i>=12&&i<15?.2:i>=17&&i<20?2:1)]);
   const lo=powerWindow(p,{from:T+'T11'}),hi=powerWindow(p,{from:T+'T11',high:true});

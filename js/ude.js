@@ -8,10 +8,12 @@ if(typeof module!=='undefined')Object.assign(globalThis,require('./core.js'),req
 const WMO=[[0,'klart','☀️'],[1,'mest klart','🌤️'],[2,'let skyet','⛅'],[3,'overskyet','☁️'],[48,'tåge','🌫️'],[57,'støvregn','🌦️'],[67,'regn','🌧️'],[77,'sne','🌨️'],[82,'byger','🌦️'],[86,'snebyger','🌨️'],[99,'torden','⛈️']];
 const skyOf=c=>{const x=WMO.find(x=>c<=x[0])||WMO[3];return {text:x[1],icon:x[2]}};
 const numOr=v=>typeof v==='number'&&isFinite(v)?v:null;
+/* Dagens kode er den værste time, så lidt støvregn om natten ville give regn hele dagen, og 10 mm støvregn ville lyde af ingenting */
+const dayCode=(c,rain,chance)=>c<51||c>86?c:chance!=null&&chance<30||c<71&&rain<1?3:c<=57&&rain>=2?61:c;
 function readWeather(j){ // svaret fra Open-Meteo -> {days:{dato:{...}}, hours:{'YYYY-MM-DDTHH':{temp,rain,code}}}
   const d=j&&j.daily,o={days:{},hours:{}};if(!d||!Array.isArray(d.time))throw new Error('Uventet svar om vejret.');
   const at=(k,i)=>numOr((d[k]||[])[i]),H=j.hourly||{};
-  d.time.forEach((t,i)=>{if(isDay(t))o.days[t]={code:at('weather_code',i)??3,max:at('temperature_2m_max',i),min:at('temperature_2m_min',i),rain:at('precipitation_sum',i)??0,chance:at('precipitation_probability_max',i),wind:at('wind_speed_10m_max',i)??0}});
+  d.time.forEach((t,i)=>{if(isDay(t))o.days[t]={code:dayCode(at('weather_code',i)??3,at('precipitation_sum',i)??0,at('precipitation_probability_max',i)),max:at('temperature_2m_max',i),min:at('temperature_2m_min',i),rain:at('precipitation_sum',i)??0,chance:at('precipitation_probability_max',i),wind:at('wind_speed_10m_max',i)??0}});
   (H.time||[]).forEach((t,i)=>o.hours[String(t).slice(0,13)]={temp:numOr((H.temperature_2m||[])[i]),rain:numOr((H.precipitation||[])[i])??0,code:numOr((H.weather_code||[])[i])??3});
   return o;
 }
