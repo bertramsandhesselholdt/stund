@@ -169,7 +169,6 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 .sheet header{display:flex;align-items:center;gap:.6rem}
 .sheet header h3{flex:1;margin:0;font-size:1.6rem;font-weight:900;letter-spacing:-.035em}
 .sheet .big{font-size:1.15rem;padding:.8rem .9rem}
-.preview{display:flex;flex-wrap:wrap;gap:.35rem;min-height:1.6rem}
 .sheet .acts{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 .sheet .acts .grow{margin-right:auto}
 .hint{border:1px dashed var(--line2);border-radius:10px;padding:.55rem .75rem;color:var(--acc2);font-size:.88rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
@@ -266,6 +265,7 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 
 /* ---------- Toast ---------- */
 #toast{width:max-content;position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(5.6rem + env(safe-area-inset-bottom));display:flex;align-items:center;gap:.8rem;padding:.55rem .6rem .55rem 1rem;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);max-width:calc(100vw - 2rem)}
+#toast .btn.ghost{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 @media(min-width:900px){#toast{bottom:1.5rem}}
 
 .settings .panel{display:grid;gap:.8rem;align-content:start}
@@ -595,15 +595,9 @@ dialog.sheet{overscroll-behavior:contain}
 .qaadd svg{width:1.4rem;height:1.4rem}
 .qaadd:disabled{opacity:.35;box-shadow:none;cursor:default}
 .qaadd:not(:disabled):active{transform:scale(.88)}
-.qachips{display:grid;gap:.45rem;min-width:0}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:.15rem .3rem}
 .chips.scroll::-webkit-scrollbar{display:none}
 .chips.scroll .chip{flex:none;min-height:2.3rem;padding:.3rem .8rem;font-size:.88rem}
-.qakind{display:grid;grid-template-columns:repeat(3,1fr);margin:0 .3rem}
-.qakind button{min-height:2.4rem;padding:.3rem .5rem}
-.chips button.chip.what{border-style:dashed;background:none}
-.chips button.chip.what::after{content:'Ret';margin-left:.35rem;font-weight:700;text-decoration:underline;text-underline-offset:.15em}
-.chip.seen{border-style:dashed;color:var(--ink)}
 .qasaid{display:flex;align-items:center;gap:.35rem;padding:0 .6rem;font-size:.86rem;color:var(--ok)}
 .qasaid:empty{display:none}
 .qasaid svg{width:1rem;height:1rem}

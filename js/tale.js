@@ -504,7 +504,7 @@ function openTale(text='',auto=false){
     h('small',null,'Fx “ryk det, jeg ikke nåede”, “jeg skal ringe til banken og købe mælk”, “husk, at jeg helst træner om morgenen” eller “hvad skal jeg i morgen?”')));
   const away=()=>{if(document.hidden&&rec){talk=sendAfter=false;if(stop)stop(true);Mic.close();Voice.hush()}}; // mikrofonen er aldrig åben i baggrunden
   document.addEventListener('visibilitychange',away);
-  draftClear();
+  DRAFT.text='';
   drawActs();dlg.replaceChildren(f);
   if(!dlg.open)dlg.showModal();
   dlg.addEventListener('close',()=>{ctl.abort();if(stop)stop(true);Mic.close();document.removeEventListener('visibilitychange',away);Voice.hush();render()},{once:true});

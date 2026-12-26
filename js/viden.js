@@ -120,7 +120,7 @@ function ideaCard(){
   const btn=(l,fn,main)=>h('button',{type:'button',class:'btn sm'+(main?'':' ghost'),onclick:fn},l),task=x=>DB.tasks.find(t=>t.id===x.task);
   const acts=x=>{
     if(x.kind==='full')return [btn(x.tasks.length===1?'Ryk 1 ting':'Ryk '+x.tasks.length+' ting',()=>commit(()=>{x.tasks.forEach(id=>{const t=DB.tasks.find(t=>t.id===id);if(t)t.date=t.picked=laterDay(t,planLoad(),DB.goals)})},x.tasks.length+' ting rykket'),true)];
-    if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openTask(null,{goals:[g.id]}),true)]}
+    if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openAdd({goals:[g.id]}),true)]}
     if(x.kind==='stuck')return [getKey()?btn('Del den op',()=>{const s=task(x).title;hush(x.key,14);saveDB();syncSoon();openTale('Del “'+s+'” op i små skridt, så jeg kommer i gang.',true)},true):btn('Åbn den',()=>openTask(task(x)),true),
       btn('Tag dagen af',()=>commit(()=>{const t=task(x);t.date='';delete t.picked;hush('uden:'+t.id,14)},'Ligger under “Når der er tid”'))];
     if(x.kind==='pace')return [btn('Ret til '+everyText(x),()=>commit(()=>Object.assign(task(x),{every:x.every,unit:x.unit}),'Rettet til '+everyText(x)),true)];
