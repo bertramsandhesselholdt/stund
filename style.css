@@ -720,14 +720,10 @@ form.tale .talestate:empty{display:none}
 .mayrow[aria-checked=true] i::after{transform:translateX(1.1rem);background:var(--acc)}
 a.btn{text-decoration:none}
 
-/* ---------- Udenfor: vejr og GitHub ---------- */
+/* ---------- Åbne ændringer på GitHub ---------- */
 .ude{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:.4rem;margin:-.4rem 0 1rem}
 .ude:empty{display:none}
 .ude .chip{min-height:2.2rem;cursor:pointer}
-.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;text-align:center}
-.wdays div{display:grid;gap:.15rem;justify-items:center;padding:.4rem 0;border-radius:14px;background:var(--so)}
-.wdays b{font-size:.8rem;font-weight:600;color:var(--mut)}
-.wdays small{font-size:.8rem;white-space:nowrap}
 .mday.holi:not(.today)>b,.cal .heads .holi:not(.today) b{color:var(--warm)}
 .holiname{display:block;color:var(--warm);margin:-.3rem 0 .4rem}
 
