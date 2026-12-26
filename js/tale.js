@@ -220,7 +220,7 @@ function context(db,names,load,learn=true){
     wishes:lines(db.wishes.filter(w=>!w.got).slice(0,60).map(w=>shortName(names,'K',w.id)+': '+JSON.stringify(w.title))),
     memory:lines((db.settings.memory||[]).map(m=>shortName(names,'M',m.id)+': '+JSON.stringify(m.text))),
     seen:lines([...patterns(db.tasks),...ideas(db,load).slice(0,4).map(x=>x.text)]),
-    world:typeof Out==='undefined'?'':outFacts(Out)};
+    holidays:typeof holiFacts==='undefined'?'':holiFacts()};
 }
 function planPrompt(load=()=>0,c={}){
   const T=today(),n=new Date(),days=Array.from({length:21},(_,i)=>{const d=addDays(T,i),n=load(d);return WD[dt(d).getDay()]+' '+d+(n?` (${n} ting)`:'')}).join(', ');
@@ -238,9 +238,8 @@ Det, personen har fortalt om sig selv:
 ${c.memory||'ingen'}
 Det, appen har set:
 ${c.seen||'ingen'}
-Udenfor (vejr og helligdage):
-${c.world||'ukendt'}
-Brug vejret, når noget skal gøres udenfor. Er vejret ukendt, så sig, at det kan slås til under Mere → Forbindelser.
+Helligdage de næste tre uger:
+${c.holidays||'ingen'}
 
 Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke op.
 

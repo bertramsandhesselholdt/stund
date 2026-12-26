@@ -53,14 +53,9 @@ const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
 /* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må}
-   ude: {by,github} hvad der hentes udefra, se js/ude.js.
+   ude: {github} hvad der hentes udefra, se js/ude.js.
    Tomme felter udelades, så en enhed uden dem ikke ser ud til at have slettet dem. */
-function normUde(u){
-  u=u&&typeof u==='object'?u:{};const o={},b=u.by;
-  if(b&&typeof b.name==='string'&&Math.abs(b.lat)<=90&&Math.abs(b.lon)<=180)o.by={name:b.name.slice(0,80),lat:+b.lat,lon:+b.lon};
-  if(u.github===false)o.github=false;
-  return o;
-}
+const normUde=u=>u&&u.github===false?{github:false}:{};
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
   const {memory,quiet,may,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
