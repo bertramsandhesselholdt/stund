@@ -178,6 +178,7 @@ function localTurn(text,db){ // {plan,changes,reply}
     const c=localCommand(s,db.tasks);
     if(c){changes.push(...c.changes);if(c.miss)miss.push(c.miss)}
     else if(MISSED.test(s)&&changes.length)continue; // "dem har jeg ikke nået" efter "ryk de her"
+    else if(tellIn(s))facts.push(s.trim());
     else rest.push(s);
   }
   return {plan:localPlan(rest.join('\n'),db.goals.filter(g=>!g.archived)),changes,facts,reply:miss.length?'Jeg kunne ikke finde noget, der passer til “'+miss[0]+'”.':''};
