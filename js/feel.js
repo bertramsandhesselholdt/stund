@@ -84,7 +84,7 @@ function uncheckFx(el){
 }
 function celebrate(){ // dagens sidste ting er klaret
   chime(SND.all,.05);buzz([15,60,15,60,30]);
-  setTimeout(()=>{const r=document.querySelector('.hud .ring');if(!r)return;r.classList.add('full');sparks(r,'#4cf0b8',26,80)},700);
+  setTimeout(()=>{const r=document.querySelector('.hud .orb');if(!r)return;r.classList.add('full');sparks(r,'#4cf0b8',26,80)},700);
 }
 function goalLift(t,before){ // "Komme i form 40 % → 60 %"
   for(const id of t.goals){const g=goalById(id);if(!g)continue;const now=goalStats(g).pct;if(now>before[id])return g.name+' '+before[id]+' % → '+now+' %'}

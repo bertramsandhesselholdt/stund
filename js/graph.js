@@ -8,14 +8,14 @@ function mountGraph(root,{openTask,openGoal}){
   panel.append(cv,
     h('div',{class:'tools'},doneBtn,h('button',{class:'btn sm',onclick:()=>{fit();draw()}},'Centrér'),h('button',{class:'btn sm',onclick:()=>openGoal2()},'+ Mål')),
     h('div',{class:'legend'},
-      h('span',null,h('i',{style:{width:'14px',height:'14px',border:'2px solid #3fd0ff',boxShadow:'0 0 8px #3fd0ff'}}),'Mål'),
-      h('span',null,h('i',{style:{width:'7px',height:'7px',background:'#3fd0ff'}}),'Opgave'),
-      h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed #3fd0ff'}}),'Gøremål'),
-      h('span',null,h('i',{style:{width:'8px',height:'8px',background:'#ff6b8b',borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb')));
+      h('span',null,h('i',{style:{width:'14px',height:'14px',border:'2px solid var(--acc)'}}),'Mål'),
+      h('span',null,h('i',{style:{width:'7px',height:'7px',background:'var(--acc)'}}),'Opgave'),
+      h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed var(--acc)'}}),'Gøremål'),
+      h('span',null,h('i',{style:{width:'8px',height:'8px',background:tone('#ff6b8b'),borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb')));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen'))),panel);
   const openGoal2=()=>window.openGoal&&window.openGoal();
 
-  const ctx=cv.getContext('2d');
+  const ctx=cv.getContext('2d'),dark=temaDark();
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W=0,H=0,dpr=1,nodes=[],links=[],alpha=1,raf=0,hover=null;
   const V=GRAPH.view||(GRAPH.view={x:0,y:0,k:1,fitted:false});
@@ -23,16 +23,16 @@ function mountGraph(root,{openTask,openGoal}){
   function build(){
     nodes=[];links=[];
     const byId=new Map();
-    DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:g.color,label:g.name,r:15};byId.set(n.id,n);nodes.push(n)});
+    DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:tone(g.color),label:g.name,r:15};byId.set(n.id,n);nodes.push(n)});
     DB.tasks.forEach(t=>{
       if(t.kind==='once'&&t.done&&!GRAPH.showDone)return;
-      const n={id:'t:'+t.id,type:'task',ref:t,color:taskColor(t),label:t.title,r:t.kind==='chore'?5.5:4.5,chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
+      const n={id:'t:'+t.id,type:'task',ref:t,color:tone(taskColor(t)),label:t.title,r:t.kind==='chore'?5.5:4.5,chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
       byId.set(n.id,n);nodes.push(n);
       t.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
     });
     DB.wishes.forEach(w=>{
       if(w.got&&!GRAPH.showDone)return;
-      const n={id:'w:'+w.id,type:'wish',ref:w,color:wishColor(w),label:w.title,r:5,done:w.got,free:!w.goals.length};
+      const n={id:'w:'+w.id,type:'wish',ref:w,color:tone(wishColor(w)),label:w.title,r:5,done:w.got,free:!w.goals.length};
       byId.set(n.id,n);nodes.push(n);
       w.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
     });
@@ -80,7 +80,7 @@ function mountGraph(root,{openTask,openGoal}){
   const near=new Set();
   // stjernestøv med tynde linjer i baggrunden, samme stil som kuglen på forsiden
   const dust=(()=>{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const pts=[],ed=[];
-    for(let i=0;i<260;i++){const a=r()*6.283,d=Math.sqrt(r())*760;pts.push([Math.cos(a)*d,Math.sin(a)*d,.5+r()*1.1,r()<.06?'255,107,139':r()<.35?'93,255,176':'63,208,255'])}
+    for(let i=0;i<260;i++){const a=r()*6.283,d=Math.sqrt(r())*760;pts.push([Math.cos(a)*d,Math.sin(a)*d,.5+r()*1.1,r()<.06?(dark?'255,154,98':'217,72,15'):r()<.35?(dark?'82,217,191':'18,165,184'):(dark?'92,196,255':'11,87,227')])}
     for(let i=0;i<pts.length;i++)for(let k=i+1;k<pts.length;k++){const dx=pts[i][0]-pts[k][0],dy=pts[i][1]-pts[k][1];if(dx*dx+dy*dy<70*70&&r()<.5)ed.push([i,k])}
     return {pts,ed}})();
   function drawDust(){
@@ -92,7 +92,7 @@ function mountGraph(root,{openTask,openGoal}){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
     // svag radar i baggrunden
     ctx.save();ctx.translate(V.x,V.y);ctx.scale(V.k,V.k);
-    ctx.strokeStyle='rgba(63,208,255,.07)';ctx.lineWidth=1/V.k;
+    ctx.strokeStyle=dark?'rgba(92,196,255,.07)':'rgba(11,87,227,.09)';ctx.lineWidth=1/V.k;
     for(let r=100;r<=500;r+=100){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke()}
     drawDust();
     near.clear();if(hover){near.add(hover);links.forEach(l=>{if(l.s===hover)near.add(l.t);if(l.t===hover)near.add(l.s)})}
@@ -107,13 +107,13 @@ function mountGraph(root,{openTask,openGoal}){
       if(n.type==='goal'){
         const g=ctx.createRadialGradient(n.x,n.y,n.r*.4,n.x,n.y,n.r*2.4);g.addColorStop(0,n.color+'55');g.addColorStop(1,n.color+'00');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(n.x,n.y,n.r*2.4,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#04121d';ctx.strokeStyle=n.color;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle=dark?'#0a1019':'#ffffff';ctx.strokeStyle=n.color;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill();ctx.stroke();
         const s=goalStats(n.ref);ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r-5,-Math.PI/2,-Math.PI/2+Math.PI*2*s.pct/100);ctx.stroke();
         ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,3,0,Math.PI*2);ctx.fill();
       }else if(n.type==='wish'){
         const r=n.r+1;ctx.fillStyle=n.color;ctx.beginPath();ctx.moveTo(n.x,n.y-r);ctx.lineTo(n.x+r,n.y);ctx.lineTo(n.x,n.y+r);ctx.lineTo(n.x-r,n.y);ctx.closePath();ctx.fill();
       }else{
-        ctx.fillStyle=n.late&&!n.done?'#ffb547':n.color;ctx.beginPath();ctx.arc(n.x,n.y,n.chore?3.2:n.r,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=n.late&&!n.done?tone('#ffb547'):n.color;ctx.beginPath();ctx.arc(n.x,n.y,n.chore?3.2:n.r,0,Math.PI*2);ctx.fill();
         if(n.chore){ctx.strokeStyle=n.color;ctx.lineWidth=1.3;ctx.setLineDash([2.5,2]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+1.5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
       }
     }
@@ -123,12 +123,12 @@ function mountGraph(root,{openTask,openGoal}){
       const show=n.type==='goal'||V.k>1.25||near.has(n);if(!show)continue;
       ctx.globalAlpha=(n.done?.45:1)*(dimmed(n)?.3:1);
       const fs=(n.type==='goal'?13:11)/Math.max(.8,Math.min(1.6,V.k));
-      ctx.font=(n.type==='goal'?'600 ':'')+fs+'px -apple-system,system-ui,sans-serif';
+      ctx.font=(n.type==='goal'?'600 ':'')+fs+'px "Hanken Grotesk",-apple-system,system-ui,sans-serif';
       const txt=n.label.length>28?n.label.slice(0,27)+'…':n.label;
-      ctx.fillStyle=n.type==='goal'?'#e4f6ff':'#a9cbdb';ctx.fillText(txt,n.x,n.y+n.r+(n.type==='goal'?7:4));
+      ctx.fillStyle=n.type==='goal'?dark?'#edf3fb':'#0c1b33':dark?'#9badc4':'#56647a';ctx.fillText(txt,n.x,n.y+n.r+(n.type==='goal'?7:4));
     }
     ctx.restore();ctx.globalAlpha=1;
-    if(!nodes.length){ctx.fillStyle='#8fb4c7';ctx.font='15px -apple-system,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Opret et mål og nogle opgaver, så tegnes grafen her.',W/2,H/2)}
+    if(!nodes.length){ctx.fillStyle=dark?'#9badc4':'#56647a';ctx.font='15px "Hanken Grotesk",-apple-system,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Opret et mål og nogle opgaver, så tegnes grafen her.',W/2,H/2)}
   }
   function loop(){raf=0;for(let i=0;i<2;i++)tick();if(!V.fitted||alpha>.3&&!drag)fit();draw();if(alpha>.02)raf=requestAnimationFrame(loop)}
   function kick(a=.5){alpha=Math.max(alpha,a);if(still){for(let i=0;i<250&&alpha>.02;i++)tick();draw();return}if(!raf)raf=requestAnimationFrame(loop)}
