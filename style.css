@@ -254,7 +254,7 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 @media(max-width:600px){.calbar h1{font-size:2.1rem;flex-basis:100%}.calbar .seg{margin-right:auto}.cal .ev{font-size:.8rem;padding:.15rem .2rem}.cal .heads button b{font-size:1rem}}
 
 /* ---------- Graf ---------- */
-.graphwrap{position:relative;height:calc(100dvh - 9.5rem);min-height:22rem;padding:0;overflow:hidden}
+.graphwrap{position:relative;height:calc(100dvh - 20rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:22rem;padding:0;overflow:hidden}
 @media(min-width:900px){.graphwrap{height:calc(100dvh - 14rem)}}
 .graphwrap canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .graphwrap .legend{position:absolute;left:.8rem;bottom:.8rem;display:flex;gap:.9rem;flex-wrap:wrap;font-size:.8rem;color:var(--mut);pointer-events:none}
@@ -742,3 +742,21 @@ a.btn{text-decoration:none}
 .ratechart>i{position:absolute;right:-.35rem;width:.7rem;height:.7rem;margin-top:-.35rem;border-radius:50%;background:var(--c,var(--acc))}
 .ratefoot{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
 .ratefoot .btn{flex:none}
+
+/* Om dig og grene */
+.aboutrow{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.6rem 0;min-height:2.75rem;border-bottom:1px solid var(--ln)}
+.aboutrow:last-child{border-bottom:0;padding-bottom:0}
+.settings .panel.about{gap:0}
+.aboutrow>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.aboutrow small{display:inline-flex;align-items:center;gap:.25rem;color:var(--mut)}
+.aboutrow small svg{width:1rem;height:1rem}
+.aboutadd{margin-bottom:1rem}
+.ties{display:grid;gap:.4rem}
+.tie{display:flex;align-items:center;gap:.7rem;text-align:left;padding:.55rem .8rem;border-radius:14px;background:var(--so)}
+.tie svg{width:1.15rem;height:1.15rem;flex:none;color:var(--acc2)}
+.tie span{min-width:0;overflow-wrap:anywhere}
+.tie small{display:block;color:var(--mut)}
+.grstat{position:absolute;left:.8rem;top:.8rem;font-size:.8rem;color:var(--mut);pointer-events:none}
+@media(max-width:600px){.grstat{top:3.6rem}}
+.aboutadd{background:var(--so);border-radius:20px;padding:.35rem .35rem .35rem .2rem}
+@media(max-width:600px){.seg.kinds .rep{display:none}.seg.kinds button{padding-inline:.35rem;font-size:.9rem}}
