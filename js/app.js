@@ -52,7 +52,8 @@ const nowStamp=()=>{const d=new Date();return iso(d)+'T'+pad(d.getHours())+':'+p
 /* ---------- Gem, fortryd, toast ---------- */
 let undoSnap=null,toastT=0;
 function commit(fn,msg){
-  const before=JSON.stringify(DB);fn();
+  const before=JSON.stringify(DB),had=new Set(DB.goals.map(g=>g.id));fn();
+  const born=DB.goals.filter(g=>!had.has(g.id)).map(g=>g.id);if(born.length&&born.length<4){const n=adopt(DB,born);if(n&&msg)msg+=' · '+n+' ting lagt under'}
   const ok=saveDB();render();syncSoon();
   toast(ok?msg:'Kunne ikke gemme. Lageret er fuldt eller slået fra.',ok&&msg?before:null);
 }
@@ -482,7 +483,8 @@ function openWish(w){
   const goalsBox=h('div',{class:'chips'}),prioBtn=h('button',{type:'button',class:'chip',style:{'--c':'#ffb547'}});
   const drawP=()=>{prioBtn.setAttribute('aria-pressed',!!st.prio);prioBtn.textContent=st.prio?'★ Vigtig':'☆ Markér som vigtig'};prioBtn.onclick=()=>{st.prio=st.prio?0:1;drawP()};
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)));
-  const vals=()=>({...w,title:title.value,price:+price.value||0,url:link.value,note:note.value,goals:st.goals,prio:st.prio});
+  const vals=()=>({...w,title:title.value,price:+price.value||0,url:link.value,note:note.value,goals:st.goals,loose:w.loose||!!w.goals.length,prio:st.prio}); // loose gemmes kun, når der ikke er et mål tilbage
+ 
   const save=(fn,msg)=>commit(()=>{const i=DB.wishes.findIndex(x=>x.id===w.id);const n=normWish(vals());if(i>=0&&n)DB.wishes[i]=n;fn&&fn(n)},msg);
   const form=h('form',{method:'dialog'},
     h('header',null,h('h3',{style:{color:WISHC}},'Skal købes'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
@@ -513,7 +515,7 @@ function quickAdd(text,o={}){
   const before=JSON.stringify(DB),made=lines.map(l=>addAuto(l,o)).filter(Boolean);
   if(!made.length){toast(lines.some(l=>guessKind(l,o)==='about')?'Det ved jeg allerede.':'Det har du allerede.');return ''}
   const [m]=made,x=onShelf(m.kind).find(x=>x.id===m.id),d=m.kind==='task'&&due(x);
-  const msg=made.length>1?made.length+' ting tilføjet':m.kind==='about'?'Det husker jeg om dig':m.kind==='goal'?'Nyt mål · '+x.name:m.kind==='wish'?'Sat på købelisten':'Tilføjet · '+(d?relDay(d):'når der er tid');
+  const msg=made.length>1?made.length+' ting tilføjet':m.kind==='about'?'Det husker jeg om dig':m.kind==='goal'?'Nyt mål · '+x.name+(n=>n?' · '+n+' ting lagt under':'')([...DB.tasks,...DB.wishes].filter(t=>t.goals.includes(x.id)).length):m.kind==='wish'?'Sat på købelisten':'Tilføjet · '+(d?relDay(d):'når der er tid');
   const ok=saveDB();render();syncSoon();toast(ok?msg:'Kunne ikke gemme. Lageret er fuldt eller slået fra.',ok?before:null);
   if(DB.goals.length>had)loadRating();
   think(made).then(()=>relateSoon());
@@ -598,7 +600,7 @@ function openTask(t){
       h('button',{class:'btn main'},'Gem')));
   form.addEventListener('submit',e=>{
     e.preventDefault();
-    const vals={kind:st.kind,goals:st.goals,date:date.value,time:time.value,dur:+dur.value,every:+every.value,unit:unit.value,anchor:st.anchor,note:note.value,fixed:st.fixed};
+    const vals={kind:st.kind,goals:st.goals,loose:t.loose||!!t.goals.length,date:date.value,time:time.value,dur:+dur.value,every:+every.value,unit:unit.value,anchor:st.anchor,note:note.value,fixed:st.fixed};
     if(!title.value.trim())return;
     dlg.close();
     if(st.kind==='about'){

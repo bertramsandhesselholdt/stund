@@ -20,3 +20,9 @@ test('svar fra Claude: ukendte ting og ugyldige værdier smides væk',()=>{
   assert.deepEqual([...m],[['N1',{kind:'wish',weight:1,goals:['g']}]]);
   for(const bad of [null,{},{items:3},{items:[null]}])assert.equal(readJudge(bad,['N1'],goals).size,0);
 });
+test('varer, resultater og gøremål uden et eneste hjælpeord',()=>{
+  const all={wish:'eltandbørste;tandstikker;tandtråd;ny cykelhjelm;airfryer;sorte jeans;kontorstol;kattegrus;eltandbørste og tandstikker;fødselsdagsgave til mor;tun på dåse;hvide sneakers',
+    goal:'god mundhygiejne;bedre mundhygiejne;1600 i skak;sund hud;god kondition;mindre skærmtid;spare 5000 kr;tage på i muskelmasse',
+    task:'tandlæge;lektier;rengøring;opvask;støvsug;armbøjninger;Emil;vask cykelhjelm;aflever bog;lap cykel;opkald;tandlægetid;book frisør;styrketræning'};
+  for(const [k,s] of Object.entries(all))for(const x of s.split(';'))assert.equal(guessKind(x),k,x);
+});

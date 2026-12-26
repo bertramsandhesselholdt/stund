@@ -60,7 +60,7 @@ function localPlan(text,goals=[]){
     const g=parseGoal(s);if(g.goal){raw.goals.push({name:g.name,deadline:g.deadline});continue}
     const none=FREE.test(s);if(none)s=s.replace(FREE,' ').trim();
     const p=parseText(s,goals),names=p.goals.map(id=>goals.find(g=>g.id===id).name);
-    if(isWishText(s)&&!p.date&&!p.time&&!p.chore){const w=parseWish(s,goals);raw.items.push({type:'buy',title:w.title,price:w.price,goals:names});continue}
+    if(isBuyText(s)&&!p.date&&!p.time&&!p.chore){const w=parseWish(s,goals);raw.items.push({type:'buy',title:w.title,price:w.price,goals:names});continue}
     raw.items.push({type:p.chore?'chore':'task',title:p.title,goals:names,date:p.date,day:none?'none':'said',time:p.time,minutes:p.dur,...(p.chore?{every:p.chore.every,unit:p.chore.unit,fixed:p.chore.anchor==='fixed'}:{})});
   }
   return normPlan(raw,goals);
@@ -78,6 +78,7 @@ function applyPlan(db,plan){ // lægger planen ind i db og giver de nye id'er ti
     const t=normTask(x.kind==='chore'?{...o,start:x.date||today()}:o);
     if(t){db.tasks.push(t);made.tasks.push(t.id)}
   }
+  if(made.goals.length&&typeof adopt==='function')adopt(db,made.goals); // også det, der lå der i forvejen
   return made;
 }
 
