@@ -265,7 +265,7 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 
 /* ---------- Toast ---------- */
 #toast{width:max-content;position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(5.6rem + env(safe-area-inset-bottom));display:flex;align-items:center;gap:.8rem;padding:.55rem .6rem .55rem 1rem;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);max-width:calc(100vw - 2rem)}
-#toast .btn{color:inherit;text-decoration:underline;text-underline-offset:.2em}
+#toast .btn.ghost{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 @media(min-width:900px){#toast{bottom:1.5rem}}
 
 .settings .panel{display:grid;gap:.8rem;align-content:start}
