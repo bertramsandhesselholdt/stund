@@ -345,6 +345,10 @@ function taskToGoal(db,id){
   const g=normGoal({id:uid(),name:t.title,desc:t.note,deadline:t.picked&&t.picked===t.date?'':t.date,color:COLORS[db.goals.length%COLORS.length],created:t.created});
   db.tasks=db.tasks.filter(x=>x!==t);db.goals.push(g);return g;
 }
+function taskToWish(db,id,o={}){
+  const t=db.tasks.find(t=>t.id===id),w=t&&normWish({id:uid(),title:t.title,note:t.note,goals:t.goals,created:t.created,...o});if(!w)return null;
+  db.tasks=db.tasks.filter(x=>x!==t);db.wishes.push(w);return w;
+}
 function goalToTask(db,id,day=''){ // day: Jarvis' forslag, når målet ikke har en deadline
   const g=db.goals.find(g=>g.id===id);if(!g)return null;
   const t=normTask({id:uid(),title:g.name,note:g.desc,date:g.deadline||day,...(!g.deadline&&day?{picked:day}:{}),created:g.created});
@@ -372,4 +376,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};

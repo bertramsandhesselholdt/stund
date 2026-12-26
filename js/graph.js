@@ -6,7 +6,7 @@ function mountGraph(root,{openTask,openGoal}){
   const panel=h('div',{class:'panel graphwrap corner'}),cv=h('canvas',{'aria-label':'Graf over mål og opgaver'});
   const doneBtn=h('button',{class:'btn sm','aria-pressed':GRAPH.showDone,onclick:()=>{GRAPH.showDone=!GRAPH.showDone;doneBtn.setAttribute('aria-pressed',GRAPH.showDone);doneBtn.textContent=GRAPH.showDone?'Skjul klarede':'Vis klarede';build();kick(.6)}},GRAPH.showDone?'Skjul klarede':'Vis klarede');
   panel.append(cv,
-    h('div',{class:'tools'},doneBtn,h('button',{class:'btn sm',onclick:()=>{fit();draw()}},'Centrér'),h('button',{class:'btn sm',onclick:()=>openGoal2()},'+ Mål')),
+    h('div',{class:'tools'},doneBtn,h('button',{class:'btn sm',onclick:()=>{fit();draw()}},'Centrér'),h('button',{class:'btn sm',onclick:()=>openAdd({kind:'goal'})},'+ Mål')),
     h('div',{class:'legend'},
       h('span',null,h('i',{style:{width:'14px',height:'14px',border:'2px solid var(--acc)'}}),'Mål'),
       h('span',null,h('i',{style:{width:'7px',height:'7px',background:'var(--acc)'}}),'Opgave'),
@@ -14,7 +14,6 @@ function mountGraph(root,{openTask,openGoal}){
       h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed var(--acc)'}}),'Gøremål'),
       h('span',null,h('i',{style:{width:'8px',height:'8px',background:tone('#ff6b8b'),borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb')));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen'))),panel);
-  const openGoal2=()=>window.openGoal&&window.openGoal();
 
   const ctx=cv.getContext('2d'),dark=temaDark();
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;

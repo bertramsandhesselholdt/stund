@@ -68,23 +68,28 @@ if(typeof module!=='undefined')module.exports={WEIGHTS,isWeight,guessWeight,weig
 const LIST={task:'tasks',goal:'goals',wish:'wishes'},KINDNAME={task:'Opgave',goal:'Mål',wish:'Køb'};
 const taskWeight=t=>weightOf(t,DB.goals);
 /* Laver tingen ud fra teksten uden at gemme den. Giver null, når der ikke er noget at lave, eller målet findes. */
-function makeItem(text,kind,{when=null,goals=[]}={}){
+function makeItem(text,kind,{when=null,time='',goals=[]}={}){
   if(kind==='goal'){
     const g=parseGoal(text);if(sameGoal(DB.goals,g.name))return null;
     return normGoal({id:uid(),name:g.name,deadline:when??g.deadline,color:COLORS[DB.goals.length%COLORS.length],created:today()});
   }
   if(kind==='wish'){const w=parseWish(text,DB.goals);return normWish({...w,id:uid(),created:today(),goals:[...new Set([...goals,...w.goals])]})}
   const p=parseText(text,DB.goals),gs=[...new Set([...goals,...p.goals])];
-  if(p.chore)return fromParsed(p,{goals:gs,start:when||p.date||today()});
+  if(p.chore)return fromParsed(p,{goals:gs,start:when||p.date||today(),time:p.time||time});
   const date=when??thinkDay(text,p,gs);
-  return fromParsed(p,{goals:gs,date,...(when==null&&!p.date&&date?{picked:date}:{})});
+  return fromParsed(p,{goals:gs,date,time:p.time||time,...(when==null&&!p.date&&date?{picked:date}:{})});
 }
 /* Beskriver en ny ting for think(). sure: man har selv valgt, hvad det er */
 const noted=(kind,x,text,{when=null,goals=[],sure=false}={})=>({kind,id:x.id,text,when,goals,sure:sure||x.kind==='chore'||!!x.time,was:JSON.stringify(x)});
 function addAuto(text,o={}){ // gætter, gemmer i DB og giver det, think() skal bruge
-  const kind=guessKind(text,o),x=makeItem(text,kind,o);if(!x)return null;
+  const kind=o.kind||(o.when?'task':guessKind(text,o)),x=makeItem(text,kind,o);if(!x)return null;
   DB[LIST[kind]].push(x);if(kind==='task')FRESH.add(x.id);
-  return noted(kind,x,text,o);
+  return noted(kind,x,text,{...o,sure:!!(o.kind||o.when)});
+}
+function wishTo(id,kind,title){ // et køb, der ikke var et køb
+  const w=DB.wishes.find(w=>w.id===id),x=w&&makeItem(title||w.title,kind,{goals:kind==='goal'?[]:w.goals});if(!x)return null;
+  if(kind==='goal')x.desc=w.note;else x.note=[w.url,w.note].filter(Boolean).join('\n');
+  DB.wishes=DB.wishes.filter(y=>y!==w);DB[LIST[kind]].push(x);return x;
 }
 const canThink=()=>may('think')&&!!getKey()&&navigator.onLine;
 async function askJudge(texts){
