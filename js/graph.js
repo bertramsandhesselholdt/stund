@@ -16,7 +16,7 @@ function mountGraph(root,{openTask,openGoal}){
       h('span',null,h('i',{style:{width:'8px',height:'8px',background:tone('#ff6b8b'),borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb'),
       h('span',null,h('i',{style:{width:'9px',height:'9px',background:FACT,borderRadius:'2.5px'}}),'Om dig')),
     h('div',{id:'grstat',class:'grstat',role:'status',hidden:!relating},'Jarvis finder sammenhænge …'));
-  root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen'))),panel);
+  root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen')),h('button',{class:'btn omdig','aria-label':'Om dig',onclick:()=>go('om')},svg(I.person),h('span',null,'Om dig'))),panel);
 
   const ctx=cv.getContext('2d'),dark=temaDark();
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,10 +42,12 @@ function mountGraph(root,{openTask,openGoal}){
     (DB.settings.memory||[]).forEach(m=>{const n={id:'f:'+m.id,type:'fact',ref:m,color:FACT,label:m.text,r:5,free:true};byId.set(n.id,n);nodes.push(n)});
     // grenene: dig i midten, områderne ud fra dig, og tingene på dem
     const B=branches(DB),on=B.topics.map(t=>({name:t.name,xs:t.keys.map(k=>byId.get(k)).filter(Boolean)})).filter(t=>t.xs.length);
-    if(on.length){
+    const alone=nodes.filter(n=>n.type==='fact'&&!on.some(t=>t.xs.includes(n)));
+    if(on.length||alone.length){
       const me={id:'me',type:'me',color:FACT,label:'Dig',r:15};nodes.push(me);
       on.forEach(t=>{const b={id:'b:'+t.name.toLowerCase(),type:'topic',color:SOFT,label:t.name,r:15};nodes.push(b);links.push({s:b,t:me,trunk:true});b.xs=t.xs;
         t.xs.forEach(n=>{n.free=false;links.push({s:n,t:b,twig:true})})});
+      alone.forEach(n=>{n.free=false;links.push({s:n,t:me})}); // det, der ikke passer på en gren, sidder på dig selv
     }
     // hver gren får sit eget udsnit af cirklen efter størrelse, så grenene ikke krydser hinanden
     if(on.length){
