@@ -24,6 +24,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Kuglen** øverst på I dag viser målene og opgaverne som lys. Den kan drejes med fingeren, og et tryk åbner grafen.
 - **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
 - **Beskeder:** med login kan Jarvis skrive til enheden, også når den er lukket: dagens ting om morgenen, lige før en aftale, og om aftenen hvis noget mangler. Slås til pr. enhed under Mere. På iPhone kræver det, at Jarvis ligger på hjemmeskærmen.
+- **Gmail:** når den er forbundet under Mere, finder Jarvis regninger, frister og aftaler i indbakken og foreslår dem på I dag under "Fra din mail". Intet lægges ind, før man trykker. Den kan kun læse, og reklamer og sociale mails springes over. Claude Haiku læser mailene, så det kræver din egen Anthropic-nøgle på enheden. Der kigges højst hver halve time, og kun når appen er åben.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
 - **Åbne ændringer på GitHub** til appen ligger foldet sammen nederst under Mere → Jarvis på GitHub, og kun dem, projektets ejer selv har lavet. De hentes først, når man folder ud.
 - **Hent en kalenderfil ind** (.ics) under Mere, fx et skema eller en billet. Du ser indholdet først. Gentagne ting er med 90 dage frem, og den samme fil igen retter i stedet for at lægge dobbelt ind.
@@ -62,7 +63,7 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/vurder.js` vurderingen af det, man tilføjer, `js/grene.js` hvordan tingene hænger sammen i grafen, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` GitHub, helligdage til samtalen og “Find vej”, `js/rating.js` mål, der følger skakratingen, `js/push.js` beskeder, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/vurder.js` vurderingen af det, man tilføjer, `js/grene.js` hvordan tingene hænger sammen i grafen, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` GitHub, helligdage til samtalen og “Find vej”, `js/rating.js` mål, der følger skakratingen, `js/push.js` beskeder, `js/gmail.js` forslag fra mails, `js/swipe.js` stryg med fingeren, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet er `logo.svg`, og ikonerne er lavet ud fra det. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 
@@ -82,6 +83,18 @@ Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme p
 
 1. Læg funktionen op med `verify_jwt` slået fra. Den tjekker selv, hvem der kalder.
 2. Kør `supabase/push.sql` i SQL Editor. Ret adressen i bunden, hvis det er et andet projekt.
+
+## Gmail
+
+`supabase/functions/jarvis-gmail` holder forbindelsen til Google. Adgangen er `gmail.readonly` og ligger krypteret i tabellen `jarvis_gmail`, som appen ikke kan læse. Mails sendes gennem funktionen til appen og gemmes ikke. Et forslag, man lægger ind, får afsender og emne med i noten.
+
+1. Kør `supabase/gmail.sql` i SQL Editor, og læg funktionen op med `verify_jwt` slået fra. Den tjekker selv, hvem der kalder.
+2. Åbn [Googles opsætning til personlig brug](https://console.cloud.google.com/auth/overview/personal) med den Gmail-konto, der skal læses. Vælg **Web application**, og sæt denne adresse ind under *Authorized redirect URIs*: `https://ncrswbyjdwcchdycsaev.supabase.co/functions/v1/jarvis-gmail`. Personlig brug kan kun bruges af den konto, der opretter den, og kræver ingen godkendelse fra Google.
+3. Slå [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) til i samme projekt.
+4. Gem *Client ID* og *Client secret* i Supabase under Edge Functions → Secrets som `GOOGLE_CLIENT_ID` og `GOOGLE_CLIENT_SECRET`. De må aldrig ligge i repoet.
+5. Tryk på **Forbind Gmail** under Mere i Jarvis. Det gøres én gang og gælder alle enheder.
+
+Skiftes *Client secret* ud, skal Gmail forbindes igen.
 
 ## Skakanalysen
 

@@ -148,7 +148,7 @@ function viewToday(){
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},weekCard(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
-  return h('div',{class:'wrap fade-in home'},hud,composer(),goalTanks(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,ideaCard()),side));
+  return h('div',{class:'wrap fade-in home'},hud,composer(),goalTanks(),h('div',{class:'grid2'},h('div',{class:'stack'},movedCard(),main,gmailCard(),ideaCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
@@ -680,6 +680,7 @@ function viewSettings(){
       temaPanel(),
       syncPanel(),
       pushPanel(),
+      gmailPanel(),
       mayPanel(),
       soundPanel(),
       h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
@@ -781,6 +782,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
   history.replaceState(null,'',location.pathname+location.hash);
   const vis={idag:'idag',kalender:'kalender',maal:'maal','mål':'maal',graf:'graf',skak:'skak',om:'om',kob:'kob','køb':'kob',onsker:'kob','ønsker':'kob'}[q.get('vis')];
   if(vis)location.hash=vis;
+  if(q.get('gmail'))setTimeout(()=>gmailBack(q.get('gmail')),50);
   let goalIds=[];
   const mn=q.get('maal')||q.get('mål');
   if(mn){let g=DB.goals.find(g=>g.name.toLowerCase()===mn.trim().toLowerCase());if(!g){g=normGoal({id:uid(),name:mn,color:COLORS[DB.goals.length%COLORS.length]});DB.goals.push(g)}goalIds=[g.id]}
@@ -793,7 +795,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();pushCheck();if(!session())rollOver();
+render();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();pushCheck();startGmail();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
