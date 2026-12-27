@@ -760,3 +760,4 @@ a.btn{text-decoration:none}
 @media(max-width:600px){.grstat{top:3.6rem}}
 .aboutadd{background:var(--so);border-radius:20px;padding:.35rem .35rem .35rem .2rem}
 @media(max-width:600px){.seg.kinds .rep{display:none}.seg.kinds button{padding-inline:.35rem;font-size:.9rem}}
+@media(max-width:600px){.omdig{padding-inline:.85rem}.omdig span{display:none}}

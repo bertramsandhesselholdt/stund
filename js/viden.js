@@ -30,14 +30,16 @@ function factIn(s){
 /* Uden "husk": noget, man bare fortæller. "Jeg hader løb", "Min bror hedder Emil", "Allergisk over for nødder".
    Har det en dag eller et tidspunkt, er det nok en aftale, medmindre det siges som en vane ("jeg træner helst kl. 7"). */
 const TELL=new RegExp('^(?:(?:jeg|vi)\\s+\\S+|mit\\s+navn\\s+er\\s|(?:min|mit|mine)\\s+.*\\s(?:er|har|hedder|bor|kan|arbejder|går|hader|elsker|spiller|studerer|læser|spiser|fylder)\\s+\\S'+
-  '|(?:elsker|hader|foretrækker|bor|hedder|arbejder|studerer|plejer|spiller|træner|sover|vågner|kan\\s+(?:ikke|godt|bedst)\\s+(?:lide|tåle)|går\\s+(?:på|i)|er(?!\\s+(?:der|det|du|den))|allergisk)\\s+\\S)','i');
+  '|(?:mig\\s+og|vi)\\s+\\S+\\s+\\S+r\\s+\\S|\\S+\\s+(?:er\\s+(?:min|mit|mine)|hedder)\\s+\\S|(?:elsker|hader|foretrækker|bor|hedder|arbejder|studerer|plejer|spiller|træner|sover|vågner|kan\\s+(?:(?:ikke|godt|bedst)\\s+)?(?:lide|tåle)|går\\s+(?:på|i)|er(?!\\s+(?:der|det|du|den))|allergisk)\\s+\\S)','i');
 const TODO=/^(?:jeg|vi)\s+(?:også\s+|lige\s+|virkelig\s+|stadig\s+)*(?:skal|skulle|mangler|vil(?!\s+(?:helst|altid|aldrig|ikke)\s)|ville|bør|burde|må(?!\s+(?:ikke|aldrig)\s+(?!glemme))|kan\s+(?:lige\s+)?(?:købe|ringe|hente)|ønsker|nåede|venter|planlægger|overvejer|har\s+(?:brug\s+for|lyst\s+til|tænkt|glemt|aftalt|ikke\s+nået))(?=\s)|\s(?:skal|mangler|bør|trænger\s+til)\s|\?\s*$/i;
 const HABIT=/(?:^|\s)(?:helst|altid|aldrig|plejer|normalt|typisk|som\s+regel|foretrækker|elsker|hader|bedst|kan\s+(?:godt|ikke)\s+lide|om\s+(?:man|tirs|ons|tors|fre|lør|søn)dagen|om\s+(?:morgenen|aftenen|natten))(?=\s|[.,!]|$)/i;
 function tellIn(s){
   const t=String(s||'').replace(/\s+/g,' ').trim();if(/^(?:jeg\s+er\s+)?(?:et\s+)?(?:a|b|morgen|aften|natte)-?menneske[.!]*$/i.test(t))return t;
   if(!TELL.test(t)||TODO.test(t))return '';
   if(HABIT.test(t))return t;
-  const p=parseText(t,[]);return p.date||p.time||p.chore?'':t;
+  const p=parseText(t,[]);
+  if(!p.time&&(p.chore&&/^(?:jeg|vi)\s+\S+r\s/i.test(t)||/^jeg\s+(?:fylder|er\s+født)\s/i.test(t)))return t; // "jeg træner 3 gange om ugen" er sagt, ikke bestilt
+  return p.date||p.time||p.chore?'':t;
 }
 
 /* ---------- Det, den ser ---------- */
@@ -159,7 +161,7 @@ function viewAbout(){
   const parts=topics.map(t=>group(t.name,mem.filter(m=>t.keys.includes('f:'+m.id)))),rest=mem.filter(m=>left.has(m.id));
   relateSoon();
   return h('div',{class:'wrap fade-in settings'},
-    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Om dig'),h('h1',null,'Det ved jeg om dig')),h('button',{class:'btn',onclick:()=>go('graf')},svg(I.graph),'Se i grafen')),
+    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Om dig'),h('h1',null,'Det ved jeg om dig')),h('button',{class:'btn',onclick:()=>go('graf')},svg(I.graph),'Til grafen')),
     h('div',{class:'panel composer aboutadd'},h('div',{class:'qarow'},q,h('button',{type:'button',class:'qaadd','aria-label':'Husk det',onclick:add},svg(I.plus)))),
     h('div',{class:'goals'},parts,group(parts.some(Boolean)?'Andet':'Det har du fortalt',rest),
       h('div',{class:'panel'},h('h2',null,'Set i det, du krydser af'),seen.length?h('ul',{class:'facts'},seen.map(s=>h('li',null,h('span',null,s)))):h('small',null,'Når du har krydset nok af, begynder jeg også selv at se mønstre, fx hvilke dage der går bedst.')),
