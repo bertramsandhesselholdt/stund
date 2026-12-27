@@ -728,11 +728,11 @@ function render(){
   const rail=$('#rail');
   rail.replaceChildren(
     h('div',{class:'brand'},h('span',{class:'logo',role:'img','aria-label':'Jarvis'})),
-    ...Object.entries(ROUTES).map(([k,[l,ic]],i)=>{
-      const b=h('button',{class:'nav'+(k==='indstillinger'||k==='skak'||k==='om'?' more':''),'aria-current':base===k?'page':null,onclick:()=>go(k)},svg(ic),l);
+    ...Object.entries(ROUTES).filter(([k])=>k!=='om').map(([k,[l,ic]],i)=>{
+      const b=h('button',{class:'nav'+(k==='indstillinger'||k==='skak'?' more':''),'aria-current':base===k||base==='om'&&k==='graf'?'page':null,onclick:()=>go(k)},svg(ic),l);
       return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openAdd(base==='kob'?{kind:'wish'}:base==='om'?{kind:'about'}:base==='maal'&&arg?{goals:[arg]}:base==='kalender'&&CAL.mode==='day'?{when:CAL.date}:{})},svg(I.plus)),b]:b;
     }).flat(),temaButton('nav more temab',true));
-  $('#top').replaceChildren(h('span',{class:'logo','aria-hidden':'true'}),h('b',null,'Jarvis'),temaButton('icon'),h('button',{class:'icon','aria-label':'Om dig',onclick:()=>go('om')},svg(I.person)),h('button',{class:'icon','aria-label':'Indstillinger',onclick:()=>go('indstillinger')},svg(I.set)));
+  $('#top').replaceChildren(h('span',{class:'logo','aria-hidden':'true'}),h('b',null,'Jarvis'),temaButton('icon'),h('button',{class:'icon','aria-label':'Indstillinger',onclick:()=>go('indstillinger')},svg(I.set)));
   if(unmount){unmount();unmount=null}
   document.body.dataset.side=ROUTES[base]?base:'idag';
   const main=$('#main');
@@ -813,7 +813,11 @@ addEventListener('keydown',e=>{if(e.key==='n'&&!e.metaKey&&!e.ctrlKey&&!document
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').then(reg=>{
+    // På en telefon kan appen ligge åben i dagevis, så der spørges også efter en ny version, når den tages frem igen
+    let asked=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-asked>6e4){asked=Date.now();reg.update().catch(()=>{})}});
+    const idle=()=>!document.querySelector('dialog[open]')&&!DRAFT.text&&!busy()&&$('#toast').hidden;
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){
+      if(idle())return location.reload(); // intet er i gang, så den nye version kommer af sig selv
       const t=$('#toast');t.replaceChildren(h('span',null,'Ny version klar'),h('button',{class:'btn sm',onclick:()=>location.reload()},'Genindlæs'));t.hidden=false;clearTimeout(toastT);
     }})});
   }).catch(()=>{});
