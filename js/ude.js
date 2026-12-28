@@ -44,6 +44,7 @@ function outPanel(){
     }catch(e){body.replaceChildren(h('small',null,e.status===403||e.status===429?'Der er spurgt for mange gange. Prøv igen om en time.':'Kunne ikke hentes lige nu. Fold ud igen for at prøve igen.'))}
     busy=false;
   };
-  return h('details',{class:'panel',ontoggle:e=>{if(e.currentTarget.open)load()}},h('summary',{class:'label',style:{cursor:'pointer'}},'Jarvis på GitHub'),body);
+  const d=setFold('github','Jarvis på GitHub',null,h('div',{class:'panel'},body));
+  d.addEventListener('toggle',()=>{if(d.open)load()});return d;
 }
 try{localStorage.removeItem('jarvis-ude')}catch(e){} // gemte svar fra dengang, det blev vist på I dag

@@ -269,6 +269,21 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 @media(min-width:900px){#toast{bottom:1.5rem}}
 
 .settings .panel{display:grid;gap:.8rem;align-content:start}
+/* Indstillinger: fire grupper med linjer, der foldes ud */
+.setgrps{display:grid;gap:1.4rem;align-items:start}
+@media(min-width:900px){.setgrps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.setgrp{min-width:0}
+.setgrp>h2{margin:0 0 .5rem .3rem}
+.setbox{background:var(--pa);border-radius:var(--r);padding:.35rem 0;overflow:hidden}
+.setrow>summary{display:flex;align-items:center;gap:.6rem;min-height:3.25rem;padding:.55rem 1.15rem;cursor:pointer;list-style:none;font-weight:700}
+.setrow>summary::-webkit-details-marker{display:none}
+.setrow>summary>:first-child{flex:1;min-width:0}
+.setrow .now{color:var(--mut);font-weight:500;font-size:.88rem;text-align:right;overflow-wrap:anywhere}
+.setrow .chev{flex:none;color:var(--dim);transition:rotate .15s}
+.setrow .chev svg{width:1.1rem;height:1.1rem}
+.setrow[open]>summary .chev{rotate:90deg}
+.setrow>.panel{background:none;border-radius:0;padding:.1rem 1.15rem 1.2rem}
+.setrow>.panel>h2{display:none} /* navnet står allerede på linjen */
 .settings code{font-family:var(--mono);font-size:.85rem;color:var(--acc2);background:rgb(var(--g)/.08);padding:.05rem .35rem;border-radius:5px}
 .fade-in{animation:fade .25s ease-out}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}}
@@ -761,3 +776,11 @@ a.btn{text-decoration:none}
 .aboutadd{background:var(--so);border-radius:20px;padding:.35rem .35rem .35rem .2rem}
 @media(max-width:600px){.seg.kinds .rep{display:none}.seg.kinds button{padding-inline:.35rem;font-size:.9rem}}
 @media(max-width:600px){.omdig{padding-inline:.85rem}.omdig span{display:none}}
+
+/* ---------- Alt, man kan trykke på, giver sig lidt ---------- */
+button,a.btn,a.chip,a.offer{transition:scale .12s ease-out,opacity .12s ease-out}
+:is(button,a.btn,a.chip,a.offer):not(:disabled):active{scale:.95;opacity:.8}
+.item:has(.body:active),.goal:active,.mday:active,a.offer:active{scale:.985!important}
+.item .body:active,.orb:active,.cal .ev:active{scale:none!important} /* hele kortet giver sig, kuglen drejes, og aftaler trækkes */
+.orb:active{opacity:1!important}
+.mayrow:active,.aboutrow:active,summary:active{scale:none!important;opacity:.55!important} /* brede linjer */
