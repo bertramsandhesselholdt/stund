@@ -129,9 +129,12 @@ function resend(clip,{base,onText,onEnd,onState}){
 }
 
 function earPanel(){
-  const k=h('input',{type:'password',value:earKey(),placeholder:'sk-…',autocomplete:'off','aria-label':'OpenAI API-nøgle'});
-  k.addEventListener('change',()=>{setEarKey(k.value);toast(earKey()?'Tryk på mikrofonen på I dag, og tal':'Nøglen er fjernet')});
+  const k=h('input',{type:'text',class:'secret',placeholder:earKey()?'Nøgle sat ind. Sæt en ny ind for at skifte':'sk-…',autocomplete:'off',autocapitalize:'off',spellcheck:false,'aria-label':'OpenAI API-nøgle'});
+  const drop=h('button',{type:'button',class:'btn ghost',hidden:!earKey()},'Fjern nøglen');
+  const draw=()=>{drop.hidden=!earKey();k.value='';k.placeholder=earKey()?'Nøgle sat ind. Sæt en ny ind for at skifte':'sk-…'}; // tomt felt, så en ny nøgle ikke blandes med den gamle
+  k.addEventListener('change',()=>{const v=cleanKey(k.value);if(!v)return;if(/^sk-ant-/.test(v)){toast('Det er en Anthropic-nøgle. Den hører til under AI.');return}setEarKey(v);draw();toast('Tryk på mikrofonen på I dag, og tal')});
+  drop.addEventListener('click',()=>{setEarKey('');draw();toast('Nøglen er fjernet')});
   return h('div',{class:'panel'},h('h2',null,'Talt samtale'),
     h('small',null,(Speech?'Browseren her kan selv lytte, så du behøver ikke gøre noget. På iPhone skal appen have hjælp til at lave tale om til tekst.':'Her kan browseren ikke selv lave tale om til tekst, så Jarvis bruger OpenAI til det.')
-      +' Det kræver din egen API-nøgle fra platform.openai.com og penge på kontoen der. Det koster cirka 3 øre for et minuts tale. Lyden sendes til OpenAI, når du taler. Nøglen gemmes kun på denne enhed.'),k);
+      +' Det kræver din egen API-nøgle fra platform.openai.com og penge på kontoen der. Det koster cirka 3 øre for et minuts tale. Lyden sendes til OpenAI, når du taler. Nøglen gemmes kun på denne enhed.'),k,h('div',{class:'row'},drop));
 }

@@ -10,6 +10,51 @@ const SHOPS=[
 const KEYSTORE='jarvis-anthropic-key'; // gemmes kun på enheden og kommer ikke med i backup
 const getKey=()=>{try{return localStorage.getItem(KEYSTORE)||''}catch(e){return ''}};
 const setKey=k=>{try{k?localStorage.setItem(KEYSTORE,k.trim()):localStorage.removeItem(KEYSTORE)}catch(e){}};
+/* Mellemrum, linjeskift og usynlige tegn kan følge med, når man kopierer */
+const cleanKey=k=>String(k||'').replace(/[\s\u00ad\u200b-\u200f\u2028-\u202f\u2060-\u2064\ufeff"'“”‘’]/g,'');
+const keyEnd=k=>'slutter på '+k.slice(-4)+' og er '+k.length+' tegn lang';
+function keyIssue(k){ // det, man kan se på nøglen uden at spørge Anthropic. '' når den ligner en rigtig
+  if((k.match(/sk-ant-/g)||[]).length>1)return 'Der ligger to nøgler oven i hinanden. Sæt nøglen ind igen.';
+  if(/…|\.\.|•|\*/.test(k))return 'Det er den forkortede nøgle fra listen. Hele nøglen vises kun, når du laver den.';
+  if(/^sk-ant-admin/.test(k))return 'Det er en admin-nøgle. Jarvis skal bruge en almindelig API-nøgle.';
+  if(/^sk-ant-oat/.test(k))return 'Det er en login-kode til Claude Code. Jarvis skal bruge en API-nøgle.';
+  if(/^sk-(?!ant-)/.test(k))return 'Det ligner en OpenAI-nøgle. Den hører til under Talt samtale.';
+  if(!/^sk-ant-[\w-]+$/.test(k))return 'Det ligner ikke en hel nøgle. Den skal starte med sk-ant-.';
+  return '';
+}
+const keyRefused=k=>keyIssue(k)||'Anthropic kender ikke nøglen, der '+keyEnd(k)+'.';
+if(typeof module!=='undefined')module.exports={cleanKey,keyIssue,keyRefused};
+const CLAUDE_HEAD=key=>({'x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'});
+async function tryKey(k){ // spørger efter listen over modeller, som er gratis. {ok:true|false|null,say}, null når det ikke kunne afgøres
+  const bad=keyIssue(k);if(bad)return {ok:false,say:bad};
+  const ctl=new AbortController(),slow=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/models?limit=1',{headers:CLAUDE_HEAD(k),signal:ctl.signal});
+    return res.ok?{ok:true,say:'Nøglen virker.'}:res.status===401?{ok:false,say:keyRefused(k)}:{ok:null,say:'Anthropic kunne ikke tjekke nøglen lige nu (fejl '+res.status+').'};
+  }catch(e){return {ok:null,say:'Kunne ikke få fat i Anthropic, så nøglen er ikke tjekket.'}}
+  finally{clearTimeout(slow)}
+}
+/* Feltet er altid tomt: lå den gamle nøgle i det, blev en ny blandet sammen med den, og prikkerne skjulte det.
+   Det er ikke et password-felt, for så kan telefonen selv finde på at udfylde det. */
+function keyPanel(){
+  const k=h('input',{type:'text',class:'secret',placeholder:'sk-ant-…',autocomplete:'off',autocapitalize:'off',spellcheck:false,'aria-label':'Anthropic API-nøgle'});
+  const out=h('small',{role:'status'}),save=h('button',{type:'button',class:'btn main'},'Gem og tjek'),test=h('button',{type:'button',class:'btn'},'Tjek nøglen'),drop=h('button',{type:'button',class:'btn ghost'},'Fjern');
+  const draw=()=>{const key=getKey();out.textContent=key?'Nøglen på denne enhed '+keyEnd(key)+'.':'Der er ingen nøgle på denne enhed.';test.hidden=drop.hidden=!key};
+  let busy=false;
+  const run=async(key,fresh)=>{
+    if(busy)return;busy=true;save.disabled=test.disabled=drop.disabled=true;out.textContent='Tjekker nøglen …';
+    const r=await tryKey(key);busy=false;save.disabled=test.disabled=drop.disabled=false;
+    if(fresh&&r.ok!==false){setKey(key);k.value=''}
+    draw();out.textContent=r.say+(fresh?r.ok===false?' Den er ikke gemt.':' Den er gemt på denne enhed.':'');
+  };
+  const add=()=>{const key=cleanKey(k.value);if(key)run(key,true);else out.textContent='Sæt nøglen ind i feltet først.'};
+  save.addEventListener('click',add);
+  k.addEventListener('paste',()=>setTimeout(add,0));
+  k.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+  test.addEventListener('click',()=>run(getKey(),false));
+  drop.addEventListener('click',()=>{setKey('');draw();toast('Nøglen er fjernet')});
+  draw();return [k,out,h('div',{class:'row'},save,test,drop)];
+}
 
 function normAI(a){
   if(!a||typeof a!=='object')return null;
@@ -23,11 +68,11 @@ function normAI(a){
 async function askClaude(body,signal){
   const key=getKey();if(!key)throw new Error('Ingen API-nøgle. Sæt den ind under Mere.');
   const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,
-    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+    headers:{'content-type':'application/json',...CLAUDE_HEAD(key)},body:JSON.stringify(body)});
   const data=await res.json().catch(()=>null);
   if(!res.ok){
     const m=data&&data.error&&data.error.message||res.status;
-    throw new Error(res.status===401?'API-nøglen blev afvist.':/credit balance/i.test(m)?'Der er ikke flere penge på din Anthropic-konto. Fyld op på console.anthropic.com.':res.status===429||res.status>=500?'Claude har travlt. Prøv igen om lidt.':'Fejl fra Claude: '+m);
+    throw new Error(res.status===401?'API-nøglen blev afvist. '+keyRefused(key)+' Ret den under Mere.':/credit balance/i.test(m)?'Der er ikke flere penge på din Anthropic-konto. Fyld op på console.anthropic.com.':res.status===429||res.status>=500?'Claude har travlt. Prøv igen om lidt.':'Fejl fra Claude: '+m);
   }
   if(!data)throw new Error('Kunne ikke læse svaret fra Claude.');
   if(data.stop_reason==='refusal')throw new Error('Claude ville ikke svare på det.');
