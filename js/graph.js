@@ -3,7 +3,7 @@
 const GRAPH={pos:new Map(),view:null,showDone:true};
 
 function mountGraph(root,{openTask,openGoal}){
-  const FACT=temaDark()?'#cdb8ff':'#7a5be0',SOFT=temaDark()?'#8d86a0':'#8a8499';
+  const FACT=temaDark()?'#cdb8ff':'#7a5be0',SOFT=temaDark()?'#8d86a0':'#8a8499',PIC=temaDark()?'#63d6c3':'#0f8f80';
   const panel=h('div',{class:'panel graphwrap corner'}),cv=h('canvas',{'aria-label':'Graf over dig, dine mål og dine opgaver'});
   const doneBtn=h('button',{class:'btn sm','aria-pressed':GRAPH.showDone,onclick:()=>{GRAPH.showDone=!GRAPH.showDone;doneBtn.setAttribute('aria-pressed',GRAPH.showDone);doneBtn.textContent=GRAPH.showDone?'Skjul klarede':'Vis klarede';build();kick(.6)}},GRAPH.showDone?'Skjul klarede':'Vis klarede');
   panel.append(cv,
@@ -14,7 +14,8 @@ function mountGraph(root,{openTask,openGoal}){
       h('span',null,h('i',{style:{width:'13px',height:'13px',background:'var(--acc)'}}),'Betyder meget'),
       h('span',null,h('i',{style:{width:'11px',height:'11px',border:'1.5px dashed var(--acc)'}}),'Gøremål'),
       h('span',null,h('i',{style:{width:'8px',height:'8px',background:tone('#ff6b8b'),borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb'),
-      h('span',null,h('i',{style:{width:'9px',height:'9px',background:FACT,borderRadius:'2.5px'}}),'Om dig')),
+      h('span',null,h('i',{style:{width:'9px',height:'9px',background:FACT,borderRadius:'2.5px'}}),'Om dig'),
+      PH.series.length||PH.food.length||PH.notes.length?h('span',null,h('i',{style:{width:'11px',height:'11px',border:'3px solid '+PIC}}),'Billeder'):null),
     h('div',{id:'grstat',class:'grstat',role:'status',hidden:!relating},'Jarvis finder sammenhænge …'));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen')),h('button',{class:'btn omdig','aria-label':'Om dig',onclick:()=>go('om')},svg(I.person),h('span',null,'Om dig'))),panel);
 
@@ -41,8 +42,16 @@ function mountGraph(root,{openTask,openGoal}){
     });
     (DB.settings.memory||[]).forEach(m=>{const n={id:'f:'+m.id,type:'fact',ref:m,color:FACT,label:m.text,r:5,free:true};byId.set(n.id,n);nodes.push(n)});
     // grenene: dig i midten, områderne ud fra dig, og tingene på dem
-    const B=branches(DB),on=B.topics.map(t=>({name:t.name,xs:t.keys.map(k=>byId.get(k)).filter(Boolean)})).filter(t=>t.xs.length);
-    const alone=nodes.filter(n=>n.type==='fact'&&!on.some(t=>t.xs.includes(n)));
+    const B=branches(DB);
+    photoThings(PH,DB).forEach(x=>{ // det, billederne viser
+      const n={id:x.key,type:'pic',ref:x,color:PIC,label:x.text,r:x.kind==='maaltid'?3.4:x.kind==='andet'?5.5:Math.min(10,6.5+x.n*.3),dot:x.kind==='maaltid'};
+      byId.set(n.id,n);nodes.push(n);if(x.parent){links.push({s:n,t:byId.get(x.parent)});return}
+      x.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});if(x.goals.length)return;
+      n.free=true;if(!x.topic)return;
+      const t=B.topics.find(t=>t.name.toLowerCase()===x.topic.toLowerCase());if(t)t.keys.push(x.key);else B.topics.push({name:x.topic,keys:[x.key]});
+    });
+    const on=B.topics.map(t=>({name:t.name,xs:t.keys.map(k=>byId.get(k)).filter(Boolean)})).filter(t=>t.xs.length);
+    const alone=nodes.filter(n=>(n.type==='fact'||n.type==='pic'&&n.free)&&!on.some(t=>t.xs.includes(n)));
     if(on.length||alone.length){
       const me={id:'me',type:'me',color:FACT,label:'Dig',r:15};nodes.push(me);
       on.forEach(t=>{const b={id:'b:'+t.name.toLowerCase(),type:'topic',color:SOFT,label:t.name,r:15};nodes.push(b);links.push({s:b,t:me,trunk:true});b.xs=t.xs;
@@ -159,6 +168,9 @@ function mountGraph(root,{openTask,openGoal}){
         ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,4,0,Math.PI*2);ctx.fill(); // navnet tegnes til sidst, oven på det hele
       }else if(n.type==='fact'){
         ctx.fillStyle=n.color;ctx.beginPath();ctx.roundRect(n.x-n.r,n.y-n.r,n.r*2,n.r*2,3);ctx.fill();
+      }else if(n.type==='pic'){
+        ctx.beginPath();if(n.dot){ctx.fillStyle=n.color;ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill()}
+        else{ctx.fillStyle=dark?'#15131b':'#ffffff';ctx.strokeStyle=n.color;ctx.lineWidth=n.r*.5;ctx.arc(n.x,n.y,n.r*.75,0,Math.PI*2);ctx.fill();ctx.stroke()} // som en linse
       }else if(n.type==='wish'){
         const r=n.r+1;ctx.fillStyle=n.color;ctx.beginPath();ctx.moveTo(n.x,n.y-r);ctx.lineTo(n.x+r,n.y);ctx.lineTo(n.x,n.y+r);ctx.lineTo(n.x-r,n.y);ctx.closePath();ctx.fill();
       }else{
@@ -224,7 +236,7 @@ function mountGraph(root,{openTask,openGoal}){
     drag=null;down=null;cv.style.cursor='grab';draw();
   };
   // Åbn først på click, ellers rammer det samme tryk en knap i arket, der lige er kommet frem
-  cv.addEventListener('click',()=>{const n=tapped;tapped=null;if(!n)return;if(n.type==='topic')return;if(n.type==='me')go('om');else if(n.type==='fact')openFact(n.ref);else if(n.type==='goal')openGoal(n.ref);else if(n.type==='wish')openWish(n.ref);else openTask(n.ref)});
+  cv.addEventListener('click',()=>{const n=tapped;tapped=null;if(!n)return;if(n.type==='topic')return;if(n.type==='me')go('om');else if(n.type==='fact')openFact(n.ref);else if(n.type==='goal')openGoal(n.ref);else if(n.type==='wish')openWish(n.ref);else if(n.type==='pic')openPic(n.ref);else openTask(n.ref)});
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('pointerleave',()=>{if(!pts.size&&hover){hover=null;draw()}});
   cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top,k=Math.max(.2,Math.min(4,V.k*Math.exp(-e.deltaY*.0015)));

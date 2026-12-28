@@ -74,8 +74,8 @@ if(typeof module!=='undefined')module.exports={exifDay,pastDay,spanText,photoAsk
 /* ---------- Lager ---------- */
 /* serier og billeder (uden selve filen) læses ind ved start; de store filer hentes først, når de skal vises.
    Filerne gemmes som ArrayBuffer, fordi Safari har haft fejl med Blob i IndexedDB. */
-const PH_STORES=['serier','billeder','filer','mad'];
-const PH={ready:false,error:'',series:[],shots:[],food:[],urls:new Map(),view:{}};
+const PH_STORES=['serier','billeder','filer','mad','noter'];
+const PH={ready:false,error:'',series:[],shots:[],food:[],notes:[],urls:new Map(),view:{}};
 let phDb=null;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 function phOpen(){
@@ -93,9 +93,9 @@ async function phWrite(fn){ // alt eller intet, så et billede aldrig bliver gem
 const phFail=e=>/quota/i.test((e&&e.name)+' '+(e&&e.message))?'Der er ikke plads til flere billeder på enheden.':'Billederne kunne ikke gemmes på denne enhed.';
 async function phLoad(){
   try{
-    const db=await phOpen(),tx=db.transaction(['serier','billeder','mad']);
-    const [s,b,m]=await Promise.all([req(tx.objectStore('serier').getAll()),req(tx.objectStore('billeder').getAll()),req(tx.objectStore('mad').getAll())]);
-    PH.series=s.map(normSerie).filter(Boolean);PH.shots=b.map(normPhoto).filter(Boolean).sort(byDay);PH.food=m.map(normMeal).filter(Boolean).sort(byDay);PH.error='';
+    const db=await phOpen(),tx=db.transaction(['serier','billeder','mad','noter']);
+    const [s,b,m,a]=await Promise.all([req(tx.objectStore('serier').getAll()),req(tx.objectStore('billeder').getAll()),req(tx.objectStore('mad').getAll()),req(tx.objectStore('noter').getAll())]);
+    PH.series=s.map(normSerie).filter(Boolean);PH.shots=b.map(normPhoto).filter(Boolean).sort(byDay);PH.food=m.map(normMeal).filter(Boolean).sort(byDay);PH.notes=a.map(normNote).filter(Boolean).sort(byDay);PH.error='';
   }catch(e){PH.error='Browseren giver ikke lov til at gemme billeder her. Det sker fx i et privat vindue.'}
   PH.ready=true;renderSoon();
 }
@@ -251,8 +251,9 @@ function serieRow(s){
   return h('div',{class:'item',style:{'--c':g?g.color:NOGOAL}},svg(picIcon,'phic'),h('button',{class:'body',onclick:()=>go('billeder/'+s.id)},h('div',{class:'title'},s.name),h('div',{class:'meta'},serieInfo(s))));
 }
 function goalPhotos(g){
-  const xs=PH.series.filter(s=>s.goal===g.id);if(!xs.length)return null;
-  return h('div',{class:'panel'},section('Billeder',xs.length,h('div',{class:'list'},xs.map(serieRow))));
+  const xs=photoThings(PH,DB).filter(t=>t.goals.includes(g.id));if(!xs.length)return null; // det samme, som sidder på målet i grafen
+  return h('div',{class:'panel'},section('Billeder',xs.length,h('div',{class:'list'},xs.map(t=>t.kind==='serie'?serieRow(t.ref):
+    h('div',{class:'item',style:{'--c':g.color}},svg(picIcon,'phic'),h('button',{class:'body',onclick:()=>openPic(t)},h('div',{class:'title'},t.text),h('div',{class:'meta'},t.kind==='mad'?t.n===1?'1 måltid':t.n+' måltider':cap(relDay(t.ref.date)))))))));
 }
 function viewPhotos(id){
   if(id==='mad')return viewFood();
@@ -264,6 +265,7 @@ function viewPhotos(id){
       h('div',{class:'phacts'},h('button',{type:'button',class:'btn main',onclick:()=>snapPick()},svg(CAM),'Tag billede'),h('button',{type:'button',class:'btn',onclick:()=>pickPhotos('')},'Læg gamle billeder ind')),
       PH.series.length||PH.food.length?h('div',{class:'goals'},foodTile(),PH.series.map(s=>{const p=shotsOf(s.id),last=p[p.length-1];
         return h('button',{class:'panel phserie',onclick:()=>go('billeder/'+s.id)},h('div',{class:'phthumb'},last?shotImg(last,true,''):svg(picIcon)),h('b',null,s.name),h('small',null,serieInfo(s)))})):null,
+      notesPanel(),
       h('p',{class:'mut phfoot'},'Billeder og protein ligger kun på denne enhed. Gem en kopi under Mere, så du ikke mister dem.')]);
 }
 function viewSerie(s){
@@ -334,6 +336,7 @@ async function photoBackup(){
   const parts=[JSON.stringify({jarvisBilleder:1,serier:PH.series})+'\n'];
   for(const p of PH.shots){const f=await phFile(p.id);if(f)parts.push(new Blob([JSON.stringify({...p,data:await toB64(f.data),lille:await toB64(f.lille)})+'\n']))}
   for(const m of PH.food){const f=await phFile(m.id);parts.push(new Blob([JSON.stringify({...m,mad:1,...(f?{lille:await toB64(f.lille)}:{})})+'\n']))}
+  for(const n of PH.notes){const f=await phFile(n.id);if(f)parts.push(new Blob([JSON.stringify({...n,andet:1,data:await toB64(f.data),lille:await toB64(f.lille)})+'\n']))}
   return new File(parts,'jarvis-billeder-'+today()+'.json',{type:'application/json'});
 }
 async function savePhotoFile(f){
@@ -352,6 +355,10 @@ async function photoRestore(file){ // lægger til det, der er her; det samme bil
       const x=normMeal(o);if(!x||PH.food.some(f=>f.id===x.id))return;
       const small=o.lille&&unB64(o.lille);await phWrite(t=>{t('mad').put(x);if(small)t('filer').put({id:x.id,lille:small})});PH.food.push(x);n++;return;
     }
+    if(o.andet){
+      const x=normNote(o);if(!x||PH.notes.some(f=>f.id===x.id))return;
+      const f={id:x.id,data:unB64(o.data),lille:unB64(o.lille)};await phWrite(t=>{t('noter').put(x);t('filer').put(f)});PH.notes.push(x);n++;return;
+    }
     const m=normPhoto(o);if(!m||!serieById(m.serie)||PH.shots.some(p=>p.id===m.id))return;
     const f={id:m.id,data:unB64(o.data),lille:unB64(o.lille)};await phWrite(t=>{t('billeder').put(m);t('filer').put(f)});PH.shots.push(m);n++;
   };
@@ -360,11 +367,11 @@ async function photoRestore(file){ // lægger til det, der er her; det samme bil
     rest+=dec.decode(await file.slice(i,i+4194304).arrayBuffer(),{stream:true});
     const ls=rest.split('\n');rest=ls.pop();for(const l of ls)await line(l);
   }
-  await line(rest);if(!head)throw 0;PH.shots.sort(byDay);PH.food.sort(byDay);return n;
+  await line(rest);if(!head)throw 0;PH.shots.sort(byDay);PH.food.sort(byDay);PH.notes.sort(byDay);return n;
 }
 function photoPanel(){
   if(!PH.ready||PH.error)return null;
-  const n=PH.shots.length+PH.food.length,mb=[...PH.shots,...PH.food].reduce((a,p)=>a+p.size,0)/1e6,file=h('input',{type:'file',accept:'application/json,.json',hidden:true});let made=null;
+  const all=[...PH.shots,...PH.food,...PH.notes],n=all.length,mb=all.reduce((a,p)=>a+p.size,0)/1e6,file=h('input',{type:'file',accept:'application/json,.json',hidden:true});let made=null;
   const save=h('button',{class:'btn',disabled:!n,onclick:async()=>{
     if(made){savePhotoFile(made);return} // delearket på iPhone må kun åbnes lige efter et tryk, så filen laves først
     save.disabled=true;save.textContent='Laver filen …';
@@ -381,7 +388,7 @@ function photoPanel(){
     n||PH.series.length?h('button',{class:'btn danger',onclick:async()=>{
       if(!confirm('Slet alle billeder, al feedback og alt om mad og protein på denne enhed? Det kan ikke fortrydes.'))return;
       try{await phWrite(t=>PH_STORES.forEach(x=>t(x).clear()))}catch(e){toast('Billederne kunne ikke slettes.');return}
-      PH.shots.forEach(p=>dropUrls(p.id));PH.food.forEach(m=>dropUrls(m.id));PH.series=[];PH.shots=[];PH.food=[];PH.view={};render();toast('Alle billeder er slettet');
+      all.forEach(p=>dropUrls(p.id));PH.series=[];PH.shots=[];PH.food=[];PH.notes=[];PH.view={};render();toast('Alle billeder er slettet');
     }},'Slet alle billeder'):null);
 }
 
