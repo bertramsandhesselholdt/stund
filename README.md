@@ -26,6 +26,9 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Kuglen** øverst på I dag viser målene, opgaverne og købene som lys, der hænger sammen på de samme grene som i grafen. Den kan drejes med fingeren, og et tryk åbner grafen.
 - **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
 - **Beskeder:** med login kan Jarvis skrive til enheden, også når den er lukket: dagens ting om morgenen, lige før en aftale, og om aftenen hvis noget mangler. Slås til pr. enhed under Mere. På iPhone kræver det, at Jarvis ligger på hjemmeskærmen.
+- **Cirkapriser:** ting på købelisten og ønsker uden pris får et skøn fra Claude Haiku, som altid vises med "ca." foran. Skriver man selv en pris, gælder den.
+- **Mine apps:** øverst under Mere ligger links til ens egne apps, fx fra Claude eller GitHub. De følger med til alle enheder. Jarvis åbner dem, men kan ikke se, hvad der ligger i dem.
+- **Ønskeskyen:** sæt linket til en delt ønskeliste ind under Mere, så vises ønskerne på siden Køb med billede, pris og link, og de kan lægges på købelisten. Kræver login. Ønsker, der er reserveret, sorteres fra på serveren og kommer aldrig ind i appen.
 - **Gmail:** når den er forbundet under Mere, finder Jarvis regninger, frister og aftaler i indbakken og foreslår dem på I dag under "Fra din mail". Intet lægges ind, før man trykker. Den kan kun læse, og reklamer og sociale mails springes over. Claude Haiku læser mailene, så det kræver din egen Anthropic-nøgle. Der kigges højst hver halve time, og kun når appen er åben.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
 - **Åbne ændringer på GitHub** til appen ligger foldet sammen nederst under Mere → Jarvis på GitHub, og kun dem, projektets ejer selv har lavet. De hentes først, når man folder ud.
@@ -66,11 +69,12 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 | `?ny=Løb hver mandag&maal=Komme i form` | Tilføjer og kobler til et mål (oprettes, hvis det ikke findes) |
 | `?kob=Mælk, brød` | Lægger ting på købelisten (også `?indkoeb=`) |
 | `?tale=Mit mål er at komme i form og jeg skal løbe hver mandag` | Siger teksten til Jarvis, som lægger den ind og viser, hvad der skete |
+| `#tilslut?app=Navn\|https://…&onsker=https://…` | Lægger links til apps og en ønskeliste ind. `app` kan stå flere gange |
 | `?vis=kalender` | Åbner en visning (`idag`, `kalender`, `maal`, `kob`, `graf`, `billeder`, `skak`) |
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/vurder.js` vurderingen af det, man tilføjer, `js/uge.js` tilbageblikket på ugen, `js/skyen.js` AI-nøglen på serveren og den automatiske backup, `js/grene.js` hvordan tingene hænger sammen i grafen, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` GitHub, helligdage til samtalen og “Find vej”, `js/rating.js` mål, der følger skakratingen, `js/push.js` beskeder, `js/gmail.js` forslag fra mails, `js/swipe.js` stryg med fingeren, `js/billeder.js` billeder og fremskridt, `js/mad.js` kameraet på forsiden og protein, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet i toppen er `logo.svg`. App-ikonet er `icon.svg`, og `icon-180.png`, `icon-192.png` og `icon-512.png` er tegnet ud fra det uden runde hjørner, fordi telefonen selv runder dem. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/vurder.js` vurderingen af det, man tilføjer, `js/uge.js` tilbageblikket på ugen, `js/skyen.js` AI-nøglen på serveren og den automatiske backup, `js/grene.js` hvordan tingene hænger sammen i grafen, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` GitHub, helligdage til samtalen og “Find vej”, `js/rating.js` mål, der følger skakratingen, `js/push.js` beskeder, `js/gmail.js` forslag fra mails, `js/apps.js` ens egne apps og ønskelisten fra Ønskeskyen, `js/swipe.js` stryg med fingeren, `js/billeder.js` billeder og fremskridt, `js/mad.js` kameraet på forsiden og protein, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet i toppen er `logo.svg`. App-ikonet er `icon.svg`, og `icon-180.png`, `icon-192.png` og `icon-512.png` er tegnet ud fra det uden runde hjørner, fordi telefonen selv runder dem. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 
@@ -115,6 +119,10 @@ Kør `supabase/backup.sql` i SQL Editor. Hver nat gemmes en kopi af alle ting i 
 5. Tryk på **Forbind Gmail** under Mere i Jarvis. Det gøres én gang og gælder alle enheder.
 
 Skiftes *Client secret* ud, skal Gmail forbindes igen.
+
+## Ønskeskyen
+
+`supabase/functions/jarvis-onsker` henter en delt ønskeliste, fordi Ønskeskyen ikke lader andre hjemmesider spørge direkte. Læg den op med `verify_jwt` slået fra. Den tjekker selv, hvem der kalder, og gemmer intet. Den bruger det samme opslag som Ønskeskyens egen side. Det er ikke en officiel adgang, så det kan holde op med at virke, hvis de ændrer den.
 
 ## Skakanalysen
 

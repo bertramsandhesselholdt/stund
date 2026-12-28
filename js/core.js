@@ -74,9 +74,15 @@ function normWeek(w){
   return {at:w.at,text:String(w.text||'').trim().slice(0,900),next:list(w.next).filter(x=>x&&String(x.title||'').trim()&&isDay(x.day)).map(x=>({title:String(x.title).trim().slice(0,200),day:x.day,goal:String(x.goal||'')})).slice(0,3),seen:!!w.seen,
     log:list(w.log).filter(x=>x&&isDay(x.at)&&x.text).map(x=>({at:x.at,text:String(x.text).trim().slice(0,240)})).sort((a,b)=>a.at<b.at?-1:1).slice(-8)};
 }
+/* apps: [{id,name,url}] ens egne apps, sky: id på ønskelisten hos Ønskeskyen, se js/apps.js */
+function normApp(a){
+  const name=String(a&&a.name||'').replace(/\s+/g,' ').trim().slice(0,60);let url='';
+  try{const u=new URL(String(a&&a.url||'').trim());if(u.protocol==='https:')url=u.href.slice(0,2000)}catch(e){}
+  return name&&url?{id:String(a.id||uid()),name,url}:null;
+}
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
-  const {memory,quiet,may,map,ude,week,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
+  const {memory,quiet,may,map,ude,week,apps,sky,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
   const mem=(Array.isArray(memory)?memory:[]).filter(m=>m&&typeof m.text==='string'&&m.text.trim()&&m.id&&!seen.has(String(m.id))&&seen.add(String(m.id)))
     .map(m=>({id:String(m.id),text:m.text.trim().slice(0,500),on:isDay(m.on)?m.on:today()})).slice(-200);
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
@@ -84,15 +90,18 @@ function normSettings(s){
   if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
   const kort=normMap(map);if(kort)o.map=kort;
   const uge=normWeek(week);if(uge)o.week=uge;
+  const links=new Set(),mine=(Array.isArray(apps)?apps:[]).map(normApp).filter(a=>a&&!links.has(a.url)&&links.add(a.url)).slice(0,30);
+  if(mine.length)o.apps=mine;if(typeof sky==='string'&&/^[\w-]{6,40}$/.test(sky))o.sky=sky;
   return o;
 }
-/* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
+/* wish: {id,title,price,est,url,note,goals:[id],prio,created,got,gotAt} */
+/* est: Jarvis' skøn over prisen, når den ikke er kendt. 0 betyder, at den ikke kunne skønnes, så der ikke spørges igen */
 function normWish(w){
   if(!w||typeof w.title!=='string'||!w.title.trim())return null;
   const url=String(w.url||'').trim();
   return {id:String(w.id||uid()),title:w.title.trim().slice(0,300),price:Math.max(0,Math.round(+w.price||0)),
     url:/^https?:\/\//i.test(url)?url.slice(0,2000):'',note:String(w.note||'').slice(0,4000),
-    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],...(w.loose===true&&!(w.goals||[]).length?{loose:true}:{}),prio:[0,1,2].includes(+w.prio)?+w.prio:0,
+    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],...(!Math.round(+w.price||0)&&Number.isInteger(w.est)&&w.est>=0&&w.est<1e6?{est:w.est}:{}),...(w.loose===true&&!(w.goals||[]).length?{loose:true}:{}),prio:[0,1,2].includes(+w.prio)?+w.prio:0,
     created:isDay(w.created)?w.created:today(),got:!!w.got,gotAt:w.got&&typeof w.gotAt==='string'?w.gotAt:'',
     ...(w.ai&&typeof normAI==='function'&&normAI(w.ai)?{ai:normAI(w.ai)}:{})};
 }
@@ -454,4 +463,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};

@@ -441,7 +441,7 @@ const wishColor=w=>{const g=w.goals.map(goalById).find(Boolean);return g?g.color
 function wishRow(w){
   const c=wishColor(w);
   const meta=[];
-  if(w.price)meta.push(h('span',{class:'mono'},kr(w.price)));
+  if(w.price||w.est)meta.push(h('span',{class:'mono'},w.price?kr(w.price):caKr(w.est)));
   if(w.url)meta.push(h('a',{href:w.url,target:'_blank',rel:'noopener noreferrer',onclick:e=>e.stopPropagation(),class:'rep'},svg(I.link),new URL(w.url).hostname.replace(/^www\./,'')));
   if(w.got)meta.push(h('span',null,'købt '+relDay(w.gotAt.slice(0,10)||today())));
   meta.push(...w.goals.map(goalById).filter(Boolean).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)));
@@ -457,7 +457,7 @@ function wishRow(w){
 }
 function viewWishes(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio||(a.created<b.created?1:-1)),got=DB.wishes.filter(w=>w.got);
-  const sum=open.reduce((a,w)=>a+w.price,0);
+  const sum=open.reduce((a,w)=>a+(w.price||w.est||0),0),rough=open.some(w=>!w.price&&w.est);priceSoon();
   const q=h('input',{placeholder:'Hvad skal købes?','aria-label':'Ny ting at købe'});
   const add=()=>{const lines=q.value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
     commit(()=>lines.forEach(l=>{const w=normWish({...parseWish(l,DB.goals),id:uid(),created:today()});if(w)DB.wishes.push(w)}),'Sat på købelisten');q.value=''};
@@ -465,14 +465,14 @@ function viewWishes(){
   const groups=[...DB.goals.map(g=>[g,open.filter(w=>w.goals[0]===g.id)]),[null,open.filter(w=>!w.goals.length||!goalById(w.goals[0]))]].filter(([,ws])=>ws.length);
   return h('div',{class:'wrap fade-in'},
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label',style:{color:WISHC}},'Skal købes'),h('h1',null,'Ting du skal købe'),
-      h('div',{class:'sub'},open.length?`${open.length} ting`+(sum?' · i alt '+kr(sum):''):'Listen er tom.'))),
+      h('div',{class:'sub'},open.length?`${open.length} ting`+(sum?' · i alt '+(rough?'ca. ':'')+kr(sum):''):'Listen er tom.'))),
     h('div',{class:'grid2'},
       h('div',{class:'panel corner'},
         h('div',{class:'quick'},q,h('button',{class:'btn main',onclick:add},'Tilføj')),
         groups.length?groups.map(([g,ws])=>section(g?g.name:(groups.length>1?'Andet':'Liste'),ws.length,h('div',{class:'list'},ws.map(wishRow)))):h('div',{class:'empty'},'Skriv noget, du gerne vil købe, ovenfor. Pris og link er valgfrit.'),
         got.length?h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Købt · '+got.length),h('div',{class:'list'},got.map(wishRow))):null),
-      h('div',{class:'panel'},h('h2',null,'Sådan bruges listen'),
-        h('p',{class:'mut',style:{margin:0,fontSize:'.92rem'}},'Alt det, du skal have købt, fra mælk til nye løbesko. Skriv en pris som "900 kr" og sæt evt. et link ind. Sæt flueben, når det er købt. Med # kobler du til et mål, fx "#form". I plus-knappen kan du også bare skrive "Køb mælk".'))));
+      h('div',{class:'stack'},skyCard(),h('div',{class:'panel'},h('h2',null,'Sådan bruges listen'),
+        h('p',{class:'mut',style:{margin:0,fontSize:'.92rem'}},'Alt det, du skal have købt, fra mælk til nye løbesko. Skriv en pris som "900 kr" og sæt evt. et link ind. Sæt flueben, når det er købt. Med # kobler du til et mål, fx "#form". I plus-knappen kan du også bare skrive "Køb mælk".')))));
 }
 function goalWishes(g){
   const ws=DB.wishes.filter(w=>w.goals.includes(g.id)&&!w.got);
@@ -482,12 +482,12 @@ function goalWishes(g){
 function openWish(w){
   const dlg=$('#sheet'),st={goals:[...w.goals],prio:w.prio};
   const title=h('input',{class:'big',value:w.title,required:true,'aria-label':'Ting at købe'});
-  const price=h('input',{type:'number',min:0,value:w.price||'',placeholder:'Pris i kr.'}),link=h('input',{type:'url',value:w.url,placeholder:'https://'});
+  const price=h('input',{type:'number',min:0,value:w.price||'',placeholder:w.est?caKr(w.est):'Pris i kr.'}),link=h('input',{type:'url',value:w.url,placeholder:'https://'});
   const note=h('textarea',{rows:3,value:w.note,placeholder:'Note, fx størrelse eller farve'});
   const goalsBox=h('div',{class:'chips'}),prioBtn=h('button',{type:'button',class:'chip',style:{'--c':'#ffb547'}});
   const drawP=()=>{prioBtn.setAttribute('aria-pressed',!!st.prio);prioBtn.textContent=st.prio?'★ Vigtig':'☆ Markér som vigtig'};prioBtn.onclick=()=>{st.prio=st.prio?0:1;drawP()};
   const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)));
-  const vals=()=>({...w,title:title.value,price:+price.value||0,url:link.value,note:note.value,goals:st.goals,loose:w.loose||!!w.goals.length,prio:st.prio}); // loose gemmes kun, når der ikke er et mål tilbage
+  const vals=()=>({...w,title:title.value,price:+price.value||0,est:title.value.trim()===w.title?w.est:undefined,url:link.value,note:note.value,goals:st.goals,loose:w.loose||!!w.goals.length,prio:st.prio}); // loose gemmes kun, når der ikke er et mål tilbage
  
   const save=(fn,msg)=>commit(()=>{const i=DB.wishes.findIndex(x=>x.id===w.id);const n=normWish(vals());if(i>=0&&n)DB.wishes[i]=n;fn&&fn(n)},msg);
   const form=h('form',{method:'dialog'},
@@ -522,7 +522,7 @@ function quickAdd(text,o={}){
   const msg=made.length>1?made.length+' ting tilføjet':m.kind==='about'?'Det husker jeg om dig':m.kind==='goal'?'Nyt mål · '+x.name+(n=>n?' · '+n+' ting lagt under':'')([...DB.tasks,...DB.wishes].filter(t=>t.goals.includes(x.id)).length):m.kind==='wish'?'Sat på købelisten':'Tilføjet · '+(d?relDay(d):'når der er tid');
   const ok=saveDB();render();syncSoon();toast(ok?msg:'Kunne ikke gemme. Lageret er fuldt eller slået fra.',ok?before:null);
   if(DB.goals.length>had)loadRating();
-  think(made).then(()=>relateSoon());
+  think(made).then(()=>{relateSoon();priceSoon()});
   return msg;
 }
 /* Ark: tilføj. Kun ét felt og én knap. Alt andet finder Jarvis ud af, og det kan rettes på tingen bagefter. */
@@ -686,6 +686,7 @@ function viewSettings(){
   return h('div',{class:'wrap fade-in settings'},
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'setgrps'},
+      appsGroup(),
       setGroup('Udseende og lyd',
         setFold('tema','Udseende',()=>valgt(TEMAER,temaPick())+' · '+valgt(FARVER,farvePick()),temaPanel()),
         setFold('lyd','Når du krydser af',()=>soundOn()?'Lyd til':'Lyd fra',soundPanel())),
@@ -694,11 +695,12 @@ function viewSettings(){
         setFold('maa','Det må Jarvis gøre selv',()=>MAY.filter(([k])=>may(k)).length+' af '+MAY.length,mayPanel()),
         setFold('besked','Beskeder',()=>til(pushOn()),pushPanel()),
         setFold('ai','AI',()=>getKey()?'Nøgle sat ind':'Mangler nøgle',h('div',{class:'panel'},h('h2',null,'AI'),
-        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Er du logget ind, ligger nøglen krypteret på din egen server og virker på alle dine enheder, og det, der sendes til Claude, går gennem den uden at blive gemt. Ellers ligger den kun på denne enhed. Den kommer ikke med i backup. Når du tilføjer noget, sendes teksten til Anthropic sammen med navnene på dine mål og det, Jarvis ved om dig, så Claude kan vurdere, hvad det er, og hvor meget det betyder. For at finde ud af, hvad der hænger sammen, sendes også dine åbne opgaver og købelisten. De åbne opgaver, du har i forvejen, vurderes på samme måde. Det kan slås fra under “Det må Jarvis gøre selv”. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Om dig”. Noter sendes ikke. Billeder sendes kun, når du trykker “Send” eller “Få feedback”. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
+        h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Er du logget ind, ligger nøglen krypteret på din egen server og virker på alle dine enheder, og det, der sendes til Claude, går gennem den uden at blive gemt. Ellers ligger den kun på denne enhed. Den kommer ikke med i backup. Når du tilføjer noget, sendes teksten til Anthropic sammen med navnene på dine mål og det, Jarvis ved om dig, så Claude kan vurdere, hvad det er, og hvor meget det betyder. Navnene på ting på købelisten og ønsker uden pris sendes også, så Claude kan skønne, hvad de koster. For at finde ud af, hvad der hænger sammen, sendes også dine åbne opgaver og købelisten. De åbne opgaver, du har i forvejen, vurderes på samme måde. Det kan slås fra under “Det må Jarvis gøre selv”. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Om dig”. Noter sendes ikke. Billeder sendes kun, når du trykker “Send” eller “Få feedback”. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
         keyPanel())),
         setFold('samtale','Talt samtale',()=>earKey()?'Nøgle sat ind':'',earPanel())),
       setGroup('Forbindelser',
         setFold('sync','Synkronisering',()=>!syncReady()?'':!session()?'Ikke logget ind':Sync.choose?'Vælg':Sync.error?'Fejl':'Logget ind',syncPanel(),!!Sync.choose),
+        setFold('onsker','Ønskeskyen',()=>DB.settings.sky?'Forbundet':'',skyPanel()),
         setFold('gmail','Gmail',()=>gmailState().on?'Forbundet':'',gmailPanel()),
         setFold('kalender','Andre kalendere',null,h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
         h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil'),
@@ -788,6 +790,7 @@ function render(){
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('hashchange',()=>{
   document.querySelectorAll('dialog[open]').forEach(d=>d.close()); // fx et stryg tilbage, mens et ark er åbent
+  if(takeConnect())return;
   scrolls[shown]=scrollY;const back=!going;going=false;
   render();scrollTo(0,back&&scrolls[shown]||0);
 });
@@ -821,7 +824,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();phLoad();pushCheck();startGmail();startCloud();if(!session())rollOver();
+render();takeConnect();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();phLoad();pushCheck();startGmail();startCloud();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');

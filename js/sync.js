@@ -25,7 +25,7 @@ function merge3(base,mine,theirs){ // felt for felt. Er det samme felt ændret b
 }
 /* Det i settings, der er fælles for enhederne. Tomme felter er udeladt. */
 const HAS=o=>!!o&&Object.keys(o).length>0;
-const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{}),...(s.map?{map:s.map}:{}),...(s.week?{week:s.week}:{})});
+const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{}),...(s.map?{map:s.map}:{}),...(s.week?{week:s.week}:{}),...(HAS(s.apps)?{apps:s.apps}:{}),...(s.sky?{sky:s.sky}:{})});
 const EMPTY={name:''};
 function mergeWeek(m,t){ // den nyeste uge vinder. Er det den samme, er den set, hvis den er set et af stederne
   if(!m||!t)return m||t;
@@ -36,7 +36,9 @@ function mergeSettings(base,mine,theirs){ // to enheder kan have lært hver sit,
   const b=base||{},bm=b.memory||[],m=mine.memory||[],t=theirs.memory||[],has=(xs,id)=>xs.some(x=>x.id===id);
   const memory=[...t,...m.filter(x=>!has(t,x.id))].filter(x=>!has(bm,x.id)||has(m,x.id)&&has(t,x.id)).sort((x,y)=>x.on+x.id<y.on+y.id?-1:1);
   const quiet={...mine.quiet,...theirs.quiet};for(const [k,d] of Object.entries(mine.quiet||{}))if(d>quiet[k])quiet[k]=d;
-  return normSettings({name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,week:mergeWeek(mine.week,theirs.week),map:!mine.map||theirs.map&&theirs.map.at>=mine.map.at?theirs.map:mine.map,may:merge3(b.may||{},mine.may||{},theirs.may||{})});
+  const ba=b.apps||[],ma=mine.apps||[],ta=theirs.apps||[],apps=[...ta,...ma.filter(x=>!has(ta,x.id))].filter(x=>!has(ba,x.id)||has(ma,x.id)&&has(ta,x.id));
+  const sky=!base?theirs.sky||mine.sky:mine.sky===b.sky?theirs.sky:mine.sky;
+  return normSettings({apps,sky,name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,week:mergeWeek(mine.week,theirs.week),map:!mine.map||theirs.map&&theirs.map.at>=mine.map.at?theirs.map:mine.map,may:merge3(b.may||{},mine.may||{},theirs.may||{})});
 }
 function flatten(db){
   const m=new Map();
@@ -93,9 +95,9 @@ const writeLS=(k,v)=>{if(v==null)localStorage.removeItem(k);else localStorage.se
 const syncReady=()=>/^https:\/\/|^http:\/\/localhost/.test(SUPABASE.url)&&!!SUPABASE.key;
 const session=()=>readLS(SES);
 const Sync={state:'',error:'',last:'',choose:null,running:false,again:false,timer:0};
-const emptyState=user=>({user,base:{},cursor:'',v:4});
+const emptyState=user=>({user,base:{},cursor:'',v:5});
 const loadState=user=>{const s=readLS(BASE);if(!s||s.user!==user||!s.base)return emptyState(user);
-  if(s.v!==4){s.v=4;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
+  if(s.v!==5){s.v=5;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
   return s};
 
 function syncGuard(){ // kører lige efter loadDB: er de lokale data væk eller ødelagte, må det aldrig ligne, at alt er slettet
