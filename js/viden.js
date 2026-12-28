@@ -104,7 +104,7 @@ function ideas(db,load){
   if(xs.length)add({key:'fuld',kind:'full',tasks:xs.map(t=>t.id),text:`Der ligger ${n} ting i dag, og `+(known?`du når som regel højst ${cap}.`:'det er mange.')});
   for(const g of db.goals.filter(g=>!g.archived&&!(typeof ratingGoal==='function'&&ratingGoal(g)))){ // skakmål har ingen skridt at minde om
     const ts=db.tasks.filter(t=>t.goals.includes(g.id)),open=ts.filter(t=>t.kind==='chore'||!t.done),p=goalPace(g,db.tasks);
-    if(!open.length&&g.created<T)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:ts.length?`Alt under “${g.name}” er klaret. Hvad er det næste?`:`“${g.name}” har ikke noget første skridt endnu.`});
+    if(!open.length&&g.created<T&&!subGoals(g,db.goals).length)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:ts.length?`Alt under “${g.name}” er klaret. Hvad er det næste?`:`“${g.name}” har ikke noget første skridt endnu.`});
     else if(p&&p.late>=20&&p.open)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:`“${g.name}” er bagud: ${p.left===0?'deadline er i dag':p.left+(p.left===1?' dag':' dage')+' tilbage'}, og ${p.open} ${p.open===1?'opgave':'opgaver'} mangler.`});
   }
   for(const t of db.tasks){

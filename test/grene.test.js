@@ -16,7 +16,7 @@ test('noget, man bare fortæller, er hverken opgave, mål eller køb',()=>{
 });
 test('uden Claude: faste ord giver grene, og det, der sidder på et mål, bliver der',()=>{
   const b=branches(db()),of=n=>b.topics.find(t=>t.name===n);
-  assert.deepEqual(of('Helbred').keys.sort(),['f:m','g:g']);assert.deepEqual(of('Mennesker').keys,['t:b']);assert.equal(b.ties.length,0);assert.equal(guessTopic('Noget helt andet'),'');
+  assert.deepEqual(of('Krop og helbred').keys.sort(),['f:m','g:g']);assert.deepEqual(of('Mennesker').keys,['t:b']);assert.equal(b.ties.length,0);assert.equal(guessTopic('Noget helt andet'),'');
 });
 test('svar fra Claude: ukendte ting, dubletter og løkker smides væk',()=>{
   const d=db(),xs=mapInput(d),m=xs.find(x=>x.key==='f:m').short,n=xs.find(x=>x.key==='f:n').short;assert.ok(!xs.some(x=>x.key==='t:c'));assert.match(mapText(xs),/T1: "Løbetur" \(hører til G1\)/);
@@ -42,6 +42,30 @@ test('nye mål samler det op, der ligger der i forvejen',()=>{
   assert.equal(adopt(d,['m']),3);assert.deepEqual(d.wishes.map(x=>x.goals.join()),['m','m','','','']);assert.deepEqual(d.tasks.map(x=>x.goals.join()),['m','']);
   assert.deepEqual(goalsFor(d,'Mundskyl'),['m']);assert.deepEqual(goalsFor(d,'Mælk'),[]);
   const xs=mapInput(d),s=k=>xs.find(x=>x.key===k).short,{under}=readMap({topics:[],ties:[],under:[{item:s('w:e'),goal:s('g:k')},{item:s('w:f'),goal:s('g:m')},{item:s('t:a'),goal:s('g:k')},{item:'Z',goal:s('g:k')},{item:s('g:k'),goal:s('g:m')}]},xs);
-  assert.equal(under.length,3);assert.deepEqual(applyUnder(d,under),['w:e']); // ikke det, man selv har taget af, og ikke det, der har et mål
+  assert.equal(under.length,4);assert.deepEqual(applyUnder(d,under.slice(0,3)),['w:e']); // ikke det, man selv har taget af, og ikke det, der har et mål
   assert.deepEqual(applyUnder(d,[{key:'t:a',goal:'k'}],['k']),['t:a']);assert.ok(!('loose' in normWish({title:'x',loose:true,goals:['m']})));
+});
+test('mål ligger under større mål, og ting følger med ned på delmålet',()=>{
+  const {normWish,parentOf,goalTree}=require('../js/core.js'),{nest}=require('../js/grene.js');
+  const G=(...ns)=>ns.map((name,i)=>normGoal({id:'g'+i,name})),up=(d,n)=>{const p=parentOf(d.goals.find(g=>g.name===n),d.goals);return p&&p.name};
+  const look='Se så godt ud som muligt',d={goals:G('Få ren hud','Tabe 5 kg','1600 i skak',look,'God mundhygiejne'),tasks:[normTask({id:'t',title:'Klippes hos frisør'})],wishes:[normWish({id:'w',title:'Ansigtscreme'})],settings:{name:''}};
+  adopt(d,d.goals.map(g=>g.id));
+  for(const n of ['Få ren hud','Tabe 5 kg','God mundhygiejne'])assert.equal(up(d,n),look,n);
+  assert.equal(up(d,'1600 i skak'),null);assert.equal(up(d,look),null);assert.deepEqual(d.wishes[0].goals,['g0']);assert.deepEqual(d.tasks[0].goals,['g3']);
+  d.goals.push(normGoal({id:'f',name:'Komme i form'}));nest(d,['f']);assert.equal(up(d,'Komme i form'),look);assert.equal(up(d,'Tabe 5 kg'),'Komme i form'); // et nyt mål midt imellem
+  assert.deepEqual(goalTree(d.goals).map(g=>g.name).slice(0,2),['1600 i skak',look]);
+  const e={goals:[normGoal({id:'a',name:'Få ren hud',top:true}),normGoal({id:'b',name:look})],tasks:[],wishes:[]};assert.equal(nest(e,['a','b']),0); // man har selv taget det ud
+  assert.deepEqual(applyUnder(e,[{key:'g:a',goal:'b'}]),[]);delete e.goals[0].top;assert.deepEqual(applyUnder(e,[{key:'g:a',goal:'b'}]),['g:a']);assert.deepEqual(applyUnder(e,[{key:'g:b',goal:'a'}]),[]);
+  const ring=[normGoal({id:'a',name:'A',parent:'b'}),normGoal({id:'b',name:'B',parent:'a'})];assert.deepEqual(ring.map(g=>(parentOf(g,ring)||{}).name),[undefined,'A']);assert.equal(goalTree(ring).length,2);
+});
+test('alle opgaver og køb har en plads, og småting er bitte små',()=>{
+  const {isTiny}=require('../js/grene.js'),{normWish}=require('../js/core.js');
+  const d={goals:[],tasks:[normTask({id:'a',title:'Julegave bytning'}),normTask({id:'b',title:'Xyzzy'}),normTask({id:'c',title:'Afleveringsfrist'})],wishes:[normWish({id:'w',title:'Dims'})],settings:normSettings({map:{at:'2026-01-01',topics:[],tiny:['t:b','t:c']}})};
+  assert.equal(branches(d).topics.flatMap(t=>t.keys).length,4);assert.ok(branches(d).topics.find(t=>t.name==='Andet').keys.includes('t:b'));
+  assert.ok(isTiny(d,'t:a',d.tasks[0]));assert.ok(isTiny(d,'t:b',d.tasks[1]));assert.ok(!isTiny(d,'t:c',{...d.tasks[2],weight:3}));
+});
+test('et mål tæller sine delmål med',()=>{
+  const {DB,goalStats}=require('../js/core.js'),was=[DB.goals,DB.tasks];
+  DB.goals=[normGoal({id:'p',name:'P'}),normGoal({id:'c',name:'C',parent:'p'}),normGoal({id:'e',name:'E',parent:'p'})];DB.tasks=[normTask({title:'x',goals:['c'],done:true})];
+  assert.equal(goalStats(DB.goals[0]).pct,100);[DB.goals,DB.tasks]=was;
 });
