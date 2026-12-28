@@ -75,9 +75,12 @@ function normWeek(w){
     log:list(w.log).filter(x=>x&&isDay(x.at)&&x.text).map(x=>({at:x.at,text:String(x.text).trim().slice(0,240)})).sort((a,b)=>a.at<b.at?-1:1).slice(-8)};
 }
 /* apps: [{id,name,url}] ens egne apps, sky: id på ønskelisten hos Ønskeskyen, skyIn: de ønsker, der har været lagt ind, se js/apps.js */
+const FLYTTET={ // to af appsne boede på claude.ai og har nu deres egen side samme sted som Jarvis
+  'https://claude.ai/artifact/R3kQUvmwY8xdNt7obu7uSa':'https://bertramsandhesselholdt.github.io/stund/traening/',
+  'https://claude.ai/artifact/Xp1vkUMf14EDNXtdTebR7P':'https://bertramsandhesselholdt.github.io/garderobe-/'};
 function normApp(a){
   const name=String(a&&a.name||'').replace(/\s+/g,' ').trim().slice(0,60);let url='';
-  try{const u=new URL(String(a&&a.url||'').trim());if(u.protocol==='https:')url=u.href.slice(0,2000)}catch(e){}
+  try{const u=new URL(String(a&&a.url||'').trim());if(u.protocol==='https:')url=(FLYTTET[u.origin+u.pathname]||u.href).slice(0,2000)}catch(e){}
   return name&&url?{id:String(a.id||uid()),name,url}:null;
 }
 function normSettings(s){

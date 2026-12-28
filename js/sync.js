@@ -146,7 +146,7 @@ async function pull(cursor){
   const since=cursor?'&updated_at=gte.'+encodeURIComponent(new Date(new Date(cursor).getTime()-120000).toISOString()):'';
   const rows=[];
   for(let o=0;;o+=1000){
-    const part=await api('/rest/v1/jarvis_items?select=kind,id,data,deleted,updated_at'+since+'&order=updated_at.asc,kind.asc,id.asc&limit=1000&offset='+o,{token:await token()});
+    const part=await api('/rest/v1/jarvis_items?select=kind,id,data,deleted,updated_at&kind=neq.training'+since+'&order=updated_at.asc,kind.asc,id.asc&limit=1000&offset='+o,{token:await token()});
     rows.push(...part);if(part.length<1000)return rows;
   }
 }

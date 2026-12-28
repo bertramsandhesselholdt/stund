@@ -53,7 +53,9 @@ const putApp=a=>DB.settings.apps=[...myApps().filter(x=>x.url!==a.url),a];
 /* Fra iPhones hjemmeskærm åbner links i et vindue inde i Jarvis, hvor man ikke er logget ind på claude.ai. x-safari-https (iOS 17 og nyere)
    beder om den rigtige Safari i stedet. Det er ikke dokumenteret af Apple, så sker der intet, vises et almindeligt link. */
 const inSafari=(url,nav=navigator)=>nav.standalone===true&&/^https:/.test(url)&&+((nav.userAgent.match(/Version\/(\d+)/)||nav.userAgent.match(/OS (\d+)_/)||[])[1]||0)>=17?'x-safari-'+url:'';
+const ownPage=(url,here=location)=>{try{return new URL(url).origin===here.origin}catch(e){return false}};
 function openApp(e,a){
+  if(navigator.standalone===true&&ownPage(a.url)){e.preventDefault();location.href=a.url;return} // samme adresse som Jarvis: åbner her med samme login
   const to=inSafari(a.url);if(!to)return; // i en almindelig browser åbner linket som en fane, hvor man er logget ind
   e.preventDefault();location.href=to;
   setTimeout(()=>{if(document.hidden||!document.hasFocus())return;
@@ -70,7 +72,7 @@ function appsPanel(){
     if(!a){out.textContent='Linket skal starte med https://';return}
     document.activeElement&&document.activeElement.blur();commit(()=>putApp(a),a.name+' er forbundet')});
   return h('div',{class:'panel'},h('h2',null,'Mine apps'),
-    h('small',null,'Sæt linket til en app ind, fx fra Claude eller GitHub. Så ligger den øverst her på siden, og du kan åbne den med ét tryk. Er det en app fra Claude, skal du være logget ind på claude.ai i den browser, den åbner i. På iPhone er det Safari. Jarvis kan ikke se, hvad der ligger i den.'),form,
+    h('small',null,'Sæt linket til en app ind, fx fra Claude eller GitHub. Så ligger den øverst her på siden, og du kan åbne den med ét tryk. Dine egne sider på GitHub åbner med det samme. Er det en app fra Claude, skal du være logget ind på claude.ai i den browser, den åbner i. På iPhone er det Safari. Jarvis kan ikke se, hvad der ligger i den.'),form,
     xs.length?h('div',{class:'row'},xs.map(a=>h('button',{type:'button',class:'btn sm danger',onclick:()=>commit(()=>{const left=myApps().filter(x=>x.id!==a.id);if(left.length)DB.settings.apps=left;else delete DB.settings.apps},a.name+' er fjernet')},'Fjern '+a.name))):null);
 }
 
