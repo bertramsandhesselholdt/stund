@@ -25,7 +25,7 @@ function merge3(base,mine,theirs){ // felt for felt. Er det samme felt ændret b
 }
 /* Det i settings, der er fælles for enhederne. Tomme felter er udeladt. */
 const HAS=o=>!!o&&Object.keys(o).length>0;
-const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{}),...(s.map?{map:s.map}:{}),...(s.week?{week:s.week}:{}),...(HAS(s.apps)?{apps:s.apps}:{}),...(s.sky?{sky:s.sky}:{})});
+const pubSettings=s=>({name:s.name||'',...(HAS(s.memory)?{memory:s.memory}:{}),...(HAS(s.quiet)?{quiet:s.quiet}:{}),...(HAS(s.may)?{may:s.may}:{}),...(s.map?{map:s.map}:{}),...(s.week?{week:s.week}:{}),...(HAS(s.apps)?{apps:s.apps}:{}),...(s.sky?{sky:s.sky}:{}),...(HAS(s.skyIn)?{skyIn:s.skyIn}:{})});
 const EMPTY={name:''};
 function mergeWeek(m,t){ // den nyeste uge vinder. Er det den samme, er den set, hvis den er set et af stederne
   if(!m||!t)return m||t;
@@ -38,7 +38,8 @@ function mergeSettings(base,mine,theirs){ // to enheder kan have lært hver sit,
   const quiet={...mine.quiet,...theirs.quiet};for(const [k,d] of Object.entries(mine.quiet||{}))if(d>quiet[k])quiet[k]=d;
   const ba=b.apps||[],ma=mine.apps||[],ta=theirs.apps||[],apps=[...ta,...ma.filter(x=>!has(ta,x.id))].filter(x=>!has(ba,x.id)||has(ma,x.id)&&has(ta,x.id));
   const sky=!base?theirs.sky||mine.sky:mine.sky===b.sky?theirs.sky:mine.sky;
-  return normSettings({apps,sky,name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,week:mergeWeek(mine.week,theirs.week),map:!mine.map||theirs.map&&theirs.map.at>=mine.map.at?theirs.map:mine.map,may:merge3(b.may||{},mine.may||{},theirs.may||{})});
+  const ib=b.skyIn||[],im=mine.skyIn||[],it=theirs.skyIn||[],skyIn=[...new Set([...it,...im])].filter(x=>!ib.includes(x)||im.includes(x)&&it.includes(x));
+  return normSettings({apps,sky,skyIn,name:!base?theirs.name||mine.name:mine.name===(b.name||'')?theirs.name:mine.name,memory,quiet,week:mergeWeek(mine.week,theirs.week),map:!mine.map||theirs.map&&theirs.map.at>=mine.map.at?theirs.map:mine.map,may:merge3(b.may||{},mine.may||{},theirs.may||{})});
 }
 function flatten(db){
   const m=new Map();
@@ -95,9 +96,9 @@ const writeLS=(k,v)=>{if(v==null)localStorage.removeItem(k);else localStorage.se
 const syncReady=()=>/^https:\/\/|^http:\/\/localhost/.test(SUPABASE.url)&&!!SUPABASE.key;
 const session=()=>readLS(SES);
 const Sync={state:'',error:'',last:'',choose:null,running:false,again:false,timer:0};
-const emptyState=user=>({user,base:{},cursor:'',v:5});
+const emptyState=user=>({user,base:{},cursor:'',v:6});
 const loadState=user=>{const s=readLS(BASE);if(!s||s.user!==user||!s.base)return emptyState(user);
-  if(s.v!==5){s.v=5;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
+  if(s.v!==6){s.v=6;s.cursor=''} // ældre udgaver af appen smed det væk, de ikke kendte, så alt hentes én gang igen
   return s};
 
 function syncGuard(){ // kører lige efter loadDB: er de lokale data væk eller ødelagte, må det aldrig ligne, at alt er slettet
@@ -190,7 +191,7 @@ async function syncNow(){
     try{await syncRound()}
     catch(e){if(e.status!==401)throw e;await token(true);await syncRound()}
   };
-  try{await (navigator.locks?navigator.locks.request('jarvis-sync',run):run());setSync('');if(!Sync.choose&&typeof rollOver==='function')rollOver()}
+  try{await (navigator.locks?navigator.locks.request('jarvis-sync',run):run());setSync('');if(!Sync.choose&&typeof rollOver==='function')rollOver();if(typeof skyLoad==='function')skyLoad()}
   catch(e){
     if(e.auth)renderSoon();
     setSync('',e.auth?e.message:!navigator.onLine||e.name==='TypeError'||e.name==='AbortError'?'Ingen forbindelse. Alt er gemt her og sendes senere.':'Kunne ikke synkronisere: '+e.message);

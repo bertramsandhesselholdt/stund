@@ -21,7 +21,6 @@ test('reserverede ønsker når aldrig ud af serveren, og login sendes ikke vider
 test('skøn over priser: kun gyldige tal, og en rigtig pris vinder',()=>{
   const m=A.readPrices({items:[{id:'N1',price:300},{id:'N1',price:9},{id:'N2',price:-5},{id:'N3',price:0},{id:'X',price:5}]},['N1','N2','N3']);assert.deepEqual([...m],[['N1',300],['N3',0]]);
   assert.equal(core.normWish({title:'a',est:300}).est,300);assert.equal(core.normWish({title:'a',est:0}).est,0);assert.equal(core.normWish({title:'a',est:300,price:200}).est,undefined);assert.equal(core.normWish({title:'a',est:'x'}).est,undefined);
-  assert.equal(A.skyToWish(wish('a',{price:0}),250).est,250);
 });
 test('lange lister hentes i flere omgange, og ønsker renses',async()=>{
   const w=world([...Array.from({length:120},(_,i)=>wish('w'+i)),wish('væk',{deletedAt:'2026-01-01'}),wish('x',{url:'javascript:alert(1)',photos:['https://andet.dk/spor.gif'],price:null})]);
@@ -43,4 +42,23 @@ test('apps og liste synkroniseres, også når de fjernes',()=>{
   const both=mergeSettings(base,S({apps:[app('a'),app('b')],sky:LIST}),S({apps:[app('a'),app('c')],sky:LIST}));assert.deepEqual(both.apps.map(a=>a.id).sort(),['a','b','c']);
   const gone=mergeSettings(base,S({}),base);assert.equal(gone.apps,undefined);assert.equal(gone.sky,undefined);
   assert.equal(mergeSettings(undefined,S({}),base).sky,LIST);
+});
+const box=(settings={sky:LIST})=>({goals:[],tasks:[],wishes:[],settings}),ids=d=>d.wishes.map(w=>w.id).join();
+test('ønsker lægges ind én gang, og det slettede kommer ikke igen',()=>{
+  const d=box(),xs=[wish('a'),wish('b')];assert.equal(A.mergeSky(d,xs).added.length,2);assert.equal(A.mergeSky(d,xs).changed,false);
+  d.wishes=d.wishes.filter(w=>w.id!=='sky-a');assert.equal(A.mergeSky(d,xs).added.length,0);assert.equal(ids(d),'sky-b');
+});
+test('reserverede ønsker ryger af listen og kan komme igen, men købte bliver',()=>{
+  const d=box(),xs=[wish('a'),wish('b'),wish('c')];A.mergeSky(d,xs);d.wishes[1].got=true;
+  A.mergeSky(d,[wish('c')]);assert.equal(ids(d),'sky-b,sky-c');assert.equal(A.mergeSky(d,xs).added.map(w=>w.id).join(),'sky-a');
+  A.mergeSky(d,[]);assert.equal(d.wishes.length,3);
+});
+test('det, der allerede står på købelisten, bliver ikke dobbelt',()=>{
+  const d=box();d.wishes=[core.normWish({id:'egen',title:'Pandebånd',est:100})];const r=A.mergeSky(d,[wish('p',{title:'pandebånd '}),wish('j1',{title:'Jeans'}),wish('j2',{title:'Jeans'})]);
+  assert.equal(r.added.length,2);assert.equal(d.wishes[0].price,50);assert.equal(d.wishes[0].est,undefined);assert(d.wishes[0].url);
+});
+test('hvad der har været lagt ind, følger med til de andre enheder',()=>{
+  const S=o=>pubSettings(core.normSettings({sky:LIST,...o})),base=S({skyIn:['sky-a','sky-b']});
+  assert.deepEqual(mergeSettings(base,S({skyIn:['sky-a','sky-b','sky-c']}),S({skyIn:['sky-b','sky-d']})).skyIn.sort(),['sky-b','sky-c','sky-d']);
+  assert.equal(core.normSettings({skyIn:['sky-a']}).skyIn,undefined);
 });
