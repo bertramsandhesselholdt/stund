@@ -688,7 +688,7 @@ function viewSettings(){
         setFold('besked','Beskeder',()=>til(pushOn()),pushPanel()),
         setFold('ai','AI',()=>getKey()?'Nøgle sat ind':'Mangler nøgle',h('div',{class:'panel'},h('h2',null,'AI'),
         h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du tilføjer noget, sendes teksten til Anthropic sammen med navnene på dine mål og det, Jarvis ved om dig, så Claude kan vurdere, hvad det er, og hvor meget det betyder. For at finde ud af, hvad der hænger sammen, sendes også dine åbne opgaver og købelisten. De åbne opgaver, du har i forvejen, vurderes på samme måde. Det kan slås fra under “Det må Jarvis gøre selv”. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Om dig”. Noter sendes ikke. Billeder sendes kun, når du trykker “Send” eller “Få feedback”. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
-        (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})())),
+        keyPanel())),
         setFold('samtale','Talt samtale',()=>earKey()?'Nøgle sat ind':'',earPanel())),
       setGroup('Forbindelser',
         setFold('sync','Synkronisering',()=>!syncReady()?'':!session()?'Ikke logget ind':Sync.choose?'Vælg':Sync.error?'Fejl':'Logget ind',syncPanel(),!!Sync.choose),

@@ -145,6 +145,7 @@ small,.mut{color:var(--mut)}
 input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:.6rem .85rem;min-height:2.75rem;width:100%;min-width:0}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgb(var(--g)/.15)}
 textarea{resize:vertical}
+input.secret{-webkit-text-security:disc}
 input[type=date],input[type=time]{font-family:var(--mono)}
 .field{display:grid;gap:.3rem}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
