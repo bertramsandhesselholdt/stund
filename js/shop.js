@@ -7,8 +7,9 @@ const SHOPS=[
   ['DBA',q=>'https://www.dba.dk/soeg/?soeg='+encodeURIComponent(q)],
   ['Google Shopping',q=>'https://www.google.com/search?tbm=shop&q='+encodeURIComponent(q)],
 ];
-const KEYSTORE='jarvis-anthropic-key'; // gemmes kun på enheden og kommer ikke med i backup
-const getKey=()=>{try{return localStorage.getItem(KEYSTORE)||''}catch(e){return ''}};
+const KEYSTORE='jarvis-anthropic-key'; // kun på enheden, når man ikke er logget ind. Ellers ligger nøglen på serveren, se js/skyen.js
+const localKey=()=>{try{return localStorage.getItem(KEYSTORE)||''}catch(e){return ''}};
+const getKey=()=>aiShared()?'delt':localKey(); // '' når der ikke er nogen AI
 const setKey=k=>{try{k?localStorage.setItem(KEYSTORE,k.trim()):localStorage.removeItem(KEYSTORE)}catch(e){}};
 /* Mellemrum, linjeskift og usynlige tegn kan følge med, når man kopierer */
 const cleanKey=k=>String(k||'').replace(/[\s\u00ad\u200b-\u200f\u2028-\u202f\u2060-\u2064\ufeff"'“”‘’]/g,'');
@@ -34,25 +35,40 @@ async function tryKey(k){ // spørger efter listen over modeller, som er gratis.
   }catch(e){return {ok:null,say:'Kunne ikke få fat i Anthropic, så nøglen er ikke tjekket.'}}
   finally{clearTimeout(slow)}
 }
+async function shareKey(k){ // læg nøglen på serveren, så den virker på alle enheder. Kan den ikke det, bliver den på enheden som før
+  const bad=keyIssue(k);if(bad)return {ok:false,say:bad};
+  try{
+    const r=await aiCall({do:'key',key:k});
+    if(r.ok){aiNote(r.data);return {ok:true,shared:true,say:'Nøglen virker.'}}
+    if(r.status===422)return {ok:false,say:keyRefused(k)};
+  }catch(e){}
+  return tryKey(k);
+}
 /* Feltet er altid tomt: lå den gamle nøgle i det, blev en ny blandet sammen med den, og prikkerne skjulte det.
    Det er ikke et password-felt, for så kan telefonen selv finde på at udfylde det. */
 function keyPanel(){
   const k=h('input',{type:'text',class:'secret',placeholder:'sk-ant-…',autocomplete:'off',autocapitalize:'off',spellcheck:false,'aria-label':'Anthropic API-nøgle'});
   const out=h('small',{role:'status'}),save=h('button',{type:'button',class:'btn main'},'Gem og tjek'),test=h('button',{type:'button',class:'btn'},'Tjek nøglen'),drop=h('button',{type:'button',class:'btn ghost'},'Fjern');
-  const draw=()=>{const key=getKey();out.textContent=key?'Nøglen på denne enhed '+keyEnd(key)+'.':'Der er ingen nøgle på denne enhed.';test.hidden=drop.hidden=!key};
+  const draw=()=>{const key=localKey(),s=aiShared();out.textContent=s?'Nøglen, der slutter på '+s.tail+', virker på alle enheder, hvor du er logget ind.':key?'Nøglen på denne enhed '+keyEnd(key)+'.':'Der er ingen nøgle på denne enhed.';test.hidden=!key||!!s;drop.hidden=!key&&!s};
   let busy=false;
   const run=async(key,fresh)=>{
     if(busy)return;busy=true;save.disabled=test.disabled=drop.disabled=true;out.textContent='Tjekker nøglen …';
-    const r=await tryKey(key);busy=false;save.disabled=test.disabled=drop.disabled=false;
-    if(fresh&&r.ok!==false){setKey(key);k.value=''}
-    draw();out.textContent=r.say+(fresh?r.ok===false?' Den er ikke gemt.':' Den er gemt på denne enhed.':'');
+    const r=fresh&&session()?await shareKey(key):await tryKey(key);busy=false;save.disabled=test.disabled=drop.disabled=false;
+    if(fresh&&r.ok!==false){setKey(r.shared?'':key);k.value=''}
+    draw();out.textContent=r.say+(fresh?r.ok===false?' Den er ikke gemt.':r.shared?' Den gælder nu alle enheder, hvor du er logget ind.':' Den er gemt på denne enhed.':'');
   };
   const add=()=>{const key=cleanKey(k.value);if(key)run(key,true);else out.textContent='Sæt nøglen ind i feltet først.'};
   save.addEventListener('click',add);
   k.addEventListener('paste',()=>setTimeout(add,0));
   k.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
-  test.addEventListener('click',()=>run(getKey(),false));
-  drop.addEventListener('click',()=>{setKey('');draw();toast('Nøglen er fjernet')});
+  test.addEventListener('click',()=>run(localKey(),false));
+  drop.addEventListener('click',async()=>{
+    if(aiShared()){
+      if(!confirm('Fjern nøglen fra alle dine enheder?'))return;
+      const r=await aiCall({do:'drop'}).catch(()=>null);if(!r||!r.ok){out.textContent='Den kunne ikke fjernes. Prøv igen.';return}
+      aiNote(r.data);
+    }
+    setKey('');draw();toast('Nøglen er fjernet')});
   draw();return [k,out,h('div',{class:'row'},save,test,drop)];
 }
 
@@ -64,15 +80,21 @@ function normAI(a){
   return {at:typeof a.at==='string'?a.at.slice(0,20):'',summary:String(a.summary||'').slice(0,1200),tip:String(a.tip||'').slice(0,400),offers};
 }
 
-/* Ét kald til Claude med brugerens egen nøgle. Fejl bliver til tekst, man kan forstå. */
+/* Ét kald til Claude med brugerens egen nøgle, gennem serveren når nøglen ligger dér. Fejl bliver til tekst, man kan forstå. */
 async function askClaude(body,signal){
   const key=getKey();if(!key)throw new Error('Ingen API-nøgle. Sæt den ind under Mere.');
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,
-    headers:{'content-type':'application/json',...CLAUDE_HEAD(key)},body:JSON.stringify(body)});
-  const data=await res.json().catch(()=>null);
+  const shared=aiShared();let res,data;
+  if(shared){
+    res=await aiCall({do:'ask',body},signal||AbortSignal.timeout(150000));data=res.data;
+    if(res.status===409){aiNote({on:false});renderSoon();throw new Error('AI-nøglen er fjernet. Sæt den ind igen under Mere.')}
+  }else{
+    res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,
+      headers:{'content-type':'application/json',...CLAUDE_HEAD(key)},body:JSON.stringify(body)});
+    data=await res.json().catch(()=>null);
+  }
   if(!res.ok){
     const m=data&&data.error&&data.error.message||res.status;
-    throw new Error(res.status===401?'API-nøglen blev afvist. '+keyRefused(key)+' Ret den under Mere.':/credit balance/i.test(m)?'Der er ikke flere penge på din Anthropic-konto. Fyld op på console.anthropic.com.':res.status===429||res.status>=500?'Claude har travlt. Prøv igen om lidt.':'Fejl fra Claude: '+m);
+    throw new Error(res.status===424&&shared?'Anthropic afviser nøglen, der slutter på '+shared.tail+'. Sæt en ny ind under Mere.':res.status===401?shared?'Log ind igen under Mere, så virker AI igen.':'API-nøglen blev afvist. '+keyRefused(key)+' Ret den under Mere.':/credit balance/i.test(m)?'Der er ikke flere penge på din Anthropic-konto. Fyld op på console.anthropic.com.':res.status===429||res.status>=500?'Claude har travlt. Prøv igen om lidt.':'Fejl fra Claude: '+m);
   }
   if(!data)throw new Error('Kunne ikke læse svaret fra Claude.');
   if(data.stop_reason==='refusal')throw new Error('Claude ville ikke svare på det.');

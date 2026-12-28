@@ -38,6 +38,7 @@ const stepDate=(s,every,unit)=>unit==='m'?addMonths(s,every):addDays(s,every*(un
 const unitDays=u=>u==='w'?7:u==='m'?30:1;
 function everyText(c){
   if(!c)return '';
+  if(c.times)return c.times+' gange om ugen';
   if(c.every===1)return c.unit==='d'?'hver dag':c.unit==='w'?'hver uge':'hver måned';
   if(c.every===2)return c.unit==='d'?'hver anden dag':c.unit==='w'?'hver anden uge':'hver anden måned';
   return 'hver '+c.every+'. '+UNIT[c.unit][0];
@@ -50,7 +51,8 @@ function everyText(c){
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
           weight: betydning 1-3, sat af en selv eller Claude. Mangler den, regner js/vurder.js den ud
-          chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
+          chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid],
+                 times: 2-6 gange om ugen på frie dage. Så er every 1 og unit 'w' */
 const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
@@ -65,15 +67,23 @@ function normMap(m){ // -> null, hvis der ikke er et kort
     ...(list(m.tiny).some(isKey)?{tiny:[...new Set(list(m.tiny).filter(isKey))].slice(0,300)}:{}),
     ties:list(m.ties).filter(t=>t&&isKey(t.a)&&isKey(t.b)&&t.a!==t.b).map(t=>({a:t.a,b:t.b,why:String(t.why||'').trim().slice(0,90)})).slice(0,150)};
 }
+/* week: {at: mandagen i ugen, text, next:[{title,day,goal}], seen, log:[{at,text}]} ugens tilbageblik og det, de sidste uger viste, se js/uge.js */
+function normWeek(w){
+  if(!w||typeof w!=='object'||!isDay(w.at))return null;
+  const list=v=>Array.isArray(v)?v:[];
+  return {at:w.at,text:String(w.text||'').trim().slice(0,900),next:list(w.next).filter(x=>x&&String(x.title||'').trim()&&isDay(x.day)).map(x=>({title:String(x.title).trim().slice(0,200),day:x.day,goal:String(x.goal||'')})).slice(0,3),seen:!!w.seen,
+    log:list(w.log).filter(x=>x&&isDay(x.at)&&x.text).map(x=>({at:x.at,text:String(x.text).trim().slice(0,240)})).sort((a,b)=>a.at<b.at?-1:1).slice(-8)};
+}
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
-  const {memory,quiet,may,map,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
+  const {memory,quiet,may,map,ude,week,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
   const mem=(Array.isArray(memory)?memory:[]).filter(m=>m&&typeof m.text==='string'&&m.text.trim()&&m.id&&!seen.has(String(m.id))&&seen.add(String(m.id)))
     .map(m=>({id:String(m.id),text:m.text.trim().slice(0,500),on:isDay(m.on)?m.on:today()})).slice(-200);
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
   const no=Object.entries(may&&typeof may==='object'?may:{}).filter(([,v])=>v===false);
   if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
   const kort=normMap(map);if(kort)o.map=kort;
+  const uge=normWeek(week);if(uge)o.week=uge;
   return o;
 }
 /* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
@@ -87,6 +97,7 @@ function normWish(w){
     ...(w.ai&&typeof normAI==='function'&&normAI(w.ai)?{ai:normAI(w.ai)}:{})};
 }
 
+const isTimes=n=>Number.isInteger(n)&&n>=2&&n<=6;
 const isElo=n=>Number.isInteger(n)&&n>=100&&n<=3500;
 function normGoal(g){
   if(!g||typeof g.name!=='string'||!g.name.trim())return null;
@@ -108,6 +119,7 @@ function normTask(t){
     o.every=Math.max(1,Math.min(365,Math.round(+t.every)||1));o.unit='dwm'.includes(t.unit)&&t.unit?t.unit:'w';
     o.anchor=t.anchor==='fixed'?'fixed':'done';o.start=isDay(t.start)?t.start:(o.date||today());
     o.log=(Array.isArray(t.log)?t.log:[]).filter(x=>typeof x==='string'&&isDay(x.slice(0,10))).sort();
+    if(isTimes(t.times)){o.times=t.times;o.every=1;o.unit='w';o.anchor='done'}
     if(isDay(t.next))o.next=t.next;
     delete o.date; // gøremål har en udregnet næste dato
   }else{o.done=!!t.done;o.doneAt=o.done&&typeof t.doneAt==='string'?t.doneAt:'';
@@ -133,9 +145,26 @@ function loadDB(){
 function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch(e){return false}}
 
 /* ---------- Gøremål: næste gang og læring ---------- */
+/* "5 gange om ugen": hvor mange gange man skal være nået til efter ugedag i (mandag er 0), når de fordeles jævnt */
+const paceAt=(n,i)=>Math.ceil(n*(i+1)/7);
+const weekHits=(t,d=today())=>{const a=mondayOf(d),b=addDays(a,7);return new Set(t.log.map(x=>x.slice(0,10)).filter(x=>x>=a&&x<b)).size};
+function timesDue(t){ // den næste dag, der skal til for at følge med. Den bliver aldrig bagud, for ugen starter forfra
+  const T=today(),mon=mondayOf(T),n=weekHits(t);
+  if(t.next&&t.next>=T&&t.next>=lastDone(t))return t.next;
+  if(t.start>T&&!lastDone(t))return t.start;
+  if(n<t.times)for(let i=diff(mon,T)+(lastDone(t)===T?1:0);i<7;i++)if(paceAt(t.times,i)>n)return addDays(mon,i);
+  return addDays(mon,7);
+}
+function nextTime(t,d){ // gangen efter d
+  if(!t.times)return stepDate(d,t.every,t.unit);
+  for(let i=0;i<7;i++){d=addDays(d,1);const w=(dt(d).getDay()+6)%7;if(paceAt(t.times,w)>(w?paceAt(t.times,w-1):0))break}
+  return d;
+}
+const often=t=>t.kind==='chore'&&(t.unit==='d'&&t.every===1||t.times>=5); // så tit, at det ikke skal fylde på hver dag i kalenderen
 const lastDone=t=>t.log&&t.log.length?t.log[t.log.length-1].slice(0,10):'';
 function due(t){ // dato hvor opgaven skal gøres ('' = ingen dato)
   if(t.kind!=='chore')return t.date;
+  if(t.times)return timesDue(t);
   const last=lastDone(t);
   if(t.next&&t.next>=last)return t.next; // flyttet i kalenderen
   if(!last)return t.start;
@@ -146,14 +175,14 @@ function due(t){ // dato hvor opgaven skal gøres ('' = ingen dato)
 }
 function occurrences(t,from,to){ // gøremålets datoer i et tidsrum. Kun den første er "rigtig", resten er fremskrivninger
   const out=[];let d=due(t),i=0;
-  for(;d&&d<=to&&i<400;i++,d=stepDate(d,t.every,t.unit))if(d>=from)out.push({date:d,ghost:i>0});
+  for(;d&&d<=to&&i<400;i++,d=nextTime(t,d))if(d>=from)out.push({date:d,ghost:i>0});
   return out;
 }
 function doneToday(t){return t.kind==='chore'?lastDone(t)===today():t.done&&(t.doneAt||'').slice(0,10)===today()}
 function sinceText(t){const l=lastDone(t);if(!l)return 'ikke gjort endnu';const n=diff(l,today());return n===0?'gjort i dag':n===1?'gjort i går':n+' dage siden'}
 const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 function learned(t){ // forslag til interval ud fra hvornår det faktisk bliver gjort
-  if(t.kind!=='chore'||t.log.length<4)return null;
+  if(t.kind!=='chore'||t.times||t.log.length<4)return null;
   const days=[...new Set(t.log.map(x=>x.slice(0,10)))];
   const gaps=[];for(let i=1;i<days.length;i++)gaps.push(diff(days[i-1],days[i]));
   const g=gaps.slice(-6).filter(x=>x>0);if(g.length<3)return null;
@@ -182,16 +211,21 @@ const goalsAbove=(g,goals=DB.goals)=>{const out=[];for(let p=parentOf(g,goals);p
 const subGoals=(g,goals=DB.goals)=>goals.filter(x=>!x.archived&&parentOf(x,goals)===g);
 const goalTree=(goals=DB.goals)=>{const out=[],add=g=>{if(!out.includes(g)){out.push(g);subGoals(g,goals).forEach(add)}};goals.filter(g=>!parentOf(g,goals)).forEach(add);return [...out,...goals.filter(g=>!out.includes(g))]}; // delmål lige efter det mål, de hører til
 /* ---------- Mål: fremdrift ---------- */
+/* Hvor meget af et gøremål der er gjort de seneste 4 uger (eller én gang, hvis det er sjældnere). Et nyt gøremål starter på 0. */
+function choreScore(t){
+  const step=t.every*unitDays(t.unit),span=t.times?28:Math.max(28,step),want=t.times?t.times*4:Math.max(1,Math.round(span/step)),from=addDays(today(),-span);
+  return {did:Math.min(want,new Set(t.log.map(x=>x.slice(0,10)).filter(d=>d>from&&d<=today())).size),want};
+}
 function goalStats(g){
   const ts=DB.tasks.filter(t=>t.goals.includes(g.id));
   const once=ts.filter(t=>t.kind==='once'),chores=ts.filter(t=>t.kind==='chore');
   const done=once.filter(t=>t.done).length;
-  const onTrack=chores.filter(t=>{const d=due(t);return !d||d>=today()}).length;
-  const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(onTrack/chores.length);
+  const scores=chores.map(choreScore),sum=k=>scores.reduce((a,s)=>a+s[k],0);
+  const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(scores.reduce((a,s)=>a+s.did/s.want,0)/chores.length);
   const subs=subGoals(g).map(x=>goalStats(x)).filter(s=>s.counts);if(subs.length)parts.push(subs.reduce((a,s)=>a+s.pct,0)/subs.length/100); // delmålene tæller med, når der er noget at måle på
   const r=typeof ratingGoal==='function'?ratingGoal(g):null; // skakmål følger ratingen, ikke opgaverne
   const pct=r?ratingPct(r,Rate.now):parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
-  return {ts,once,chores,done,onTrack,pct,counts:!!(r||parts.length),rating:r,left:g.deadline?diff(today(),g.deadline):null};
+  return {ts,once,chores,done,did:sum('did'),want:sum('want'),pct,counts:!!(r||parts.length),rating:r,left:g.deadline?diff(today(),g.deadline):null};
 }
 const goalById=id=>DB.goals.find(g=>g.id===id);
 const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#8d8a99'}; // grå (NOGOAL i tema.js), når opgaven ikke hører til et mål
@@ -217,13 +251,18 @@ function parseText(raw,goals=[],dayOnly=false){ // dayOnly: tag kun datoen ud, s
   });
   // gentagelse
   const chore=(every,unit,anchor='done',start='')=>{r.chore={every:Math.max(1,every),unit,anchor};if(start)r.date=start};
+  const perWeek=w=>{const n=+w||NUMW[w.toLowerCase()]||1;if(n>=7)chore(1,'d');else{chore(1,'w');if(n>1)r.chore.times=n}},NW='(\\d+|en|én|to|tre|fire|fem|seks|syv)';
+  take(new RegExp(S+'(?:(?:i|på)\\s+)?'+NW+'\\s+(?:ud\\s+)?af\\s+(?:ugens\\s+)?(?:7|syv)\\s+dage(?:\\s+(?:om|i)\\s+ugen)?'+E,'i'),m=>perWeek(m[1]))||
+  take(new RegExp(S+'(?:på\\s+)?'+NW+'\\s*(?:gange?|x|dage?)\\s*(?:(?:om|i)\\s+ugen|(?:hver|per|pr\\.?)\\s+uge|ugentligt)'+E,'i'),m=>perWeek(m[1]))||
   take(new RegExp(S+'hver\\s+(\\d+)\\.?\\s*('+wdRe+')'+E,'i'),m=>chore(+m[1],'w','fixed',nextWd(WD.indexOf(m[2].toLowerCase()),true)))||
   take(new RegExp(S+'hver\\s+(anden|andet)\\s+('+wdRe+')'+E,'i'),m=>chore(2,'w','fixed',nextWd(WD.indexOf(m[2].toLowerCase()),true)))||
   take(new RegExp(S+'(?:hver|om)\\s+('+wdRe+')(?:en)?'+E,'i'),m=>chore(1,'w','fixed',nextWd(WD.indexOf(m[1].toLowerCase()),true)))||
   take(new RegExp(S+'hver\\s+(\\d+|anden|andet|tredje|fjerde)\\.?\\s*(dag|dage|uge|uger|måned|måneder)'+E,'i'),m=>chore(+m[1]||NUMW[m[1].toLowerCase()],unitOf(m[2])))||
   take(new RegExp(S+'(?:hver|en gang om|1 gang om|én gang om)\\s+(dag|dagen|uge|ugen|måned|måneden)'+E,'i'),m=>chore(1,unitOf(m[1])))||
   take(new RegExp(S+'(dagligt|ugentligt|månedligt)'+E,'i'),m=>chore(1,unitOf(m[1].replace('lig',''))))||
-  take(new RegExp(S+'(\\d+|to|tre|fire)\\s*(?:gange|x)\\s*(?:om|i)\\s+(ugen|måneden)'+E,'i'),m=>{const n=+m[1]||NUMW[m[1]];const days=m[2]==='ugen'?7:30;chore(Math.max(1,Math.round(days/n)),'d')});
+  take(new RegExp(S+'(\\d+|to|tre|fire)\\s*(?:gange|x)\\s*(?:om|i)\\s+måneden'+E,'i'),m=>chore(Math.max(1,Math.round(30/(+m[1]||NUMW[m[1].toLowerCase()]))),'d'))||
+  /\d/.test(text)&&take(new RegExp(S+'(?:om\\s+dagen|(?:per|pr\\.?)\\s+dag)'+E,'i'),()=>chore(1,'d')); // "2 liter vand om dagen"
+  if(!off&&!r.chore&&/\smorgen\s+og\s+aften\s/i.test(text)&&!/\si\s+morgen\s+og\s/i.test(text))chore(1,'d'); // ordene bliver stående i titlen
   // tidspunkt og del af dagen: "klokken halv fire", "kvart over 2", "kl. 8 i aften"
   let part='';
   const partOf=w=>/^form/i.test(w)?'am':/^(efter|aften)/i.test(w)?'pm':'am';
@@ -297,7 +336,7 @@ function parseText(raw,goals=[],dayOnly=false){ // dayOnly: tag kun datoen ud, s
     take(new RegExp(S+W+'(?:næste\\s+)?('+wdRe+')'+E,'i'),m=>r.date=nextWd(WD.indexOf(m[1].toLowerCase()),false));
   }
   if(r.date)r.found.push(r.date);
-  let t=text.replace(/\s+/g,' ').trim().replace(/^[\s,;:.-]+/,'').replace(/^(?:husk(?:\s+at)?|jeg\s+skal|jeg\s+vil|at)\s+/i,'').replace(/[\s,;:.-]+$/,'').replace(/\s+(?:på|til|den|kl|om|hver)$/i,'');
+  let t=text.replace(/\s+/g,' ').trim().replace(/^[\s,;:.-]+/,'').replace(/^(?:husk(?:\s+at)?|jeg\s+skal|jeg\s+vil(?:\s+gerne)?|at)\s+/i,'').replace(/[\s,;:.-]+$/,'').replace(/\s+(?:på|til|den|kl|om|hver)$/i,'');
   r.title=t?t[0].toUpperCase()+t.slice(1):String(raw||'').trim();
   return r;
 }
@@ -316,7 +355,7 @@ function parseClock(s){
 }
 
 /* Købeliste: "Køb mælk", "Skal købe løbesko 900 kr", "Jeg ønsker mig AirPods" */
-const WISH_RE=/^\s*(?:(?:jeg\s+)?(?:skal\s+købe|ønsker\s+mig|vil\s+gerne\s+have|mangler)|husk\s+(?:at\s+)?(?:købe|køb)|køb\s*:|købe\s*:|køb|ønske\s*:)\s+/i;
+const WISH_RE=/^\s*(?:(?:jeg\s+)?(?:skal\s+købe|ønsker\s+mig|vil\s+gerne\s+have(?!\s+(?:en\s+)?(?:ny\s+)?tid\s)|mangler)|husk\s+(?:at\s+)?(?:købe|køb)|køb\s*:|købe\s*:|køb|ønske\s*:)\s+/i;
 const isWishText=s=>WISH_RE.test(s||'');
 /* Kun en vare uden "køb" foran: "mælk og brød", "nye løbesko", "løbesko 900 kr" */
 const GOODS=new RegExp('^(?:(?:en|et|ny|nyt|nye|bedre|flere|mere|lidt|\\d+(?:\\s*(?:x|stk\\.?|liter|l|kg|g|pk\\.?|pakker|poser|flasker|dåser))?|en\\s+pakke|en\\s+pose)\\s+)*(?:(?:rug|fransk|hav(?:re)?|sød|skummet|let|mini|toilet|køkken|hud|sol|ansigts|hånd|tand|løbe|fodbold|vinter|sommer|gaming|computer|telefon|mobil|protein|opvaske?|vaske?|hånd)-?)?(?:mælk|brød|smør|ost|æg|kaffe|te|sukker|mel|ris|pasta|kød|kylling|fisk|skinke|bacon|yoghurt|skyr|gryn|havregryn|frugt|æbler?|bananer?|tomater?|agurk|løg|kartofler|gulerødder|salat|juice|sodavand|cola|øl|vin|slik|chips|papir|sæbe|shampoo|balsam|creme|tandpasta|børster?|deodorant|tabs|pulver|batterier|pærer|sko|støvler|sneakers|bukser|jeans|jakke|trøje|t-shirts?|skjorte|sokker|strømper|undertøj|hue|handsker|taske|rygsæk|høretelefoner|hovedtelefoner|headset|oplader|kabel|skærm|tastatur|mus|computer|telefon|covere?|stol|lampe|pude|dyne|håndklæder?|vitaminer|kreatin)$','i');
@@ -415,4 +454,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={parentOf,subGoals,goalsAbove,goalTree,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};

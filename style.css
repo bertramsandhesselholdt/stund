@@ -719,6 +719,8 @@ form.tale .talestate:empty{display:none}
 .idea:last-child{border-bottom:0;padding-bottom:0}
 .idea p{margin:0 0 .5rem;overflow-wrap:anywhere}
 .idea .row{display:flex;flex-wrap:wrap;gap:.4rem .5rem}
+.weekback .weekline{margin:.35rem 0}
+.weekback .acts{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.9rem}
 .facts{list-style:none;margin:.4rem 0;padding:0}
 .facts li{display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--ln);padding:.35rem 0;min-height:2.4rem}
 .facts li:last-child{border-bottom:0}

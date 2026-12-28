@@ -114,7 +114,7 @@ function gmailPanel(){
     const button=(l,cls,fn)=>{const b=h('button',{type:'button',class:'btn '+cls},l);b.addEventListener('click',async()=>{b.disabled=true;out.textContent='Et øjeblik …';try{const m=await fn();if(m!=null)draw(m)}catch(e){if(gmailState().on!==g.on)draw(gmailSay(e));else{b.disabled=false;out.textContent=gmailSay(e)}}});return b};
     if(!session())kids.push(text('Log ind under Synkronisering, så kan Jarvis finde opgaver og aftaler i din Gmail.'));
     else if(g.on)kids.push(text('Forbundet til '+g.email+'. Når Jarvis er åben, kigger den højst hver halve time i indbakken efter ting, du skal gøre, og foreslår dem på I dag.'),
-      getKey()?null:text('Sæt din Anthropic-nøgle ind under AI på denne enhed, før Jarvis kan læse mails her.'),
+      getKey()?null:text('Sæt din Anthropic-nøgle ind under AI, før Jarvis kan læse mails.'),
       h('div',{class:'row'},getKey()?button('Kig nu','',async()=>{const n=await gmailLoad(true);return n?(n===1?'1 forslag ligger':n+' forslag ligger')+' på I dag.':'Ikke noget nyt, du skal gøre.'}):null,
         button('Afbryd','ghost',async()=>{const r=await gmailCall({do:'stop'});gmailSave(null);return r.revoked?'Afbrudt på alle enheder.':'Afbrudt. Fjern også Jarvis på myaccount.google.com/connections for at være helt sikker.'})));
     else if(loading)kids.push(text('Et øjeblik …'));
