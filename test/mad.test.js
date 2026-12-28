@@ -35,7 +35,7 @@ const pics=()=>({series:[{id:'s1',name:'Hud',goal:'',slags:'hud'},{id:'s2',name:
 const by=(ph,db)=>Object.fromEntries(photoThings(ph,db).map(t=>[t.key,t]));
 test('uden mål sidder billederne på grene, og kun ugens måltider er med',()=>{
   const t=by(pics(),base());assert.deepEqual(Object.keys(t),['p:s1','p:mad','p:m1','p:n1']);
-  assert.equal(t['p:s1'].topic,'Helbred');assert.equal(t['p:mad'].topic,'Helbred');assert.equal(t['p:m1'].parent,'p:mad');assert.equal(t['p:n1'].topic,'Hjem');
+  assert.equal(t['p:s1'].topic,'Krop og helbred');assert.equal(t['p:mad'].topic,'Krop og helbred');assert.equal(t['p:m1'].parent,'p:mad');assert.equal(t['p:n1'].topic,'Hjem');
 });
 test('et nyt mål samler de billeder op, der hører til det',()=>{
   const t=by(pics(),base([['h','Bedre hud'],['f','Komme i form']]));

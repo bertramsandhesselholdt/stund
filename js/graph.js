@@ -16,7 +16,7 @@ function mountGraph(root,{openTask,openGoal}){
       h('span',null,h('i',{style:{width:'8px',height:'8px',background:tone('#ff6b8b'),borderRadius:'1px',transform:'rotate(45deg)'}}),'Køb'),
       h('span',null,h('i',{style:{width:'9px',height:'9px',background:FACT,borderRadius:'2.5px'}}),'Om dig'),
       PH.series.length||PH.food.length||PH.notes.length?h('span',null,h('i',{style:{width:'11px',height:'11px',border:'3px solid '+PIC}}),'Billeder'):null),
-    h('div',{id:'grstat',class:'grstat',role:'status',hidden:!relating},'Jarvis finder sammenhænge …'));
+    h('div',{id:'grstat',class:'grstat',role:'status',hidden:!relating&&!relErr},relating?'Jarvis finder sammenhænge …':relErr));
   root.append(h('div',{class:'hud',style:{marginBottom:'.8rem'}},h('div',{class:'t'},h('div',{class:'label'},'Graf'),h('h1',null,'Sådan hænger det sammen')),h('button',{class:'btn omdig','aria-label':'Om dig',onclick:()=>go('om')},svg(I.person),h('span',null,'Om dig'))),panel);
 
   const ctx=cv.getContext('2d'),dark=temaDark();
@@ -27,16 +27,17 @@ function mountGraph(root,{openTask,openGoal}){
   function build(){
     nodes=[];links=[];
     const byId=new Map();
-    DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:tone(g.color),label:g.name,r:15};byId.set(n.id,n);nodes.push(n)});
+    DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:tone(g.color),label:g.name,tiny:isTiny(DB,'g:'+g.id,g),up:parentOf(g)};n.r=n.tiny?6:n.up?11:15;byId.set(n.id,n);nodes.push(n)});
+    nodes.slice().forEach(n=>{const p=n.up&&byId.get('g:'+n.up.id);if(p){links.push({s:n,t:p});p.r+=2.4}}); // delmål
     DB.tasks.forEach(t=>{
       if(t.kind==='once'&&t.done&&!GRAPH.showDone)return;
-      const n={id:'t:'+t.id,type:'task',ref:t,color:tone(taskColor(t)),label:t.title,r:[0,3.4,5.6,10][taskWeight(t)],big:taskWeight(t)===3&&!(t.kind==='once'&&t.done),chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
+      const n={id:'t:'+t.id,type:'task',ref:t,color:tone(taskColor(t)),label:t.title,tiny:isTiny(DB,'t:'+t.id,t),r:isTiny(DB,'t:'+t.id,t)?1.8:[0,3.4,5.6,10][taskWeight(t)],big:taskWeight(t)===3&&!(t.kind==='once'&&t.done),chore:t.kind==='chore',done:t.kind==='once'&&t.done,free:!t.goals.length,late:(due(t)||'9')<today()};
       byId.set(n.id,n);nodes.push(n);
       t.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
     });
     DB.wishes.forEach(w=>{
       if(w.got&&!GRAPH.showDone)return;
-      const n={id:'w:'+w.id,type:'wish',ref:w,color:tone(wishColor(w)),label:w.title,r:5,done:w.got,free:!w.goals.length};
+      const n={id:'w:'+w.id,type:'wish',ref:w,color:tone(wishColor(w)),label:w.title,tiny:isTiny(DB,'w:'+w.id,w),r:isTiny(DB,'w:'+w.id,w)?2:5,done:w.got,free:!w.goals.length};
       byId.set(n.id,n);nodes.push(n);
       w.goals.forEach(gid=>{const g=byId.get('g:'+gid);if(g){links.push({s:n,t:g});g.r+=1.6}});
     });
@@ -51,18 +52,20 @@ function mountGraph(root,{openTask,openGoal}){
       const t=B.topics.find(t=>t.name.toLowerCase()===x.topic.toLowerCase());if(t)t.keys.push(x.key);else B.topics.push({name:x.topic,keys:[x.key]});
     });
     const on=B.topics.map(t=>({name:t.name,xs:t.keys.map(k=>byId.get(k)).filter(Boolean)})).filter(t=>t.xs.length);
-    const alone=nodes.filter(n=>(n.type==='fact'||n.type==='pic'&&n.free)&&!on.some(t=>t.xs.includes(n)));
+    const alone=nodes.filter(n=>(n.type==='goal'&&!n.up||n.type==='fact'||n.type==='pic'&&n.free)&&!on.some(t=>t.xs.includes(n)));
     if(on.length||alone.length){
       const me={id:'me',type:'me',color:FACT,label:'Dig',r:15};nodes.push(me);
       on.forEach(t=>{const b={id:'b:'+t.name.toLowerCase(),type:'topic',color:SOFT,label:t.name,r:15};nodes.push(b);links.push({s:b,t:me,trunk:true});b.xs=t.xs;
         t.xs.forEach(n=>{n.free=false;links.push({s:n,t:b,twig:true})})});
-      alone.forEach(n=>{n.free=false;links.push({s:n,t:me})}); // det, der ikke passer på en gren, sidder på dig selv
+      alone.forEach(n=>{n.free=false;links.push({s:n,t:me,trunk:n.type==='goal'})}); // det, der ikke passer på en gren, sidder på dig selv
     }
     // hver gren får sit eget udsnit af cirklen efter størrelse, så grenene ikke krydser hinanden
     if(on.length){
-      const secs=nodes.filter(n=>n.type==='topic'||n.type==='goal'&&!on.some(t=>t.xs.includes(n))).map(n=>{const gs=n.xs?n.xs.filter(x=>x.type==='goal'):[];return {n,gs,w:1.2+gs.length*1.1+Math.sqrt(n.xs?n.xs.length-gs.length:0)*.6}});
+      const kids=n=>n.type==='goal'?nodes.filter(x=>x.up&&'g:'+x.up.id===n.id):[],span=n=>Math.max(1,kids(n).reduce((a,x)=>a+span(x),0)); // så bredt et mål fylder med sine delmål
+      const secs=nodes.filter(n=>n.type==='topic'||n.type==='goal'&&!n.up&&!on.some(t=>t.xs.includes(n))).map(n=>{const gs=n.xs?n.xs.filter(x=>x.type==='goal'):[];return {n,gs,w:1.2+(gs.length?gs.reduce((a,g)=>a+span(g),0):span(n)-1)*1.1+Math.sqrt(n.xs?n.xs.length-gs.length:0)*.6}});
       const sum=secs.reduce((a,x)=>a+x.w,0),put=(n,a,d)=>{n.tx=Math.cos(a)*d/tall;n.ty=Math.sin(a)*d*tall};let a=-Math.PI/2-secs[0].w/sum*Math.PI;
-      for(const {n,gs,w} of secs){const wide=w/sum*Math.PI*2,mid=a+wide/2;put(n,mid,n.xs?gs.length?120:150:200);gs.forEach((g,i)=>put(g,gs.length>1?mid+Math.min(wide*.76,.55*gs.length)*(i/(gs.length-1)-.5):mid,gs.length>2&&i%2?285:225));a+=wide}
+      for(const {n,gs,w} of secs){const wide=w/sum*Math.PI*2,mid=a+wide/2;put(n,mid,n.xs?gs.length?120:150:200);const fan=(xs,mid,wide,d)=>{const all=xs.reduce((a,x)=>a+span(x),0);let a=mid-wide/2;xs.forEach((x,i)=>{const w=wide*span(x)/all,far=d+(xs.length>2&&i%2?60:0);put(x,a+w/2,far);fan(kids(x),a+w/2,Math.max(w,.35*span(x)),far+95);a+=w})};
+        if(gs.length)fan(gs,mid,Math.min(wide*.95,.6*gs.reduce((a,g)=>a+span(g),0)),225);else fan(kids(n),mid,wide*.95,295);a+=wide}
     }
     B.ties.forEach(t=>{const a=byId.get(t.a),b=byId.get(t.b);if(a&&b)links.push({s:a,t:b,tie:true,why:t.why})});
     nodes.forEach(n=>{if(n.type==='goal')n.r=Math.min(34,n.r)});
@@ -113,7 +116,7 @@ function mountGraph(root,{openTask,openGoal}){
     const xs=only?nodes.filter(n=>only.has(n)):nodes;if(!xs.length||!W)return;
     const foot=W<600?50:0; // forklaringen fylder to linjer på en telefon
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;xs.forEach(n=>{x0=Math.min(x0,n.x-n.r);y0=Math.min(y0,n.y-n.r);x1=Math.max(x1,n.x+n.r);y1=Math.max(y1,n.y+n.r)});
-    const k=Math.min(2.2,Math.max(.25,Math.min((W-(only?130:60))/(x1-x0||1),(H-(only?170:110)-foot)/(y1-y0||1))));
+    const k=Math.min(2.2,Math.max(.25,Math.min((W-(only?130:foot?72:60))/(x1-x0||1),(H-(only?170:110)-foot)/(y1-y0||1))));
     V.k=k;V.x=W/2-(x0+x1)/2*k;V.y=(H-foot)/2-(y0+y1)/2*k+(foot?18:10);V.fitted=true;
   }
   const near=new Set();
@@ -123,7 +126,7 @@ function mountGraph(root,{openTask,openGoal}){
     const t0=performance.now(),step=t=>{const u=Math.min(1,(t-t0)/280),e=1-(1-u)**3;for(const k of ['x','y','k'])V[k]=a[k]+(b[k]-a[k])*e;draw();if(u<1)glideT=requestAnimationFrame(step)};
     Object.assign(V,a);glideT=requestAnimationFrame(step);
   }
-  function branchOf(t){const s=new Set([t]);links.forEach(l=>{if(l.twig&&l.t===t)s.add(l.s)});links.forEach(l=>{if(!l.tie&&!l.twig&&!l.trunk&&s.has(l.t))s.add(l.s)});return s}
+  function branchOf(t){const s=new Set([t]);links.forEach(l=>{if(l.twig&&l.t===t)s.add(l.s)});for(let n=0;n!==s.size;){n=s.size;links.forEach(l=>{if(!l.tie&&!l.twig&&!l.trunk&&s.has(l.t))s.add(l.s)})}return s} // også delmålenes ting
   // stjernestøv med tynde linjer i baggrunden, samme stil som kuglen på forsiden
   const dust=(()=>{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const pts=[],ed=[];
     for(let i=0;i<260;i++){const a=r()*6.283,d=Math.sqrt(r())*760;pts.push([Math.cos(a)*d,Math.sin(a)*d,.5+r()*1.1,r()<.06?(dark?'255,154,98':'217,72,15'):r()<.35?(dark?'82,217,191':'18,165,184'):(dark?'92,196,255':'11,87,227')])}
@@ -159,7 +162,7 @@ function mountGraph(root,{openTask,openGoal}){
         const g=ctx.createRadialGradient(n.x,n.y,n.r*.4,n.x,n.y,n.r*2.4);g.addColorStop(0,n.color+'55');g.addColorStop(1,n.color+'00');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(n.x,n.y,n.r*2.4,0,Math.PI*2);ctx.fill();
         ctx.fillStyle=dark?'#15131b':'#ffffff';ctx.strokeStyle=n.color;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fill();ctx.stroke();
-        const s=goalStats(n.ref);ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r-5,-Math.PI/2,-Math.PI/2+Math.PI*2*s.pct/100);ctx.stroke();
+        if(n.tiny)continue;const s=goalStats(n.ref);ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r-5,-Math.PI/2,-Math.PI/2+Math.PI*2*s.pct/100);ctx.stroke();
         ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,3,0,Math.PI*2);ctx.fill();
       }else if(n.type==='me'){
         const g=ctx.createRadialGradient(n.x,n.y,n.r*.4,n.x,n.y,n.r*2.6);g.addColorStop(0,n.color+'66');g.addColorStop(1,n.color+'00');
@@ -190,12 +193,16 @@ function mountGraph(root,{openTask,openGoal}){
     for(const n of nodes)if(n.type==='goal'||n.type==='me'||n.big||near.has(n))taken.push(box4(n.x,n.y,n.r*1.6,n.r*1.6));
     if(at&&at.type!=='topic')for(const l of links)if(l.tie&&l.why&&lit(l)){const m=bend(l),on=t=>({x:(1-t)**2*l.s.x+2*t*(1-t)*m.x+t*t*l.t.x,y:(1-t)**2*l.s.y+2*t*(1-t)*m.y+t*t*l.t.y});ctx.globalAlpha=1;
       const o=l.s===at?l.t:l.s;pill(l.why,[on(.5),on(.35),on(.65),{x:o.x,y:o.y-o.r-px(14)},{x:o.x,y:o.y+o.r+px(30)},{x:o.x,y:o.y-o.r-px(34)}],11.5)}
-    const order=n=>n===at?0:n.type==='goal'||n.type==='me'?1:near.has(n)?2:n.big?3:4;
+    const order=n=>n===at?0:n.type==='goal'&&!n.tiny||n.type==='me'?1:near.has(n)?2:n.big?3:4;
     for(const n of [...nodes].sort((a,b)=>order(a)-order(b))){
-      const o=order(n);if(n.type==='topic'||o===3&&V.k<=.3||o===4&&V.k<=1.1)continue;
-      const main=o===1||n.type==='goal',fs=px(main?Math.min(16,Math.max(11.5,13*V.k)):Math.min(13,Math.max(10.5,11*V.k)));ctx.font=(main?'600 ':'')+fs+font;
-      const txt=short(n.label,main?26:at?30:24),w=ctx.measureText(txt).width,gap=n.r+(main?px(5):px(3))+fs*.6;
-      const spots=[{x:n.x,y:n.y+gap},{x:n.x,y:n.y-gap},{x:n.x+n.r+w/2+px(5),y:n.y},{x:n.x-n.r-w/2-px(5),y:n.y}],p=spots.find(q=>clear(box4(q.x,q.y,w,fs*1.1)))||(o<2?spots[0]:null);if(!p)continue;
+      const o=order(n);if(n.type==='topic'||o===3&&V.k<=.3||o===4&&V.k<=(n.tiny?1.8:1.1))continue;
+      const main=o===1||n.type==='goal'&&!n.tiny,fs=px(main?Math.min(16,Math.max(11.5,13*V.k)):Math.min(13,Math.max(10.5,11*V.k)));ctx.font=(main?'600 ':'')+fs+font;
+      const gap=n.r+(main?px(5):px(3))+fs*.6,edge=(x,w)=>Math.max((6-V.x)/V.k+w/2,Math.min((W-6-V.x)/V.k-w/2,x)); // navnet bliver inden for kanten
+      const fit=(len,side)=>{const txt=short(n.label,len),w=ctx.measureText(txt).width,at=side?[{x:n.x+n.r+w/2+px(5),y:n.y},{x:n.x-n.r-w/2-px(5),y:n.y}]:[{x:edge(n.x,w),y:n.y+gap},{x:edge(n.x,w),y:n.y-gap}];
+        const p=at.map(q=>({x:q.x,y:q.y,w,txt})).find(q=>q.x===edge(q.x,w)&&clear(box4(q.x,q.y,w,fs*1.1)));return p||null};
+      const len=main?26:at?30:24;let p=fit(len)||main&&fit(14)||fit(len,true); // hellere et kort navn ved målet end et langt ved siden af et andet
+      if(!p&&o<2){const txt=short(n.label,14),w=ctx.measureText(txt).width;p={x:edge(n.x,w),y:n.y+gap,w,txt}}
+      if(!p)continue;const {txt,w}=p;
       taken.push(box4(p.x,p.y,w,fs*1.1));ctx.globalAlpha=(n.done?.45:1)*(dimmed(n)?.3:1);
       ctx.fillStyle=main?dark?'#f7f4fc':'#191720':dark?'#b3adc2':'#5d5968';ctx.fillText(txt,p.x,p.y);
     }

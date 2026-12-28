@@ -51,7 +51,7 @@ function normNote(n){
 function photoThings(ph,db){ // -> [{key,kind,text,goals,topic,parent,ref}]
   const alive=new Set(db.goals.filter(g=>!g.archived).map(g=>g.id)),out=[];
   const fit=(ids,text)=>{const own=[...new Set(ids)].filter(id=>alive.has(id));return own.length?own:goalsFor(db,text)};
-  const names=branches(db).topics.map(t=>t.name),health=names.find(n=>/helbred|sundhed|krop|træning/i.test(n))||'Helbred';
+  const names=branches(db).topics.map(t=>t.name),health=names.find(n=>/helbred|sundhed|krop|træning/i.test(n))||'Krop og helbred';
   const topic=(gren,text)=>names.find(n=>n.toLowerCase()===gren.toLowerCase())||gren||guessTopic(text);
   for(const s of ph.series){
     const n=ph.shots.filter(p=>p.serie===s.id).length;if(!n)continue;

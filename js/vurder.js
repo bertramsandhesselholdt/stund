@@ -7,7 +7,7 @@ if(typeof module!=='undefined')Object.assign(globalThis,require('./core.js'),req
 const WEIGHTS=['','Lille','Middel','Stor'];
 const isWeight=n=>n===1||n===2||n===3;
 const HEAVY=/eksamen|ansøg|jobsamtale|læge|hospital|operation|vaccin|(?:^|\s)skat(?:\s|$)|skattestyrelse|årsopgørelse|regning|husleje|gæld|(?:^|\s)lån(?:et)?(?:\s|$)|banken|forsikring|kontrakt|opsig|(?:^|\s)pas(?:set)?(?:\s|$)|kørekort|køreprøve|bryllup|begravelse|aflever(?!\s+pakke)|rapport|speciale|deadline|flytning|bolig|lejekontrakt/i;
-const LIGHT=/støvsug|vask|ryd\s+op|skrald|tøm|vand(?:e)?\s|plante|pakke|(?:^|\s)sms|rengør|gulv|sengetøj|oplad|sorter|stryg|(?:^|\s)se\s+(?:film|serie|video|afsnit)|panten?(?:\s|$)|flasker/i;
+const LIGHT=/gave\s*(?:bytning|leg|udveksling)|bytte?\s+\S*gaver?|støvsug|vask|ryd\s+op|skrald|tøm|vand(?:e)?\s|plante|pakke|(?:^|\s)sms|rengør|gulv|sengetøj|oplad|sorter|stryg|(?:^|\s)se\s+(?:film|serie|video|afsnit)|panten?(?:\s|$)|flasker/i;
 function guessWeight(t,goals=[]){
   if(t.prio)return 3;
   let n=HEAVY.test(t.title)?3:LIGHT.test(t.title)?1:2;

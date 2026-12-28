@@ -43,24 +43,23 @@ function mountOrb(cv,goals,tasks){
     near.sort((x,y)=>x[0]-y[0]).slice(0,2).forEach(([,k])=>{if(rnd()<.55)edges.push([i,k])});
   }
   // rigtige knuder: mål og opgaver
-  const nodes=[],nlinks=[],gi=new Map();
-  goals.forEach((g,i)=>{const u=unit();const n={p:u.map(v=>v*.62),c:hex(fillFor(g.color,farve)),s:5.4,goal:1};gi.set(g.id,nodes.length);nodes.push(n)});
-  tasks.slice(0,80).forEach(t=>{
-    const gs=t.goals.map(id=>gi.get(id)).filter(x=>x!=null);
-    let p;
-    if(gs.length){const b=nodes[gs[0]].p,u=unit();p=b.map((v,k)=>v+u[k]*.28);const l=Math.hypot(...p);if(l>.92)p=p.map(v=>v/l*.92)}
-    else p=unit().map(v=>v*(.45+rnd()*.4));
-    const n={p,c:hex(t.goals.some(goalById)?fillFor(taskColor(t),farve):'#e8e4f5'),s:[0,1.6,2.4,4.2][taskWeight(t)]};
-    gs.forEach(g=>nlinks.push([g,nodes.length]));nodes.push(n);
-  });
+  const nodes=[],nlinks=[],gi=new Map(),at=new Map(); // at: nøgle -> nummer i nodes
+  const pull=(p,d)=>{const u=unit(),q=p.map((v,k)=>v+u[k]*d),l=Math.hypot(...q);return l>.92?q.map(v=>v/l*.92):q};
+  // grenene er svage punkter inde i kuglen, så alt hænger fast i noget
+  const B=branches(DB),hub=new Map();
+  B.topics.filter(t=>t.keys.some(k=>goals.some(g=>'g:'+g.id===k)||tasks.some(t=>'t:'+t.id===k)||k[0]==='w'||k[0]==='f')).forEach(t=>{const i=nodes.length;nodes.push({p:unit().map(v=>v*.42),c:[190,184,220],s:2});t.keys.forEach(k=>hub.set(k,i))});
+  const place=(key,to,n,far)=>{const home=to.length?to:hub.has(key)?[hub.get(key)]:[],i=nodes.length;n.p=home.length?pull(nodes[home[0]].p,far):unit().map(v=>v*(.45+rnd()*.35));home.forEach(h=>nlinks.push([h,i]));at.set(key,i);nodes.push(n);return i};
+  goalTree(goals).forEach(g=>{const up=parentOf(g),key='g:'+g.id,to=up&&gi.has(up.id)?[gi.get(up.id)]:[],tiny=isTiny(DB,key,g);
+    gi.set(g.id,place(key,to,{c:hex(fillFor(g.color,farve)),s:tiny?1.8:to.length?4.2:5.4,goal:!tiny},to.length?.42:.5))});
+  const mine=t=>t.goals.map(id=>gi.get(id)).filter(x=>x!=null);
+  tasks.slice(0,120).forEach(t=>place('t:'+t.id,mine(t),{c:hex(t.goals.some(goalById)?fillFor(taskColor(t),farve):'#e8e4f5'),s:isTiny(DB,'t:'+t.id,t)?.8:[0,1.6,2.4,4.2][taskWeight(t)]},.28));
+  DB.wishes.filter(w=>!w.got).slice(0,60).forEach(w=>place('w:'+w.id,mine(w),{c:hex(fillFor(wishColor(w),farve)),s:isTiny(DB,'w:'+w.id,w)?.8:1.8},.28));
 
   // det, Jarvis ved om en, ligger tæt på det, det hænger sammen med
-  const kin=branches(DB).ties;
+  const kin=B.ties;
   (DB.settings.memory||[]).slice(-60).forEach(m=>{
-    const key='f:'+m.id,to=kin.filter(t=>t.a===key||t.b===key).map(t=>gi.get((t.a===key?t.b:t.a).slice(2))).filter(x=>x!=null);
-    const u=unit();let p=u.map(v=>v*(.3+rnd()*.5));
-    if(to.length){p=nodes[to[0]].p.map((v,k)=>v+u[k]*.34);const l=Math.hypot(...p);if(l>.92)p=p.map(v=>v/l*.92)}
-    to.forEach(g=>nlinks.push([g,nodes.length]));nodes.push({p,c:[205,184,255],s:2.2});
+    const key='f:'+m.id,to=kin.filter(t=>t.a===key||t.b===key).map(t=>at.get(t.a===key?t.b:t.a)).filter(x=>x!=null);
+    place(key,to,{c:[205,184,255],s:2.2},.34);
   });
 
   // det, billederne viser: ude ved målet, og måltiderne ude ved maden
