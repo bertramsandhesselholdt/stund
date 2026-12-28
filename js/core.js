@@ -94,13 +94,14 @@ function normSettings(s){
   if(mine.length)o.apps=mine;if(typeof sky==='string'&&/^[\w-]{6,40}$/.test(sky))o.sky=sky;
   return o;
 }
-/* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
+/* wish: {id,title,price,est,url,note,goals:[id],prio,created,got,gotAt} */
+/* est: Jarvis' skøn over prisen, når den ikke er kendt. 0 betyder, at den ikke kunne skønnes, så der ikke spørges igen */
 function normWish(w){
   if(!w||typeof w.title!=='string'||!w.title.trim())return null;
   const url=String(w.url||'').trim();
   return {id:String(w.id||uid()),title:w.title.trim().slice(0,300),price:Math.max(0,Math.round(+w.price||0)),
     url:/^https?:\/\//i.test(url)?url.slice(0,2000):'',note:String(w.note||'').slice(0,4000),
-    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],...(w.loose===true&&!(w.goals||[]).length?{loose:true}:{}),prio:[0,1,2].includes(+w.prio)?+w.prio:0,
+    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],...(!Math.round(+w.price||0)&&Number.isInteger(w.est)&&w.est>=0&&w.est<1e6?{est:w.est}:{}),...(w.loose===true&&!(w.goals||[]).length?{loose:true}:{}),prio:[0,1,2].includes(+w.prio)?+w.prio:0,
     created:isDay(w.created)?w.created:today(),got:!!w.got,gotAt:w.got&&typeof w.gotAt==='string'?w.gotAt:'',
     ...(w.ai&&typeof normAI==='function'&&normAI(w.ai)?{ai:normAI(w.ai)}:{})};
 }

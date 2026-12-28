@@ -3,7 +3,7 @@ import {handle} from '../supabase/functions/jarvis-onsker/onsker.mjs';
 const require=createRequire(import.meta.url),core=require('../js/core.js'),A=require('../js/apps.js');Object.assign(globalThis,core);
 const {mergeSettings,pubSettings}=require('../js/sync.js');
 const env={url:'https://db.test',key:'sb_secret_x'},LIST='AbCdEf1234567890',reply=(x,status=200)=>new Response(JSON.stringify(x),{status});
-const wish=(id,o={})=>({id,title:id,price:50,currency:'DKK',url:'https://butik.dk/'+id,photos:['https://img.gowish.com/a.webp'],deletedAt:null,...o});
+const wish=(id,o={})=>({id,title:id,price:50,currency:'DKK',url:'https://butik.dk/'+id,photos:['https://img.gowish.com/a.webp'],deletedAt:null,quantity:1,reservations:[],...o});
 function world(wishes,answer){
   const w={asks:[]};
   globalThis.fetch=async(url,o={})=>{
@@ -15,7 +15,14 @@ function world(wishes,answer){
 const post=(body,who='mig')=>handle(new Request('https://f.test/',{method:'POST',headers:{authorization:'Bearer '+who},body:JSON.stringify(body)}),env);
 
 test('uden login eller med et forkert id spørges Ønskeskyen ikke',async()=>{const w=world([]);assert.equal((await post({list:LIST},'en anden')).status,401);for(const list of ['','../x',{},'a"b c d e f'])assert.equal((await post({list})).status,400);assert.equal(w.asks.length,0)});
-test('reservationer hentes aldrig, og login sendes ikke videre',async()=>{const w=world([wish('a',{reservations:[{quantity:1}]})]),t=await (await post({list:LIST})).text();assert(!/reserv/i.test(t+w.asks[0].query));assert(!JSON.stringify(w.asks[0].headers).includes('mig'))});
+test('reserverede ønsker når aldrig ud af serveren, og login sendes ikke videre',async()=>{
+  const w=world([wish('fri'),wish('taget',{reservations:[{quantity:1}]}),wish('delvist',{quantity:2,reservations:[{quantity:1}]}),wish('ukendt',{reservations:null})]),t=await (await post({list:LIST})).text();
+  assert.deepEqual(JSON.parse(t).wishes.map(x=>x.id),['fri','delvist']);assert(!/reserv/i.test(t));assert(!/reservedBy/.test(w.asks[0].query));assert(!JSON.stringify(w.asks[0].headers).includes('mig'))});
+test('skøn over priser: kun gyldige tal, og en rigtig pris vinder',()=>{
+  const m=A.readPrices({items:[{id:'N1',price:300},{id:'N1',price:9},{id:'N2',price:-5},{id:'N3',price:0},{id:'X',price:5}]},['N1','N2','N3']);assert.deepEqual([...m],[['N1',300],['N3',0]]);
+  assert.equal(core.normWish({title:'a',est:300}).est,300);assert.equal(core.normWish({title:'a',est:0}).est,0);assert.equal(core.normWish({title:'a',est:300,price:200}).est,undefined);assert.equal(core.normWish({title:'a',est:'x'}).est,undefined);
+  assert.equal(A.skyToWish(wish('a',{price:0}),250).est,250);
+});
 test('lange lister hentes i flere omgange, og ønsker renses',async()=>{
   const w=world([...Array.from({length:120},(_,i)=>wish('w'+i)),wish('væk',{deletedAt:'2026-01-01'}),wish('x',{url:'javascript:alert(1)',photos:['https://andet.dk/spor.gif'],price:null})]);
   const r=await (await post({list:LIST})).json();assert.equal(w.asks.length,2);assert.equal(r.wishes.length,121);assert.deepEqual(r.wishes.at(-1),{id:'x',title:'x',price:0,currency:'DKK',url:'',img:''});

@@ -1,12 +1,13 @@
 /* Henter en delt ønskeliste fra Ønskeskyen til den, der er logget ind i Jarvis. Ønskeskyen lader ikke andre hjemmesider spørge direkte.
    Det er det samme opslag, som deres egen side laver uden login. Det er ikke en officiel adgang, så det kan holde op med at virke.
-   Der spørges med vilje ikke om reservationer: listen er ens egen, og så ville Jarvis afsløre gaverne. */
+   Ønsker, der er reserveret, bliver sorteret fra her, så de aldrig når ud til appen. Der spørges ikke om, hvem der har reserveret. */
 const SKY = 'https://api.gowish.com/graphql', PAGE = 100, MOST = 300;
-const QUERY = 'query JarvisWishlist($id: ID!, $cursor: Int) { wishlist(id: $id) { title wishes(input: {cursor: $cursor, limit: ' + PAGE + '}) { data { id title price currency url photos deletedAt } totalCount } } }';
+const QUERY = 'query JarvisWishlist($id: ID!, $cursor: Int) { wishlist(id: $id) { title wishes(input: {cursor: $cursor, limit: ' + PAGE + '}) { data { id title price currency quantity url photos deletedAt reservations { quantity } } totalCount } } }';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href.slice(0, 2000) : ''; } catch { return ''; } };
 const photo = u => /^https:\/\/img\.gowish\.com\//.test(u || '') ? web(u) : '';
+const taken = w => !Array.isArray(w.reservations) || w.reservations.reduce((n, r) => n + (+r?.quantity || 1), 0) >= Math.max(1, +w.quantity || 1); // kan det ikke ses, vises ønsket ikke
 export const tidy = w => ({ id: String(w.id), title: String(w.title || '').replace(/\s+/g, ' ').trim().slice(0, 300), price: Math.max(0, +w.price || 0), currency: String(w.currency || '').slice(0, 5), url: web(w.url), img: photo((Array.isArray(w.photos) ? w.photos : [])[0]) });
 
 export async function handle(req, env) {
@@ -30,6 +31,6 @@ export async function handle(req, env) {
       if (!l.wishes.data.length || wishes.length >= l.wishes.totalCount) break;
     }
     const seen = new Set();
-    return json({ title, wishes: wishes.filter(w => w?.id && !w.deletedAt && !seen.has(w.id) && seen.add(w.id)).map(tidy).filter(w => w.title) });
+    return json({ title, wishes: wishes.filter(w => w?.id && !w.deletedAt && !taken(w) && !seen.has(w.id) && seen.add(w.id)).map(tidy).filter(w => w.title) });
   } catch (e) { console.error(e.name); return json({ message: 'sky' }, e.name === 'TimeoutError' ? 504 : 502); }
 }
