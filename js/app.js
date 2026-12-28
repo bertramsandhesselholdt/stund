@@ -471,8 +471,8 @@ function viewWishes(){
         h('div',{class:'quick'},q,h('button',{class:'btn main',onclick:add},'Tilføj')),
         groups.length?groups.map(([g,ws])=>section(g?g.name:(groups.length>1?'Andet':'Liste'),ws.length,h('div',{class:'list'},ws.map(wishRow)))):h('div',{class:'empty'},'Skriv noget, du gerne vil købe, ovenfor. Pris og link er valgfrit.'),
         got.length?h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Købt · '+got.length),h('div',{class:'list'},got.map(wishRow))):null),
-      h('div',{class:'panel'},h('h2',null,'Sådan bruges listen'),
-        h('p',{class:'mut',style:{margin:0,fontSize:'.92rem'}},'Alt det, du skal have købt, fra mælk til nye løbesko. Skriv en pris som "900 kr" og sæt evt. et link ind. Sæt flueben, når det er købt. Med # kobler du til et mål, fx "#form". I plus-knappen kan du også bare skrive "Køb mælk".'))));
+      h('div',{class:'stack'},skyCard(),h('div',{class:'panel'},h('h2',null,'Sådan bruges listen'),
+        h('p',{class:'mut',style:{margin:0,fontSize:'.92rem'}},'Alt det, du skal have købt, fra mælk til nye løbesko. Skriv en pris som "900 kr" og sæt evt. et link ind. Sæt flueben, når det er købt. Med # kobler du til et mål, fx "#form". I plus-knappen kan du også bare skrive "Køb mælk".')))));
 }
 function goalWishes(g){
   const ws=DB.wishes.filter(w=>w.goals.includes(g.id)&&!w.got);
@@ -686,6 +686,7 @@ function viewSettings(){
   return h('div',{class:'wrap fade-in settings'},
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
     h('div',{class:'setgrps'},
+      appsGroup(),
       setGroup('Udseende og lyd',
         setFold('tema','Udseende',()=>valgt(TEMAER,temaPick())+' · '+valgt(FARVER,farvePick()),temaPanel()),
         setFold('lyd','Når du krydser af',()=>soundOn()?'Lyd til':'Lyd fra',soundPanel())),
@@ -699,6 +700,7 @@ function viewSettings(){
         setFold('samtale','Talt samtale',()=>earKey()?'Nøgle sat ind':'',earPanel())),
       setGroup('Forbindelser',
         setFold('sync','Synkronisering',()=>!syncReady()?'':!session()?'Ikke logget ind':Sync.choose?'Vælg':Sync.error?'Fejl':'Logget ind',syncPanel(),!!Sync.choose),
+        setFold('onsker','Ønskeskyen',()=>DB.settings.sky?'Forbundet':'',skyPanel()),
         setFold('gmail','Gmail',()=>gmailState().on?'Forbundet':'',gmailPanel()),
         setFold('kalender','Andre kalendere',null,h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
         h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil'),
@@ -788,6 +790,7 @@ function render(){
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('hashchange',()=>{
   document.querySelectorAll('dialog[open]').forEach(d=>d.close()); // fx et stryg tilbage, mens et ark er åbent
+  if(takeConnect())return;
   scrolls[shown]=scrollY;const back=!going;going=false;
   render();scrollTo(0,back&&scrolls[shown]||0);
 });
@@ -821,7 +824,7 @@ function incoming(){ // ?ny=, ?maal=, ?vis=, ?tale= og delt tekst
 }
 loadDB();syncGuard();
 if(!localStorage.getItem('jarvis-stund-checked')){if(!DB.tasks.length&&migrateStund())saveDB();try{localStorage.setItem('jarvis-stund-checked','1')}catch(e){}}
-render();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();phLoad();pushCheck();startGmail();startCloud();if(!session())rollOver();
+render();takeConnect();incoming();loadSkak();startSync();setTimeout(catchUp,4000);setTimeout(weighOld,6000);startRating();phLoad();pushCheck();startGmail();startCloud();if(!session())rollOver();
 addEventListener('storage',e=>{if(e.key===KEY){loadDB();if(!$('#sheet').open)render()}});
 let seen=today(),seenSig='';
 const busy=()=>$('#sheet').open||$('#sheet2').open||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
