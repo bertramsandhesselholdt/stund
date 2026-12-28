@@ -1,5 +1,5 @@
 /* Jarvis: lysende kugle på forsiden. Et lille, levende billede af grafen:
-   mål, opgaver og det, Jarvis ved om en, lyser op inde i en kugle af prikker, forbundet med tynde linjer.
+   mål, opgaver, billeder og det, Jarvis ved om en, lyser op inde i en kugle af prikker, forbundet med tynde linjer.
    Den drejer af sig selv, kan drejes med fingeren, og et tryk åbner den store graf. */
 'use strict';
 
@@ -61,6 +61,14 @@ function mountOrb(cv,goals,tasks){
     const u=unit();let p=u.map(v=>v*(.3+rnd()*.5));
     if(to.length){p=nodes[to[0]].p.map((v,k)=>v+u[k]*.34);const l=Math.hypot(...p);if(l>.92)p=p.map(v=>v/l*.92)}
     to.forEach(g=>nlinks.push([g,nodes.length]));nodes.push({p,c:[205,184,255],s:2.2});
+  });
+
+  // det, billederne viser: ude ved målet, og måltiderne ude ved maden
+  const pi=new Map(),shots=photoThings(PH,DB);
+  [...shots.filter(x=>x.kind!=='andet'),...shots.filter(x=>x.kind==='andet').slice(-30)].forEach(x=>{
+    const to=x.parent?[pi.get(x.parent)]:x.goals.map(id=>gi.get(id)).filter(i=>i!=null),u=unit();let p=u.map(v=>v*(.35+rnd()*.45));
+    if(to.length){p=nodes[to[0]].p.map((v,k)=>v+u[k]*(x.parent?.16:.3));const l=Math.hypot(...p);if(l>.92)p=p.map(v=>v/l*.92)}
+    to.forEach(i=>nlinks.push([i,nodes.length]));pi.set(x.key,nodes.length);nodes.push({p,c:[99,214,195],s:x.parent?1.4:3});
   });
 
   let W=0,H=0,dpr=1,raf=0,last=0,tx=0,ty=0,cx=0,cy=0;

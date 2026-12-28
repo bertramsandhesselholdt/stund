@@ -161,8 +161,9 @@ function composer(){
   const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Skriv hvad som helst','aria-label':'Ny opgave, nyt mål eller noget at købe',autocomplete:'off',enterkeyhint:'done'});
   const add=h('button',{type:'button',class:'qaadd','aria-label':'Tilføj'},svg(I.plus));
   const mic=h('button',{type:'button',class:'qamic','aria-label':'Tal med Jarvis',title:'Tal med Jarvis',onclick:()=>openTale('')},svg(MIC));
+  const cam=h('button',{type:'button',class:'qamic qacam','aria-label':'Tag billede',title:'Tag billede',onclick:()=>snapPick()},svg(CAM));
   const said=h('div',{class:'qasaid','aria-hidden':'true'});
-  const draw=()=>{const on=!!q.value.trim();add.hidden=!on;mic.hidden=on;if(on)said.textContent=''}; // mikrofonen viger for Tilføj, så snart man skriver
+  const draw=()=>{const on=!!q.value.trim();add.hidden=!on;mic.hidden=cam.hidden=on;if(on)said.textContent=''}; // mikrofonen viger for Tilføj, så snart man skriver
   const submit=()=>{
     const text=q.value.trim();if(!text)return;
     q.value=DRAFT.text='';const msg=quickAdd(text);draw();
@@ -177,7 +178,7 @@ function composer(){
   add.addEventListener('pointerdown',e=>e.preventDefault()); // behold tastaturet, så man kan skrive den næste
   add.addEventListener('click',()=>{submit();q.focus()});
   draw();
-  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,mic,add),said);
+  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,cam,mic,add),said);
 }
 
 /* ---------- Ugens overblik ---------- */
