@@ -62,3 +62,7 @@ test('hvad der har været lagt ind, følger med til de andre enheder',()=>{
   assert.deepEqual(mergeSettings(base,S({skyIn:['sky-a','sky-b','sky-c']}),S({skyIn:['sky-b','sky-d']})).skyIn.sort(),['sky-b','sky-c','sky-d']);
   assert.equal(core.normSettings({skyIn:['sky-a']}).skyIn,undefined);
 });
+test('de to apps, der er flyttet fra claude.ai, åbner på deres nye adresse',()=>{
+  const S=core.normSettings({apps:[{id:'t',name:'Training Log',url:'https://claude.ai/artifact/R3kQUvmwY8xdNt7obu7uSa'},{id:'g',name:'Garderobe',url:'https://claude.ai/artifact/Xp1vkUMf14EDNXtdTebR7P?x=1'},{id:'x',name:'Andet',url:'https://claude.ai/artifact/x'}]});
+  assert.deepEqual(S.apps.map(a=>[a.id,a.url]),[['t','https://bertramsandhesselholdt.github.io/stund/traening/'],['g','https://bertramsandhesselholdt.github.io/garderobe-/'],['x','https://claude.ai/artifact/x']]);
+});

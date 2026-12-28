@@ -1,13 +1,16 @@
 -- Jarvis: én række pr. mål, opgave, køb og indstilling. Kan køres flere gange uden at slette noget.
 create table if not exists public.jarvis_items (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  kind text not null check (kind in ('goals', 'tasks', 'wishes', 'settings')),
+  kind text not null,
   id text not null check (length(id) between 1 and 200),
   data jsonb not null default '{}'::jsonb,
   deleted boolean not null default false,
   updated_at timestamptz not null default now(),
   primary key (user_id, kind, id)
 );
+-- 'training' er træningsappens rækker (traening/). Jarvis henter dem ikke, men de er med i den natlige backup.
+alter table public.jarvis_items drop constraint if exists jarvis_items_kind_check;
+alter table public.jarvis_items add constraint jarvis_items_kind_check check (kind in ('goals', 'tasks', 'wishes', 'settings', 'training'));
 create index if not exists jarvis_items_changed on public.jarvis_items (user_id, updated_at);
 
 -- Serveren sætter altid tidspunktet, så et forkert ur på en enhed ikke gør noget.
