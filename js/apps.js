@@ -32,18 +32,19 @@ if(typeof module!=='undefined')module.exports={readPrices,PRICE_SCHEMA,wishlistI
 /* ---------- Mine apps ---------- */
 const myApps=()=>DB.settings.apps||[];
 const putApp=a=>DB.settings.apps=[...myApps().filter(x=>x.url!==a.url),a];
-function appsGroup(){
-  const name=h('input',{placeholder:'Navn','aria-label':'Appens navn',maxLength:60,required:true}),url=h('input',{type:'url',placeholder:'https://','aria-label':'Link til appen',required:true}),out=h('small',{role:'status'});
-  const form=h('form',{class:'syncform'},name,url,h('button',{class:'btn main',type:'submit'},'Tilføj'),out);
+function appsGroup(){ // øverst under Mere, når der er nogen at åbne. De forbindes under Forbindelser
+  const xs=myApps();
+  return xs.length?setGroup('Mine apps',xs.map(a=>h('a',{class:'applink',href:a.url,target:'_blank',rel:'noopener noreferrer'},h('span',null,a.name),svg(I.right,'chev')))):null;
+}
+function appsPanel(){
+  const name=h('input',{placeholder:'Navn, fx Garderobe','aria-label':'Appens navn',maxLength:60,required:true}),url=h('input',{type:'url',placeholder:'https://claude.ai/…','aria-label':'Link til appen',required:true}),out=h('small',{role:'status'});
+  const form=h('form',{class:'syncform'},name,url,h('button',{class:'btn main',type:'submit'},'Forbind app'),out),xs=myApps();
   form.addEventListener('submit',e=>{e.preventDefault();const a=normApp({name:name.value,url:url.value});
     if(!a){out.textContent='Linket skal starte med https://';return}
-    document.activeElement&&document.activeElement.blur();commit(()=>putApp(a),a.name+' er lagt ind')});
-  const xs=myApps();
-  return setGroup('Mine apps',
-    xs.map(a=>h('a',{class:'applink',href:a.url,target:'_blank',rel:'noopener noreferrer'},h('span',null,a.name),svg(I.right,'chev'))),
-    setFold('apps',xs.length?'Tilføj eller fjern':'Tilføj en app',null,h('div',{class:'panel'},
-      h('small',null,'Læg links ind til dine egne apps, fx fra Claude eller GitHub, så du kan åbne dem herfra. Jarvis kan ikke se, hvad der ligger i dem.'),form,
-      xs.length?h('div',{class:'row'},xs.map(a=>h('button',{type:'button',class:'btn sm danger',onclick:()=>commit(()=>{const left=myApps().filter(x=>x.id!==a.id);if(left.length)DB.settings.apps=left;else delete DB.settings.apps},a.name+' er fjernet')},'Fjern '+a.name))):null)));
+    document.activeElement&&document.activeElement.blur();commit(()=>putApp(a),a.name+' er forbundet')});
+  return h('div',{class:'panel'},h('h2',null,'Mine apps'),
+    h('small',null,'Sæt linket til en app ind, fx fra Claude eller GitHub. Så ligger den øverst her på siden, og du kan åbne den med ét tryk. Jarvis kan ikke se, hvad der ligger i den.'),form,
+    xs.length?h('div',{class:'row'},xs.map(a=>h('button',{type:'button',class:'btn sm danger',onclick:()=>commit(()=>{const left=myApps().filter(x=>x.id!==a.id);if(left.length)DB.settings.apps=left;else delete DB.settings.apps},a.name+' er fjernet')},'Fjern '+a.name))):null);
 }
 
 /* ---------- Cirkapriser ---------- */
@@ -100,8 +101,8 @@ function skyRow(w){
     w.url?h('a',{href:w.url,target:'_blank',rel:'noopener noreferrer'},name):h('div',null,name),
     h('button',{type:'button',class:'btn sm',disabled:on,'aria-label':on?null:'Sæt '+w.title+' på købelisten',onclick:()=>commit(()=>DB.wishes.push(skyToWish(w,estOf(w.title))),'Sat på købelisten')},on?'På listen':'Køb selv'));
 }
-function skyCard(){ // på siden Køb, når en liste er forbundet
-  if(!DB.settings.sky)return null;
+function skyCard(){ // på siden Køb
+  if(!DB.settings.sky)return h('div',{class:'panel'},h('h2',null,'Ønskeskyen'),h('p',{class:'mut',style:{margin:'0 0 .7rem',fontSize:'.92rem'}},'Vis ønskerne fra din ønskeliste her.'),h('button',{type:'button',class:'btn',onclick:()=>openSetting('onsker')},'Forbind ønskelisten'));
   skyLoad();
   const c=skyCache(),xs=c?c.wishes:[],few=5;
   return h('div',{class:'panel'},h('h2',null,'Ønskeskyen'+(c&&c.title?' · '+c.title:''),c?h('span',{class:'n'},xs.length):null),
@@ -130,6 +131,6 @@ function takeConnect(){
   history.replaceState(null,'',location.pathname+'#indstillinger');
   const names=[...c.apps.map(a=>a.name),...(c.sky?['Ønskeskyen']:[])];
   if(!names.length){render();toast('Der var ikke noget at lægge ind i linket.');return true}
-  commit(()=>{c.apps.forEach(putApp);if(c.sky)DB.settings.sky=c.sky},names.join(', ').replace(/, ([^,]*)$/,' og $1')+' er lagt ind'+(session()?'':' på denne enhed'));
+  commit(()=>{c.apps.forEach(putApp);if(c.sky)DB.settings.sky=c.sky},names.join(', ').replace(/, ([^,]*)$/,' og $1')+' er lagt ind'+(session()?'':'. Du er ikke logget ind her, så det gælder kun denne browser'));
   skyLoad();return true;
 }
