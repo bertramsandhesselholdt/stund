@@ -93,7 +93,7 @@ function startGmail(){
 }
 function gmailBack(how){ // man kommer tilbage fra Google. På telefonen kan det være i en anden browser end appen
   toast({ok:'Gmail er forbundet',nej:'Gmail blev ikke forbundet. Der skal siges ja til at læse mails.',api:'Slå Gmail API til i dit Google-projekt, og prøv igen.'}[how]||'Gmail blev ikke forbundet. Prøv igen.');
-  if(how==='ok'&&session()){gmailCheck();location.hash='indstillinger'}
+  if(how==='ok'&&session()){gmailCheck();openSetting('gmail')}
 }
 
 function gmailCard(){

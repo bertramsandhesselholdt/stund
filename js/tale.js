@@ -514,7 +514,7 @@ function openTale(text='',auto=false){
   else if(hears){Voice.wake();hear()}
   else{
     setState(IOS?'Tryk på mikrofonen på tastaturet, tal, og tryk Send.':'Browseren her kan ikke lytte, så skriv det.');
-    if(canRecord())log.append(h('div',{class:'hint'},h('span',null,'Vil du bare tale og få svar, uden at trykke Send? Det kræver en OpenAI-nøgle.'),h('button',{type:'button',class:'btn sm',onclick:()=>{dlg.close();go('indstillinger');const p=$('#samtale');if(p)p.scrollIntoView({block:'center'})}},'Slå til')));
+    if(canRecord())log.append(h('div',{class:'hint'},h('span',null,'Vil du bare tale og få svar, uden at trykke Send? Det kræver en OpenAI-nøgle.'),h('button',{type:'button',class:'btn sm',onclick:()=>{dlg.close();openSetting('samtale')}},'Slå til')));
     say.focus();
   }
 }

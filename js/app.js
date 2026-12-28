@@ -674,33 +674,49 @@ function viewSettings(){
   const exportJSON=()=>{const b=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});const a=h('a',{href:URL.createObjectURL(b),download:'jarvis-backup-'+today()+'.json'});document.body.append(a);a.click();a.remove()};
   const hasStund=(()=>{try{return (JSON.parse(localStorage.getItem('tasks'))||[]).length}catch(e){return 0}})();
   const base=location.origin+location.pathname;
+  const til=v=>v?'Til':'Fra',valgt=(list,k)=>list.find(x=>x[0]===k)[1];
   return h('div',{class:'wrap fade-in settings'},
     h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'System'),h('h1',null,'Indstillinger'))),
-    h('div',{class:'goals'},
-      temaPanel(),
-      syncPanel(),
-      pushPanel(),
-      gmailPanel(),
-      mayPanel(),
-      soundPanel(),
-      h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name)),
-      h('div',{class:'panel'},h('h2',null,'AI'),
+    h('div',{class:'setgrps'},
+      setGroup('Udseende og lyd',
+        setFold('tema','Udseende',()=>valgt(TEMAER,temaPick())+' · '+valgt(FARVER,farvePick()),temaPanel()),
+        setFold('lyd','Når du krydser af',()=>soundOn()?'Lyd til':'Lyd fra',soundPanel())),
+      setGroup('Jarvis',
+        setFold('dig','Dig',()=>DB.settings.name||'',h('div',{class:'panel'},h('h2',null,'Dig'),h('label',{class:'field'},h('span',{class:'label'},'Navn'),name))),
+        setFold('maa','Det må Jarvis gøre selv',()=>MAY.filter(([k])=>may(k)).length+' af '+MAY.length,mayPanel()),
+        setFold('besked','Beskeder',()=>til(pushOn()),pushPanel()),
+        setFold('ai','AI',()=>getKey()?'Nøgle sat ind':'Mangler nøgle',h('div',{class:'panel'},h('h2',null,'AI'),
         h('small',null,'Claude Haiku forstår det, du siger til Jarvis, og finder det bedste køb på nettet. Det kræver din egen API-nøgle fra console.anthropic.com. Nøglen gemmes kun på denne enhed og kommer ikke med i backup, så den skal sættes ind på hver enhed. Når du tilføjer noget, sendes teksten til Anthropic sammen med navnene på dine mål og det, Jarvis ved om dig, så Claude kan vurdere, hvad det er, og hvor meget det betyder. For at finde ud af, hvad der hænger sammen, sendes også dine åbne opgaver og købelisten. De åbne opgaver, du har i forvejen, vurderes på samme måde. Det kan slås fra under “Det må Jarvis gøre selv”. Når du taler med Jarvis, sendes det, du siger, til Anthropic sammen med navnene på dine mål, åbne opgaver og købeliste og det, der står under “Om dig”. Noter sendes ikke. Tale koster under 1 øre pr. gang. Søgning efter køb koster mere.'),
-        (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})()),
-      earPanel(),
-      h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
-        h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file),
-      hasStund?h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),
-        h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra den gamle app');toast(n?n+' ting hentet fra den gamle app':'Alt fra den gamle app er allerede hentet.')}},'Hent opgaver')):null,
-      h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
-        h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?tale=Alt det du siger')),h('div',null,h('code',null,'?vis=kalender')),
-        h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel'))),
-      h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
+        (()=>{const k=h('input',{type:'password',value:getKey(),placeholder:'sk-ant-…',autocomplete:'off','aria-label':'Anthropic API-nøgle'});k.addEventListener('change',()=>{setKey(k.value);toast(k.value?'Nøglen er gemt på enheden':'Nøglen er fjernet')});return k})())),
+        setFold('samtale','Talt samtale',()=>earKey()?'Nøgle sat ind':'',earPanel())),
+      setGroup('Forbindelser',
+        setFold('sync','Synkronisering',()=>!syncReady()?'':!session()?'Ikke logget ind':Sync.choose?'Vælg':Sync.error?'Fejl':'Logget ind',syncPanel(),!!Sync.choose),
+        setFold('gmail','Gmail',()=>gmailState().on?'Forbundet':'',gmailPanel()),
+        setFold('kalender','Andre kalendere',null,h('div',{class:'panel'},h('h2',null,'Andre kalendere'),h('small',null,'Gem alt det kommende som en kalenderfil, du kan åbne i Apple Kalender, Google Kalender eller Outlook. Ting med klokkeslæt giver besked en halv time før. Henter du den igen senere, opdateres de samme aftaler i de fleste kalendere.'),
         h('button',{class:'btn',onclick:()=>{const xs=upcoming();if(xs.length)saveICS(xs);else toast('Der er ikke noget med en dag på endnu.')}},'Gem kalenderfil'),
-        h('small',null,'Du kan også hente en fil ind, fx et skema, en billet eller en eksport fra en anden kalender. Du ser, hvad der er i den, før noget bliver lagt ind.'),icsPick()),
-      outPanel(),
-      h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra alle dine enheder.':'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra denne enhed.'),
-        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings({...DB.settings,memory:[],quiet:{},map:{at:new Date().toISOString()}})},'Alt er slettet')}},'Slet alt'))));
+        h('small',null,'Du kan også hente en fil ind, fx et skema, en billet eller en eksport fra en anden kalender. Du ser, hvad der er i den, før noget bliver lagt ind.'),icsPick())),
+        setFold('genveje','Genveje og links',null,h('div',{class:'panel'},h('h2',null,'Genveje og links'),h('small',null,'Åbn appen med en adresse for at tilføje noget direkte. Kan bruges fra iPhone Genveje.'),
+        h('div',null,h('code',null,'?ny=Køb mælk i morgen')),h('div',null,h('code',null,'?ny=Løb hver mandag&maal=Komme i form')),h('div',null,h('code',null,'?kob=Mælk, brød')),h('div',null,h('code',null,'?tale=Alt det du siger')),h('div',null,h('code',null,'?vis=kalender')),
+        h('small',null,'Fx ',h('a',{href:base+'?ny='+encodeURIComponent('Eksempel i morgen kl 9')},'tilføj et eksempel')))),
+        outPanel()),
+      setGroup('Data',
+        setFold('backup','Backup',null,h('div',{class:'panel'},h('h2',null,'Backup'),h('small',null,(session()?'Dine ting ligger også i skyen, men en backup skader ikke.':'Alt ligger kun i denne browser.')+' Gem en backup en gang imellem.'),
+        h('div',{class:'row'},h('button',{class:'btn',onclick:exportJSON},'Gem backup'),h('button',{class:'btn',onclick:()=>file.click()},'Indlæs backup')),file)),
+        hasStund?setFold('stund','Fra den gamle app',null,h('div',{class:'panel'},h('h2',null,'Fra den gamle app'),h('small',null,`Der ligger ${hasStund} ting fra den tidligere udgave. Gentagne og vaner bliver til gøremål.`),
+        h('button',{class:'btn',onclick:()=>{let n=0;commit(()=>n=migrateStund(),'Hentet fra den gamle app');toast(n?n+' ting hentet fra den gamle app':'Alt fra den gamle app er allerede hentet.')}},'Hent opgaver'))):null,
+        setFold('slet','Slet alt',null,h('div',{class:'panel'},h('h2',null,'Slet alt'),h('small',null,session()?'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra alle dine enheder.':'Fjerner alle mål og opgaver, og det Jarvis ved om dig, fra denne enhed.'),
+        h('button',{class:'btn danger',onclick:()=>{if(confirm('Slet alle mål, opgaver og købelisten på '+(session()?'ALLE dine enheder?':'denne enhed?')))commit(()=>{DB.goals=[];DB.tasks=[];DB.wishes=[];DB.settings=normSettings({...DB.settings,memory:[],quiet:{},map:{at:new Date().toISOString()}})},'Alt er slettet')}},'Slet alt'))))));
+}
+const setGroup=(title,...rows)=>h('section',{class:'setgrp'},h('h2',null,title),h('div',{class:'setbox'},rows));
+function setFold(key,title,state,body,open){ // én linje, der foldes ud. state er det korte svar til højre
+  const now=h('span',{class:'now'}),say=()=>now.textContent=state?state():'';say();
+  const d=h('details',{class:'setrow',open,ontoggle:say},h('summary',null,h('span',null,title),now,svg(I.right,'chev')),body);
+  d.dataset.fold=key;return d;
+}
+function openSetting(key){ // hop til én bestemt indstilling
+  const show=()=>{const d=$('[data-fold='+key+']');if(d){d.open=true;d.scrollIntoView({block:'center'})}};
+  if(route==='indstillinger'){show();return}
+  addEventListener('hashchange',()=>setTimeout(show,0),{once:true});go('indstillinger');
 }
 
 /* ---------- Tema ---------- */
@@ -746,7 +762,7 @@ function render(){
   else if(base==='indstillinger')v=viewSettings();
   else v=viewToday();
   // samme side tegnet igen: hold det åbent, der var foldet ud, og blink ikke
-  const same=was===route,sum=d=>(d.querySelector('summary')||d).textContent.replace(/\d+/g,'');
+  const same=was===route,sum=d=>d.dataset.fold||(d.querySelector('summary')||d).textContent.replace(/\d+/g,'');
   if(same){
     const open=new Set([...main.querySelectorAll('details[open]')].map(sum));
     v.querySelectorAll('details').forEach(d=>{if(open.has(sum(d)))d.open=true});
