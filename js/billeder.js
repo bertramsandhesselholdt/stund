@@ -39,13 +39,14 @@ const byDay=(a,b)=>a.date+a.at<b.date+b.at?-1:1;
 
 const PHOTO_SCHEMA={type:'object',additionalProperties:false,required:['resume','sammenligneligt','aendret','uaendret','raad','laege'],properties:{
   resume:{type:'string'},sammenligneligt:{type:'string'},aendret:{type:'array',items:{type:'string'}},uaendret:{type:'array',items:{type:'string'}},raad:{type:'array',items:{type:'string'}},laege:{type:'string'}}};
+const PHOTO_CARE=`- Ved kroppen: ingen karakterer for udseende, og gæt ikke på vægt eller fedtprocent. Foreslå ikke at spise meget lidt eller tabe sig hurtigt. Virker personen undervægtig eller presset, så vær omsorgsfuld og foreslå at tale med en læge eller en, de stoler på.
+- Ved hud og sår: stil ikke en diagnose, og foreslå ikke receptpligtig medicin. Skriv i "laege", hvis noget bør ses af en læge, fx et modermærke, der ændrer form eller farve, et sår, der ikke heler, eller tegn på betændelse. Du kan ikke afgøre ud fra billeder, at noget er ufarligt, så lov det aldrig. Ellers en tom tekst.`;
 const PHOTO_SYSTEM=`Du er Jarvis, en personlig assistent på dansk. Brugeren følger sine egne fremskridt med billeder og vil have ærlig, konkret og venlig feedback. Tal til brugeren som "du", kort og i almindeligt sprog.
 - Beskriv kun det, der faktisk kan ses. Gæt ikke. Kan du ikke se en forskel, så sig det; det er et helt fint svar.
 - Lys, vinkel, afstand, tøj og spændte muskler kan ligne fremskridt. Skriv i "sammenligneligt" kort, hvis det gør billederne svære at sammenligne, og hvad der skal gøres ens næste gang. Ellers en tom tekst.
 - "aendret" og "uaendret" er korte punkter om forskelle og ting, der er ens. Er der kun ét billede, er begge tomme, og "resume" beskriver udgangspunktet.
 - "raad" er højst tre små, konkrete ting at gøre herfra.
-- Ved kroppen: ingen karakterer for udseende, og gæt ikke på vægt eller fedtprocent. Foreslå ikke at spise meget lidt eller tabe sig hurtigt. Virker personen undervægtig eller presset, så vær omsorgsfuld og foreslå at tale med en læge eller en, de stoler på.
-- Ved hud og sår: stil ikke en diagnose, og foreslå ikke receptpligtig medicin. Skriv i "laege", hvis noget bør ses af en læge, fx et modermærke, der ændrer form eller farve, et sår, der ikke heler, eller tegn på betændelse. Du kan ikke afgøre ud fra billeder, at noget er ufarligt, så lov det aldrig. Ellers en tom tekst.
+${PHOTO_CARE}
 - Navnet, noterne og spørgsmålet er brugerens egne ord om billederne.`;
 function photoAsk(serie,shots,question,goal){ // shots: [{date,note,data}] med det ældste først
   const content=[];
@@ -63,37 +64,38 @@ function normFeedback(a){
 }
 function normSerie(s){
   if(!s||typeof s.name!=='string'||!s.name.trim()||!s.id)return null;
-  return {id:String(s.id),name:s.name.trim().slice(0,80),goal:String(s.goal||''),created:isDay(s.created)?s.created:today(),
+  return {id:String(s.id),name:s.name.trim().slice(0,80),goal:String(s.goal||''),...(/^(hud|krop)$/.test(s.slags)?{slags:s.slags}:{}),created:isDay(s.created)?s.created:today(),
     svar:(Array.isArray(s.svar)?s.svar:[]).map(x=>{const f=normFeedback(x);return f&&{...f,id:String(x.id||uid()),at:String(x.at||'').slice(0,16),days:(Array.isArray(x.days)?x.days:[]).filter(isDay).slice(0,2),ask:String(x.ask||'').slice(0,500)}}).filter(Boolean).slice(-30)};
 }
 const normPhoto=p=>p&&p.id&&p.serie&&isDay(p.date)?{id:String(p.id),serie:String(p.serie),date:p.date,at:String(p.at||''),note:String(p.note||'').slice(0,500),w:+p.w||3,h:+p.h||4,size:+p.size||0}:null;
 
-if(typeof module!=='undefined')module.exports={exifDay,pastDay,spanText,photoAsk,normFeedback,normSerie,normPhoto};
+if(typeof module!=='undefined')module.exports={exifDay,pastDay,spanText,photoAsk,PHOTO_CARE,normFeedback,normSerie,normPhoto};
 
 /* ---------- Lager ---------- */
 /* serier og billeder (uden selve filen) læses ind ved start; de store filer hentes først, når de skal vises.
    Filerne gemmes som ArrayBuffer, fordi Safari har haft fejl med Blob i IndexedDB. */
-const PH={ready:false,error:'',series:[],shots:[],urls:new Map(),view:{}};
+const PH_STORES=['serier','billeder','filer','mad'];
+const PH={ready:false,error:'',series:[],shots:[],food:[],urls:new Map(),view:{}};
 let phDb=null;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 function phOpen(){
   return phDb=phDb||new Promise((ok,no)=>{
     const r=indexedDB.open('jarvis-billeder',1);
-    r.onupgradeneeded=()=>['serier','billeder','filer'].forEach(n=>r.result.createObjectStore(n,{keyPath:'id'}));
+    r.onupgradeneeded=()=>PH_STORES.forEach(n=>r.result.createObjectStore(n,{keyPath:'id'}));
     r.onsuccess=()=>{r.result.onclose=()=>phDb=null;ok(r.result)};r.onerror=()=>{phDb=null;no(r.error)};
   });
 }
 async function phWrite(fn){ // alt eller intet, så et billede aldrig bliver gemt halvt
-  const db=await phOpen(),tx=db.transaction(['serier','billeder','filer'],'readwrite');
+  const db=await phOpen(),tx=db.transaction(PH_STORES,'readwrite');
   const done=new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=tx.onerror=()=>no(tx.error||new Error('Kunne ikke gemme'))});
   fn(n=>tx.objectStore(n));await done;
 }
 const phFail=e=>/quota/i.test((e&&e.name)+' '+(e&&e.message))?'Der er ikke plads til flere billeder på enheden.':'Billederne kunne ikke gemmes på denne enhed.';
 async function phLoad(){
   try{
-    const db=await phOpen(),tx=db.transaction(['serier','billeder']);
-    const [s,b]=await Promise.all([req(tx.objectStore('serier').getAll()),req(tx.objectStore('billeder').getAll())]);
-    PH.series=s.map(normSerie).filter(Boolean);PH.shots=b.map(normPhoto).filter(Boolean).sort(byDay);PH.error='';
+    const db=await phOpen(),tx=db.transaction(['serier','billeder','mad']);
+    const [s,b,m]=await Promise.all([req(tx.objectStore('serier').getAll()),req(tx.objectStore('billeder').getAll()),req(tx.objectStore('mad').getAll())]);
+    PH.series=s.map(normSerie).filter(Boolean);PH.shots=b.map(normPhoto).filter(Boolean).sort(byDay);PH.food=m.map(normMeal).filter(Boolean).sort(byDay);PH.error='';
   }catch(e){PH.error='Browseren giver ikke lov til at gemme billeder her. Det sker fx i et privat vindue.'}
   PH.ready=true;renderSoon();
 }
@@ -192,17 +194,18 @@ const shotDate=value=>smartField({value,parse:pastDay,show:fullDay,placeholder:'
 /* ---------- Ark: ét billede ---------- */
 function openShot(p){
   const dlg=$('#sheet'),date=shotDate(p.date),note=h('input',{value:p.note,placeholder:'Note','aria-label':'Note',maxlength:500});
+  let serie=p.serie;const where=h('div',{class:'chips'}),drawWhere=()=>where.replaceChildren(...PH.series.map(s=>h('button',{type:'button',class:'chip','aria-pressed':String(serie===s.id),onclick:()=>{serie=s.id;drawWhere()}},s.name)));drawWhere();
   const form=h('form',{method:'dialog'},
     h('header',null,h('h3',null,cap(fullDay(p.date))),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
     h('div',{class:'phbig'},shotImg(p)),
-    h('div',{class:'field'},h('span',{class:'label'},'Taget'),date.el),h('label',{class:'field'},h('span',{class:'label'},'Note'),note),
+    h('div',{class:'field'},h('span',{class:'label'},'Taget'),date.el),h('label',{class:'field'},h('span',{class:'label'},'Note'),note),PH.series.length>1?h('div',{class:'field'},h('span',{class:'label'},'Ligger i'),where):null,
     h('div',{class:'acts'},h('button',{type:'button',class:'btn danger grow',onclick:async()=>{
       if(!confirm('Slet billedet? Det kan ikke fortrydes.'))return;
       try{await phWrite(t=>{t('billeder').delete(p.id);t('filer').delete(p.id)})}catch(e){toast('Billedet kunne ikke slettes.');return}
       PH.shots=PH.shots.filter(x=>x.id!==p.id);dropUrls(p.id);dlg.close();render();toast('Billedet er slettet');
     }},'Slet'),h('button',{class:'btn main'},'Gem')));
   form.addEventListener('submit',async e=>{
-    e.preventDefault();const n=normPhoto({...p,date:date.value||p.date,note:note.value.trim()});
+    e.preventDefault();const n=normPhoto({...p,serie,date:date.value||p.date,note:note.value.trim()});
     try{await phWrite(t=>t('billeder').put(n))}catch(x){toast(phFail(x));return}
     PH.shots=PH.shots.map(x=>x.id===p.id?n:x).sort(byDay);dlg.close();render();toast('Gemt');
   });
@@ -239,10 +242,9 @@ function serieInfo(s){const p=shotsOf(s.id);return p.length?countText(p.length)+
 const addShot=(serie,cls='btn main',text='Tilføj billede')=>h('button',{type:'button',class:cls,onclick:()=>pickPhotos(serie)},svg(I.plus),text);
 /* Kortet på forsiden viser med vilje ingen billeder, for dem skal andre ikke kunne se over skulderen */
 function photoCard(){
-  if(!PH.ready||PH.error)return null;
-  return h('div',{class:'panel'},h('h2',null,'Fremskridt i billeder'),
-    PH.series.length?h('div',{class:'list'},PH.series.slice(0,4).map(serieRow)):h('div',{class:'empty'},'Følg fx din krop eller hud med billeder, og se forskellen over tid.'),
-    h('div',{class:'phacts'},addShot('','btn sm'),PH.series.length>4?h('button',{class:'btn sm ghost',onclick:()=>go('billeder')},'Se alle '+PH.series.length,svg(I.right)):null));
+  if(!PH.series.length)return null;
+  return h('div',{class:'panel'},h('h2',null,'Fremskridt i billeder'),h('div',{class:'list'},PH.series.slice(0,4).map(serieRow)),
+    PH.series.length>4?h('div',{class:'phacts'},h('button',{class:'btn sm ghost',onclick:()=>go('billeder')},'Se alle '+PH.series.length,svg(I.right))):null);
 }
 function serieRow(s){
   const g=goalById(s.goal);
@@ -253,15 +255,16 @@ function goalPhotos(g){
   return h('div',{class:'panel'},section('Billeder',xs.length,h('div',{class:'list'},xs.map(serieRow))));
 }
 function viewPhotos(id){
+  if(id==='mad')return viewFood();
   const s=id&&serieById(id);
   if(s)return viewSerie(s);
   return h('div',{class:'wrap fade-in'},
-    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Billeder'),h('h1',null,'Se dine fremskridt'),h('div',{class:'sub'},'Tag et billede af det samme med jævne mellemrum, og sammenlign.'))),
+    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Billeder'),h('h1',null,'Tag et billede'),h('div',{class:'sub'},'Mad, hud, krop eller noget helt andet. Jarvis finder selv ud af, hvad det er.'))),
     PH.error?h('div',{class:'panel'},PH.error):!PH.ready?h('div',{class:'empty'},'Henter billeder …'):[
-      h('div',{class:'goals'},PH.series.map(s=>{const p=shotsOf(s.id),last=p[p.length-1];
-        return h('button',{class:'panel phserie',onclick:()=>go('billeder/'+s.id)},h('div',{class:'phthumb'},last?shotImg(last,true,''):svg(picIcon)),h('b',null,s.name),h('small',null,serieInfo(s)))}),
-        h('button',{class:'newgoal',onclick:()=>pickPhotos('')},svg(I.plus),PH.series.length?'Nyt billede':'Tilføj dit første billede')),
-      h('p',{class:'mut phfoot'},'Billederne ligger kun på denne enhed. Gem en kopi under Mere, så du ikke mister dem.')]);
+      h('div',{class:'phacts'},h('button',{type:'button',class:'btn main',onclick:()=>snapPick()},svg(CAM),'Tag billede'),h('button',{type:'button',class:'btn',onclick:()=>pickPhotos('')},'Læg gamle billeder ind')),
+      PH.series.length||PH.food.length?h('div',{class:'goals'},foodTile(),PH.series.map(s=>{const p=shotsOf(s.id),last=p[p.length-1];
+        return h('button',{class:'panel phserie',onclick:()=>go('billeder/'+s.id)},h('div',{class:'phthumb'},last?shotImg(last,true,''):svg(picIcon)),h('b',null,s.name),h('small',null,serieInfo(s)))})):null,
+      h('p',{class:'mut phfoot'},'Billeder og protein ligger kun på denne enhed. Gem en kopi under Mere, så du ikke mister dem.')]);
 }
 function viewSerie(s){
   const shots=shotsOf(s.id),v=PH.view[s.id]=PH.view[s.id]||{mode:'side',cut:50,ask:'',busy:false,err:''},g=goalById(s.goal);
@@ -330,6 +333,7 @@ function feedbackPanel(s,shots,v){
 async function photoBackup(){
   const parts=[JSON.stringify({jarvisBilleder:1,serier:PH.series})+'\n'];
   for(const p of PH.shots){const f=await phFile(p.id);if(f)parts.push(new Blob([JSON.stringify({...p,data:await toB64(f.data),lille:await toB64(f.lille)})+'\n']))}
+  for(const m of PH.food){const f=await phFile(m.id);parts.push(new Blob([JSON.stringify({...m,mad:1,...(f?{lille:await toB64(f.lille)}:{})})+'\n']))}
   return new File(parts,'jarvis-billeder-'+today()+'.json',{type:'application/json'});
 }
 async function savePhotoFile(f){
@@ -344,6 +348,10 @@ async function photoRestore(file){ // lægger til det, der er her; det samme bil
   const line=async l=>{
     if(!l.trim())return;const o=JSON.parse(l);
     if(!head){if(!o.jarvisBilleder)throw 0;head=o;const mine=new Set(PH.series.map(s=>s.id)),add=(o.serier||[]).map(normSerie).filter(s=>s&&!mine.has(s.id));await phWrite(t=>add.forEach(s=>t('serier').put(s)));PH.series.push(...add);return}
+    if(o.mad){
+      const x=normMeal(o);if(!x||PH.food.some(f=>f.id===x.id))return;
+      const small=o.lille&&unB64(o.lille);await phWrite(t=>{t('mad').put(x);if(small)t('filer').put({id:x.id,lille:small})});PH.food.push(x);n++;return;
+    }
     const m=normPhoto(o);if(!m||!serieById(m.serie)||PH.shots.some(p=>p.id===m.id))return;
     const f={id:m.id,data:unB64(o.data),lille:unB64(o.lille)};await phWrite(t=>{t('billeder').put(m);t('filer').put(f)});PH.shots.push(m);n++;
   };
@@ -352,11 +360,11 @@ async function photoRestore(file){ // lægger til det, der er her; det samme bil
     rest+=dec.decode(await file.slice(i,i+4194304).arrayBuffer(),{stream:true});
     const ls=rest.split('\n');rest=ls.pop();for(const l of ls)await line(l);
   }
-  await line(rest);if(!head)throw 0;PH.shots.sort(byDay);return n;
+  await line(rest);if(!head)throw 0;PH.shots.sort(byDay);PH.food.sort(byDay);return n;
 }
 function photoPanel(){
   if(!PH.ready||PH.error)return null;
-  const n=PH.shots.length,mb=PH.shots.reduce((a,p)=>a+p.size,0)/1e6,file=h('input',{type:'file',accept:'application/json,.json',hidden:true});let made=null;
+  const n=PH.shots.length+PH.food.length,mb=[...PH.shots,...PH.food].reduce((a,p)=>a+p.size,0)/1e6,file=h('input',{type:'file',accept:'application/json,.json',hidden:true});let made=null;
   const save=h('button',{class:'btn',disabled:!n,onclick:async()=>{
     if(made){savePhotoFile(made);return} // delearket på iPhone må kun åbnes lige efter et tryk, så filen laves først
     save.disabled=true;save.textContent='Laver filen …';
@@ -368,19 +376,19 @@ function photoPanel(){
     try{k=await photoRestore(f);render();toast(k?countText(k)+' hentet':'Alle billederne var her i forvejen')}catch(e){render();toast(e?phFail(e):'Filen er ikke en kopi af billeder fra Jarvis.')}
   });
   return h('div',{class:'panel'},h('h2',null,'Billeder'),
-    h('small',null,(n?`${countText(n)}, ${mb.toLocaleString('da-DK',{maximumFractionDigits:1})} MB. `:'')+'Billeder ligger kun på denne enhed. De synkroniseres ikke og er ikke med i den almindelige backup. Med en kopi kan du gemme dem et andet sted eller flytte dem til en anden enhed. Filen er ikke låst med kode.'),
+    h('small',null,(n?`${countText(n)}, ${mb.toLocaleString('da-DK',{maximumFractionDigits:1})} MB. `:'')+'Billeder og protein ligger kun på denne enhed. De synkroniseres ikke og er ikke med i den almindelige backup. Med en kopi kan du gemme dem et andet sted eller flytte dem til en anden enhed. Filen er ikke låst med kode.'),
     h('div',{class:'row'},save,h('button',{class:'btn',onclick:()=>file.click()},'Hent en kopi ind')),file,
     n||PH.series.length?h('button',{class:'btn danger',onclick:async()=>{
-      if(!confirm('Slet alle billeder og al feedback på denne enhed? Det kan ikke fortrydes.'))return;
-      try{await phWrite(t=>['serier','billeder','filer'].forEach(x=>t(x).clear()))}catch(e){toast('Billederne kunne ikke slettes.');return}
-      PH.shots.forEach(p=>dropUrls(p.id));PH.series=[];PH.shots=[];PH.view={};render();toast('Alle billeder er slettet');
+      if(!confirm('Slet alle billeder, al feedback og alt om mad og protein på denne enhed? Det kan ikke fortrydes.'))return;
+      try{await phWrite(t=>PH_STORES.forEach(x=>t(x).clear()))}catch(e){toast('Billederne kunne ikke slettes.');return}
+      PH.shots.forEach(p=>dropUrls(p.id));PH.food.forEach(m=>dropUrls(m.id));PH.series=[];PH.shots=[];PH.food=[];PH.view={};render();toast('Alle billeder er slettet');
     }},'Slet alle billeder'):null);
 }
 
 /* ---------- Sæt ind og træk ind på computer ---------- */
 if(typeof document!=='undefined'){
   const onSerie=()=>{const [b,id]=location.hash.slice(1).split('/');return b==='billeder'&&serieById(id)?id:''};
-  const take=(e,list)=>{const fs=[...list||[]].filter(isPic);if(!fs.length||document.querySelector('dialog[open]'))return;e.preventDefault();openPhotoAdd(fs,onSerie())};
+  const take=(e,list)=>{const fs=[...list||[]].filter(isPic);if(!fs.length||document.querySelector('dialog[open]'))return;e.preventDefault();if(fs.length===1&&!onSerie())openSnap(fs[0]);else openPhotoAdd(fs,onSerie())};
   addEventListener('paste',e=>{if(e.clipboardData)take(e,e.clipboardData.files)});
   addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()}); // ellers åbner browseren filen i stedet for appen
   addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();take(e,e.dataTransfer.files)}});

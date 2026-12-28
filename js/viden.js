@@ -7,14 +7,18 @@ if(typeof module!=='undefined')Object.assign(globalThis,require('./core.js'),req
 /* ---------- Det, man fortæller ---------- */
 const sameText=s=>String(s||'').toLowerCase().replace(/[\s.!]+/g,' ').trim();
 function remember(db,text){ // giver id'et på det nye, eller '' når det allerede er kendt
-  const s=String(text||'').replace(/\s+/g,' ').trim().slice(0,200),mem=db.settings.memory||[];
+  const s=String(text||'').replace(/\s+/g,' ').trim().slice(0,500),mem=db.settings.memory||[];
   if(!s||mem.some(m=>sameText(m.text)===sameText(s)))return '';
   const m={id:uid(),text:s[0].toUpperCase()+s.slice(1),on:today()};
   db.settings=normSettings({...db.settings,memory:[...mem,m]});return m.id;
 }
 function forget(db,ids){ // giver det glemte tilbage, så det kan fortrydes
   const mem=db.settings.memory||[],gone=mem.filter(m=>ids.includes(m.id));
-  if(gone.length)db.settings=normSettings({...db.settings,memory:mem.filter(m=>!ids.includes(m.id))});
+  if(gone.length){
+    const keys=gone.map(m=>'f:'+m.id),free=k=>!keys.includes(k),map=db.settings.map; // grunden til en forbindelse kan nævne det, så den skal også væk
+    db.settings=normSettings({...db.settings,memory:mem.filter(m=>!ids.includes(m.id)),
+      map:map&&{...map,at:new Date().toISOString(),topics:map.topics.map(t=>({...t,keys:t.keys.filter(free)})),ties:map.ties.filter(t=>free(t.a)&&free(t.b))}});
+  }
   return gone;
 }
 /* Uden AI: "husk, at jeg helst træner om morgenen". Er der en dag, et tidspunkt eller "jeg skal", er det en opgave. */
@@ -22,6 +26,20 @@ function factIn(s){
   const m=String(s||'').trim().match(/^(?:husk|du\s+skal\s+(?:vide|huske)|vid)\s*,?\s+(?:på\s+)?(?:at\s+)?((?:jeg|min|mit|mine)\s+.+?)[\s.!]*$/i);
   if(!m||/^jeg\s+(?:også\s+)?(?:skal|mangler)(?=\s)/i.test(m[1]))return '';
   const p=parseText(m[1],[]);return p.date||p.time||p.chore?'':m[1];
+}
+/* Uden "husk": noget, man bare fortæller. "Jeg hader løb", "Min bror hedder Emil", "Allergisk over for nødder".
+   Har det en dag eller et tidspunkt, er det nok en aftale, medmindre det siges som en vane ("jeg træner helst kl. 7"). */
+const TELL=new RegExp('^(?:(?:jeg|vi)\\s+\\S+|mit\\s+navn\\s+er\\s|(?:min|mit|mine)\\s+.*\\s(?:er|har|hedder|bor|kan|arbejder|går|hader|elsker|spiller|studerer|læser|spiser|fylder)\\s+\\S'+
+  '|(?:mig\\s+og|vi)\\s+\\S+\\s+\\S+r\\s+\\S|\\S+\\s+(?:er\\s+(?:min|mit|mine)|hedder)\\s+\\S|(?:elsker|hader|foretrækker|bor|hedder|arbejder|studerer|plejer|spiller|træner|sover|vågner|kan\\s+(?:(?:ikke|godt|bedst)\\s+)?(?:lide|tåle)|går\\s+(?:på|i)|er(?!\\s+(?:der|det|du|den))|allergisk)\\s+\\S)','i');
+const TODO=/^(?:jeg|vi)\s+(?:også\s+|lige\s+|virkelig\s+|stadig\s+)*(?:skal|skulle|mangler|vil(?!\s+(?:helst|altid|aldrig|ikke)\s)|ville|bør|burde|må(?!\s+(?:ikke|aldrig)\s+(?!glemme))|kan\s+(?:lige\s+)?(?:købe|ringe|hente)|ønsker|nåede|venter|planlægger|overvejer|har\s+(?:brug\s+for|lyst\s+til|tænkt|glemt|aftalt|ikke\s+nået))(?=\s)|\s(?:skal|mangler|bør|trænger\s+til)\s|\?\s*$/i;
+const HABIT=/(?:^|\s)(?:helst|altid|aldrig|plejer|normalt|typisk|som\s+regel|foretrækker|elsker|hader|bedst|kan\s+(?:godt|ikke)\s+lide|om\s+(?:man|tirs|ons|tors|fre|lør|søn)dagen|om\s+(?:morgenen|aftenen|natten))(?=\s|[.,!]|$)/i;
+function tellIn(s){
+  const t=String(s||'').replace(/\s+/g,' ').trim();if(/^(?:jeg\s+er\s+)?(?:et\s+)?(?:a|b|morgen|aften|natte)-?menneske[.!]*$/i.test(t))return t;
+  if(!TELL.test(t)||TODO.test(t))return '';
+  if(HABIT.test(t))return t;
+  const p=parseText(t,[]);
+  if(!p.time&&(p.chore&&/^(?:jeg|vi)\s+\S+r\s/i.test(t)||/^jeg\s+(?:fylder|er\s+født)\s/i.test(t)))return t; // "jeg træner 3 gange om ugen" er sagt, ikke bestilt
+  return p.date||p.time||p.chore?'':t;
 }
 
 /* ---------- Det, den ser ---------- */
@@ -84,7 +102,7 @@ function ideas(db,load){
   const T=today(),out=[],{cap,learned:known}=capacity(db.tasks),quiet=db.settings.quiet||{},add=o=>{if(!(quiet[o.key]>=T))out.push(o)};
   const n=load(T),xs=db.tasks.filter(t=>movable(t)&&t.date===T).sort((a,b)=>(a.picked?0:1)-(b.picked?0:1)||(a.created+a.id>b.created+b.id?-1:1)).slice(0,Math.max(0,n-cap));
   if(xs.length)add({key:'fuld',kind:'full',tasks:xs.map(t=>t.id),text:`Der ligger ${n} ting i dag, og `+(known?`du når som regel højst ${cap}.`:'det er mange.')});
-  for(const g of db.goals.filter(g=>!g.archived)){
+  for(const g of db.goals.filter(g=>!g.archived&&!(typeof ratingGoal==='function'&&ratingGoal(g)))){ // skakmål har ingen skridt at minde om
     const ts=db.tasks.filter(t=>t.goals.includes(g.id)),open=ts.filter(t=>t.kind==='chore'||!t.done),p=goalPace(g,db.tasks);
     if(!open.length&&g.created<T)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:ts.length?`Alt under “${g.name}” er klaret. Hvad er det næste?`:`“${g.name}” har ikke noget første skridt endnu.`});
     else if(p&&p.late>=20&&p.open)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:`“${g.name}” er bagud: ${p.left===0?'deadline er i dag':p.left+(p.left===1?' dag':' dage')+' tilbage'}, og ${p.open} ${p.open===1?'opgave':'opgaver'} mangler.`});
@@ -105,23 +123,22 @@ function makeRoutine(db,r){ // det, der er gjort, bliver til historik, så næst
   db.tasks=db.tasks.filter(t=>!r.open.includes(t.id));db.tasks.push(c);return c;
 }
 
-if(typeof module!=='undefined')module.exports={remember,forget,factIn,lagHist,capacity,dayBias,patterns,ideas,routines,makeRoutine};
+if(typeof module!=='undefined')module.exports={remember,forget,factIn,tellIn,lagHist,capacity,dayBias,patterns,ideas,routines,makeRoutine};
 
 /* ---------- I appen ---------- */
 const MAY=[['roll','Rykke det, jeg ikke nåede','Aftaler og begivenheder bliver stående.'],['level','Flytte ting væk fra fyldte dage','Kun opgaver, hvor Jarvis selv har valgt dagen. Dem, du har sat en dag på, bliver stående.'],
-  ['learn','Huske det, jeg fortæller om mig selv','Fx at du helst træner om morgenen.'],['ideas','Komme med forslag på I dag','Intet sker, før du trykker.']];
+  ['learn','Huske det, jeg fortæller om mig selv','Fx at du helst træner om morgenen.'],['think','Vurdere det, jeg tilføjer','Med API-nøglen ser Claude på, om det er et køb, et mål, en opgave eller noget om dig, hvor meget det betyder, og hvad det hænger sammen med. Ellers bruges enkle regler.'],['ideas','Komme med forslag på I dag','Intet sker, før du trykker.']];
 const may=k=>!(DB.settings.may&&DB.settings.may[k]===false);
 function planLoad(){const b=dayBias(DB.tasks);return d=>dayLoad(d)+(b[dt(d).getDay()]||0)} // travlhed, og hvor godt ugedagen plejer at gå
 const hush=(key,days)=>{DB.settings=normSettings({...DB.settings,quiet:{...DB.settings.quiet,[key]:addDays(today(),days-1)}})};
 
 function ideaCard(){
   if(!may('ideas'))return null;
-  const xs=[...outIdeas(DB,Out).slice(0,1),...ideas(DB,dayLoad)].slice(0,2);if(!xs.length)return null; // højst to ad gangen, så det ikke bliver støj
+  const xs=ideas(DB,dayLoad).slice(0,2);if(!xs.length)return null; // højst to ad gangen, så det ikke bliver støj
   const btn=(l,fn,main)=>h('button',{type:'button',class:'btn sm'+(main?'':' ghost'),onclick:fn},l),task=x=>DB.tasks.find(t=>t.id===x.task);
   const acts=x=>{
-    if(x.kind==='weather')return [btn('Flyt til '+relDay(x.to),()=>commit(()=>takeOutIdea(DB,x),'Flyttet til '+relDay(x.to)),true)];
     if(x.kind==='full')return [btn(x.tasks.length===1?'Ryk 1 ting':'Ryk '+x.tasks.length+' ting',()=>commit(()=>{x.tasks.forEach(id=>{const t=DB.tasks.find(t=>t.id===id);if(t)t.date=t.picked=laterDay(t,planLoad(),DB.goals)})},x.tasks.length+' ting rykket'),true)];
-    if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openTask(null,{goals:[g.id]}),true)]}
+    if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openAdd({goals:[g.id]}),true)]}
     if(x.kind==='stuck')return [getKey()?btn('Del den op',()=>{const s=task(x).title;hush(x.key,14);saveDB();syncSoon();openTale('Del “'+s+'” op i små skridt, så jeg kommer i gang.',true)},true):btn('Åbn den',()=>openTask(task(x)),true),
       btn('Tag dagen af',()=>commit(()=>{const t=task(x);t.date='';delete t.picked;hush('uden:'+t.id,14)},'Ligger under “Når der er tid”'))];
     if(x.kind==='pace')return [btn('Ret til '+everyText(x),()=>commit(()=>Object.assign(task(x),{every:x.every,unit:x.unit}),'Rettet til '+everyText(x)),true)];
@@ -133,17 +150,38 @@ function ideaCard(){
 }
 const planGoal=g=>openTale('Lav en plan for målet “'+g.name+'”, og læg de næste skridt ind.',true);
 
-/* ---------- Under Mere ---------- */
-function memoryPanel(){
-  const mem=DB.settings.memory||[],seen=patterns(DB.tasks),q=h('input',{placeholder:'Fx jeg træner helst om morgenen','aria-label':'Fortæl Jarvis noget om dig',maxlength:200,enterkeyhint:'done'});
-  const add=()=>{const v=q.value.trim();if(!v)return;q.blur();commit(()=>remember(DB,v),'Det husker jeg')};
+/* ---------- Siden "Om dig" ---------- */
+function viewAbout(){
+  const mem=[...(DB.settings.memory||[])].reverse(),seen=patterns(DB.tasks),{topics}=branches(DB),left=new Set(mem.map(m=>m.id));
+  const q=h('input',{placeholder:'Fortæl noget om dig','aria-label':'Fortæl Jarvis noget om dig',maxlength:500,autocomplete:'off',enterkeyhint:'done'});
+  const add=()=>{const v=q.value.trim();if(!v)return;q.blur();let id;commit(()=>id=remember(DB,v),'Det husker jeg');if(!id)toast('Det ved jeg allerede.');relateSoon()};
   q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}});
-  return h('div',{class:'panel'},h('h2',null,'Det ved jeg om dig',h('span',{class:'n'},mem.length||'')),
-    h('small',null,'Fortæl mig det her eller i samtalen, så bruger jeg det, når vi taler sammen.'),
-    mem.length?h('ul',{class:'facts'},mem.map(m=>h('li',null,h('span',null,m.text),h('button',{type:'button',class:'icon','aria-label':'Glem: '+m.text,onclick:()=>commit(()=>forget(DB,[m.id]),'Glemt')},svg(I.x))))):null,
-    h('div',{class:'quick'},q,h('button',{type:'button',class:'btn',onclick:add},'Husk')),
-    seen.length?h('div',{class:'field'},h('span',{class:'label'},'Set i det, du krydser af'),h('ul',{class:'facts'},seen.map(s=>h('li',null,h('span',null,s))))):h('small',null,'Når du har krydset nok af, begynder jeg også selv at se mønstre, fx hvilke dage der går bedst.'));
+  const row=m=>{const n=tiesOf(DB,'f:'+m.id).length;return h('button',{type:'button',class:'aboutrow',onclick:()=>openFact(m)},h('span',null,m.text),n?h('small',{'aria-label':'Hænger sammen med '+n+' ting'},svg(I.link),n):null)};
+  const group=(name,xs)=>{xs.forEach(m=>left.delete(m.id));return xs.length?h('div',{class:'panel about'},h('h2',null,name,h('span',{class:'n'},xs.length)),xs.map(row)):null};
+  const parts=topics.map(t=>group(t.name,mem.filter(m=>t.keys.includes('f:'+m.id)))),rest=mem.filter(m=>left.has(m.id));
+  relateSoon();
+  return h('div',{class:'wrap fade-in settings'},
+    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Om dig'),h('h1',null,'Det ved jeg om dig')),h('button',{class:'btn',onclick:()=>go('graf')},svg(I.graph),'Til grafen')),
+    h('div',{class:'panel composer aboutadd'},h('div',{class:'qarow'},q,h('button',{type:'button',class:'qaadd','aria-label':'Husk det',onclick:add},svg(I.plus)))),
+    h('div',{class:'goals'},parts,group(parts.some(Boolean)?'Andet':'Det har du fortalt',rest),
+      h('div',{class:'panel'},h('h2',null,'Set i det, du krydser af'),seen.length?h('ul',{class:'facts'},seen.map(s=>h('li',null,h('span',null,s)))):h('small',null,'Når du har krydset nok af, begynder jeg også selv at se mønstre, fx hvilke dage der går bedst.')),
+      !mem.length||!getKey()?h('div',{class:'panel'},h('h2',null,'Sådan virker det'),h('small',null,'Fortæl mig det samme sted, som du skriver opgaver. Jeg finder selv ud af, at det handler om dig.'),
+        getKey()?null:h('small',null,'Med din API-nøgle under Mere finder Claude også, hvordan det hænger sammen med dine mål og opgaver.')):null));
 }
+/* Ark: noget, Jarvis ved. Her kan et forkert gæt rettes */
+function openFact(m){
+  const dlg=$('#sheet'),text=h('textarea',{class:'big',rows:3,maxlength:500,required:true,'aria-label':'Det ved jeg om dig'});text.value=m.text;
+  const form=h('form',{method:'dialog'},h('header',null,h('h3',null,'Om dig'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
+    text,h('small',null,'Fortalt '+relDay(m.on)),tieList('f:'+m.id,()=>dlg.close()),
+    h('div',{class:'field'},h('span',{class:'label'},'Er det noget andet?'),h('div',{class:'row'},[['task','Gør til opgave'],['goal','Gør til mål']].map(([k,l])=>h('button',{type:'button',class:'btn sm',onclick:()=>{
+      const x=makeItem(text.value.trim()||m.text,k);if(!x)return toast('Det mål har du allerede.');
+      dlg.close();commit(()=>{forget(DB,[m.id]);DB[LIST[k]].push(x)},k==='goal'?'Lavet om til et mål':'Lavet om til en opgave');relateSoon()}},l)))),
+    h('div',{class:'acts'},h('button',{type:'button',class:'btn danger grow',onclick:()=>{dlg.close();commit(()=>forget(DB,[m.id]),'Glemt')}},'Glem det'),h('button',{class:'btn main'},'Gem')));
+  form.addEventListener('submit',e=>{e.preventDefault();const v=text.value.trim();if(!v)return;dlg.close();if(v!==m.text){commit(()=>{forget(DB,[m.id]);remember(DB,v)},'Gemt');relateSoon()}});
+  dlg.replaceChildren(form);if(!dlg.open)dlg.showModal();
+}
+
+/* ---------- Under Mere ---------- */
 function mayPanel(){
   return h('div',{class:'panel'},h('h2',null,'Det må Jarvis gøre selv'),h('small',null,'Gælder alle dine enheder. Det, Jarvis flytter, kan altid fortrydes, og den sletter aldrig noget uden at spørge.'),
     MAY.map(([k,l,sub])=>h('button',{type:'button',class:'mayrow',role:'switch','aria-checked':String(may(k)),onclick:()=>commit(()=>{const m={...DB.settings.may};if(may(k))m[k]=false;else delete m[k];DB.settings=normSettings({...DB.settings,may:m})},'Gemt')},

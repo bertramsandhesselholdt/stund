@@ -153,69 +153,32 @@ function dateField({value='',label='Dato',none='Ingen dag',onChange=()=>{},canCl
 const timeField=({value='',onChange=()=>{}})=>smartField({value,parse:parseClock,show:t=>t,placeholder:'Ingen tid',label:'Tid',bad:'Skriv fx 14.30.',onChange});
 
 /* ---------- Hurtig indtastning på forsiden ---------- */
-/* Hvornår er det første valg, fordi en opgave med et tidspunkt oftere bliver gjort. */
-const DRAFT={text:'',when:null,goals:[]}; // when: null er ikke valgt, '' er ingen dag
+/* Kun ét felt og én knap. Jarvis afgør selv, hvad det er, hvornår det passer, og hvor meget det betyder. */
+const DRAFT={text:''};
 const composing=()=>(document.activeElement||{}).id==='qa';
 const FRESH=new Set(); // nye rækker, der skal lyse op ved næste tegning
 function composer(){
-  const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Hvad skal gøres?','aria-label':'Ny opgave',autocomplete:'off',enterkeyhint:'done'});
+  const q=h('input',{id:'qa',value:DRAFT.text,placeholder:'Skriv hvad som helst','aria-label':'Ny opgave, nyt mål eller noget at købe',autocomplete:'off',enterkeyhint:'done'});
   const add=h('button',{type:'button',class:'qaadd','aria-label':'Tilføj'},svg(I.plus));
-  const mic=h('button',{type:'button',class:'qamic','aria-label':'Tal med Jarvis',title:'Tal med Jarvis',onclick:()=>openTale(q.value)},svg(MIC));
-  const chips=h('div',{class:'qachips'}),said=h('div',{class:'qasaid','aria-hidden':'true'});
-  const read=()=>{
-    const text=q.value.trim(),p=parseText(text,DB.goals);
-    const wish=isWishText(text)&&!p.date&&!p.time&&!p.chore&&!DRAFT.when;
-    const day=p.chore?p.date||today():thinkDay(text,p,[...new Set([...DRAFT.goals,...p.goals])]),date=DRAFT.when??day;
-    return {text,p,wish,date,guess:DRAFT.when==null&&!p.date&&!p.chore&&!!date,goals:[...new Set([...DRAFT.goals,...p.goals])]};
-  };
-  const chip=(label,on,fn,c)=>h('button',{type:'button',class:'chip','aria-pressed':on,style:c?{'--c':c}:null,onpointerdown:e=>e.preventDefault(),onclick:fn},c?h('i'):null,label);
-  const seenBox=h('div',{class:'chips scroll'}),goalBox=h('div',{class:'chips scroll'});
-  const pick=dayPick(d=>{DRAFT.when=d;draw()},()=>read().p.chore?'':'Når der er tid');
-  chips.append(seenBox,pick.el,goalBox);
-  const draw=()=>{
-    const {text,p,wish,date,guess,goals}=read();
-    add.disabled=!text;chips.hidden=!text;
-    if(!text)return;
-    said.textContent='';
-    const seen=[];
-    if(wish)seen.push('Købelisten');
-    if(p.chore)seen.push(everyText(p.chore));
-    if(p.time)seen.push('kl. '+p.time);
-    if(p.dur)seen.push(p.dur+' min');
-    if(guess&&!wish)seen.push('Mit forslag: '+relDay(date));
-    seenBox.hidden=!seen.length;seenBox.replaceChildren(...seen.map(s=>h('span',{class:'chip seen'},s)));
-    pick.draw(wish?null:date);
-    const old=goalBox.scrollLeft;goalBox.hidden=!DB.goals.length;
-    goalBox.replaceChildren(...DB.goals.filter(g=>!g.archived).map(g=>chip(g.name,goals.includes(g.id),()=>{
-      DRAFT.goals=DRAFT.goals.includes(g.id)?DRAFT.goals.filter(x=>x!==g.id):[...DRAFT.goals,g.id];draw()},g.color)));
-    goalBox.scrollLeft=old;
-  };
+  const mic=h('button',{type:'button',class:'qamic','aria-label':'Tal med Jarvis',title:'Tal med Jarvis',onclick:()=>openTale('')},svg(MIC));
+  const cam=h('button',{type:'button',class:'qamic qacam','aria-label':'Tag billede',title:'Tag billede',onclick:()=>snapPick()},svg(CAM));
+  const said=h('div',{class:'qasaid','aria-hidden':'true'});
+  const draw=()=>{const on=!!q.value.trim();add.hidden=!on;mic.hidden=cam.hidden=on;if(on)said.textContent=''}; // mikrofonen viger for Tilføj, så snart man skriver
   const submit=()=>{
-    const {text,p,wish,date,guess,goals}=read();if(!text)return;
-    let where;
-    q.value=DRAFT.text='';DRAFT.when=null;DRAFT.goals=[];
-    if(wish){
-      const w=normWish({...parseWish(text,DB.goals),id:uid(),created:today()});if(!w){draw();return}
-      w.goals=[...new Set([...goals,...w.goals])];where='Købelisten';
-      commit(()=>DB.wishes.push(w),'Sat på købelisten');
-    }else{
-      const t=fromParsed(p,{goals,...(p.chore?{start:date||today()}:{date,...(guess?{picked:date}:{})})});if(!t){draw();return}
-      const d=due(t);where=!d?'Når der er tid':relDay(d);
-      FRESH.add(t.id);
-      commit(()=>DB.tasks.push(t),'Tilføjet · '+where);
-    }
-    buzz(8);draw();said.replaceChildren(svg(I.check),'Tilføjet · '+where);
+    const text=q.value.trim();if(!text)return;
+    q.value=DRAFT.text='';const msg=quickAdd(text);draw();
+    if(msg){buzz(8);said.replaceChildren(svg(I.check),msg)}
   };
-  q.addEventListener('input',()=>{DRAFT.text=q.value;if(!q.value.trim()){DRAFT.when=null;DRAFT.goals=[]}draw()});
+  q.addEventListener('input',()=>{DRAFT.text=q.value;draw()});
   q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(q.value.trim())submit();else q.blur()}});
-  q.addEventListener('paste',e=>{ // en hel liste åbnes i arket, hvor hver linje bliver til en opgave
+  q.addEventListener('paste',e=>{ // en hel liste åbnes i arket, hvor hver linje bliver til sin egen ting
     const s=(e.clipboardData||{getData:()=>''}).getData('text');if(!/\S\s*\n\s*\S/.test(s))return;
-    e.preventDefault();openTask(null);const ta=$('#sheet textarea');ta.value=s.trim();ta.dispatchEvent(new Event('input'));
+    e.preventDefault();openAdd();$('#sheet textarea').value=s.trim();
   });
   add.addEventListener('pointerdown',e=>e.preventDefault()); // behold tastaturet, så man kan skrive den næste
   add.addEventListener('click',()=>{submit();q.focus()});
   draw();
-  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,mic,add),chips,said);
+  return h('div',{class:'panel composer'},h('div',{class:'qarow'},q,cam,mic,add),said);
 }
 
 /* ---------- Ugens overblik ---------- */

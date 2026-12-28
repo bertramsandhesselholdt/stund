@@ -131,7 +131,7 @@ function resend(clip,{base,onText,onEnd,onState}){
 function earPanel(){
   const k=h('input',{type:'password',value:earKey(),placeholder:'sk-…',autocomplete:'off','aria-label':'OpenAI API-nøgle'});
   k.addEventListener('change',()=>{setEarKey(k.value);toast(earKey()?'Tryk på mikrofonen på I dag, og tal':'Nøglen er fjernet')});
-  return h('div',{class:'panel',id:'samtale'},h('h2',null,'Talt samtale'),
+  return h('div',{class:'panel'},h('h2',null,'Talt samtale'),
     h('small',null,(Speech?'Browseren her kan selv lytte, så du behøver ikke gøre noget. På iPhone skal appen have hjælp til at lave tale om til tekst.':'Her kan browseren ikke selv lave tale om til tekst, så Jarvis bruger OpenAI til det.')
       +' Det kræver din egen API-nøgle fra platform.openai.com og penge på kontoen der. Det koster cirka 3 øre for et minuts tale. Lyden sendes til OpenAI, når du taler. Nøglen gemmes kun på denne enhed.'),k);
 }

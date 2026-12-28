@@ -44,32 +44,34 @@ function everyText(c){
 }
 
 /* ---------- Datamodel ----------
-   goal: {id,name,desc,deadline,color,created,archived}
+   goal: {id,name,desc,deadline,color,created,archived,rating}  rating: {from,to} eller false, se js/rating.js
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
+          weight: betydning 1-3, sat af en selv eller Claude. Mangler den, regner js/vurder.js den ud
           chore: every, unit:'d'|'w'|'m', anchor:'done'|'fixed', start, log:[ISO-tid] } */
 const KEY='jarvis-data';
 const COLORS=['#3fd0ff','#5b8cff','#3cf2c4','#ffb547','#ff6b8b','#b48cff','#7ee081','#ff8f5a'];
 const DB={v:1,goals:[],tasks:[],wishes:[],settings:{name:''}};
-/* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må}
-   ude: {by,github} hvad der hentes udefra, se js/ude.js.
+/* settings: {name, memory:[{id,text,on}] det Jarvis ved om en, quiet:{forslag:dato} "ikke nu" til og med datoen, may:{ting:false} det Jarvis ikke må,
+   map:{at,sig,topics:[{name,keys}],ties:[{a,b,why}]} hvordan tingene hænger sammen, se js/grene.js}
    Tomme felter udelades, så en enhed uden dem ikke ser ud til at have slettet dem. */
-function normUde(u){
-  u=u&&typeof u==='object'?u:{};const o={},b=u.by;
-  if(b&&typeof b.name==='string'&&Math.abs(b.lat)<=90&&Math.abs(b.lon)<=180)o.by={name:b.name.slice(0,80),lat:+b.lat,lon:+b.lon};
-  if(u.github===false)o.github=false;
-  return o;
+function normMap(m){ // -> null, hvis der ikke er et kort
+  if(!m||typeof m!=='object'||typeof m.at!=='string'||!m.at)return null;
+  const list=v=>Array.isArray(v)?v:[],isKey=k=>typeof k==='string'&&/^[gftw]:./.test(k),seen=new Set();
+  return {at:m.at.slice(0,30),sig:String(m.sig||'').slice(0,40),
+    topics:list(m.topics).map(t=>({name:String(t&&t.name||'').trim().slice(0,28),keys:list(t&&t.keys).filter(isKey)})).filter(t=>t.name&&t.keys.length&&!seen.has(t.name.toLowerCase())&&seen.add(t.name.toLowerCase())).slice(0,8),
+    ties:list(m.ties).filter(t=>t&&isKey(t.a)&&isKey(t.b)&&t.a!==t.b).map(t=>({a:t.a,b:t.b,why:String(t.why||'').trim().slice(0,90)})).slice(0,150)};
 }
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
-  const {memory,quiet,may,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
+  const {memory,quiet,may,map,ude,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
   const mem=(Array.isArray(memory)?memory:[]).filter(m=>m&&typeof m.text==='string'&&m.text.trim()&&m.id&&!seen.has(String(m.id))&&seen.add(String(m.id)))
-    .map(m=>({id:String(m.id),text:m.text.trim().slice(0,200),on:isDay(m.on)?m.on:today()})).slice(-80);
+    .map(m=>({id:String(m.id),text:m.text.trim().slice(0,500),on:isDay(m.on)?m.on:today()})).slice(-200);
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
   const no=Object.entries(may&&typeof may==='object'?may:{}).filter(([,v])=>v===false);
   if(mem.length)o.memory=mem;if(q.length)o.quiet=Object.fromEntries(q);if(no.length)o.may=Object.fromEntries(no);
-  const u=normUde(ude);if(Object.keys(u).length)o.ude=u;
+  const kort=normMap(map);if(kort)o.map=kort;
   return o;
 }
 /* wish: {id,title,price,url,note,goals:[id],prio,created,got,gotAt} */
@@ -78,16 +80,18 @@ function normWish(w){
   const url=String(w.url||'').trim();
   return {id:String(w.id||uid()),title:w.title.trim().slice(0,300),price:Math.max(0,Math.round(+w.price||0)),
     url:/^https?:\/\//i.test(url)?url.slice(0,2000):'',note:String(w.note||'').slice(0,4000),
-    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],prio:[0,1,2].includes(+w.prio)?+w.prio:0,
+    goals:Array.isArray(w.goals)?[...new Set(w.goals.map(String))]:[],...(w.loose===true&&!(w.goals||[]).length?{loose:true}:{}),prio:[0,1,2].includes(+w.prio)?+w.prio:0,
     created:isDay(w.created)?w.created:today(),got:!!w.got,gotAt:w.got&&typeof w.gotAt==='string'?w.gotAt:'',
     ...(w.ai&&typeof normAI==='function'&&normAI(w.ai)?{ai:normAI(w.ai)}:{})};
 }
 
+const isElo=n=>Number.isInteger(n)&&n>=100&&n<=3500;
 function normGoal(g){
   if(!g||typeof g.name!=='string'||!g.name.trim())return null;
   return {id:String(g.id||uid()),name:g.name.trim().slice(0,120),desc:String(g.desc||'').slice(0,2000),
     deadline:isDay(g.deadline)?g.deadline:'',color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:COLORS[0],
-    created:isDay(g.created)?g.created:today(),archived:!!g.archived};
+    created:isDay(g.created)?g.created:today(),archived:!!g.archived,
+    ...(g.rating===false?{rating:false}:g.rating&&isElo(g.rating.from)&&isElo(g.rating.to)&&g.rating.from<g.rating.to?{rating:{from:g.rating.from,to:g.rating.to}}:{})};
 }
 function normTask(t){
   if(!t||typeof t.title!=='string'||!t.title.trim())return null;
@@ -95,6 +99,8 @@ function normTask(t){
     goals:Array.isArray(t.goals)?[...new Set(t.goals.map(String))]:[],
     date:isDay(t.date)?t.date:'',time:isTime(t.time)?t.time:'',dur:Math.max(0,Math.min(720,+t.dur||0)),
     note:String(t.note||'').slice(0,4000),prio:[0,1,2].includes(+t.prio)?+t.prio:0,created:isDay(t.created)?t.created:today()};
+  if([1,2,3].includes(t.weight))o.weight=t.weight;
+  if(t.loose===true&&!o.goals.length)o.loose=true; // man har selv taget den af et mål, så Jarvis lægger den ikke tilbage
   if(o.kind==='chore'){
     o.every=Math.max(1,Math.min(365,Math.round(+t.every)||1));o.unit='dwm'.includes(t.unit)&&t.unit?t.unit:'w';
     o.anchor=t.anchor==='fixed'?'fixed':'done';o.start=isDay(t.start)?t.start:(o.date||today());
@@ -170,8 +176,9 @@ function goalStats(g){
   const done=once.filter(t=>t.done).length;
   const onTrack=chores.filter(t=>{const d=due(t);return !d||d>=today()}).length;
   const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(onTrack/chores.length);
-  const pct=parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
-  return {ts,once,chores,done,onTrack,pct,left:g.deadline?diff(today(),g.deadline):null};
+  const r=typeof ratingGoal==='function'?ratingGoal(g):null; // skakmål følger ratingen, ikke opgaverne
+  const pct=r?ratingPct(r,Rate.now):parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
+  return {ts,once,chores,done,onTrack,pct,rating:r,left:g.deadline?diff(today(),g.deadline):null};
 }
 const goalById=id=>DB.goals.find(g=>g.id===id);
 const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#8d8a99'}; // grå (NOGOAL i tema.js), når opgaven ikke hører til et mål
@@ -183,10 +190,11 @@ const NUMW={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6,syv:7,otte:8,ni:9,ti:10,ell
 const ORDW={};'første anden tredje fjerde femte sjette syvende ottende niende tiende ellevte tolvte trettende fjortende femtende sekstende syttende attende nittende tyvende enogtyvende toogtyvende treogtyvende fireogtyvende femogtyvende seksogtyvende syvogtyvende otteogtyvende niogtyvende tredivte enogtredivte'.split(' ').forEach((w,i)=>ORDW[w]=i+1);
 const unitOf=w=>/^dag/i.test(w)?'d':/^uge/i.test(w)?'w':'m';
 const nextWd=(w,allowToday)=>{const n=(w-dt(today()).getDay()+7)%7;return addDays(today(),n===0&&!allowToday?7:n)};
-function parseText(raw,goals=[]){
+function parseText(raw,goals=[],dayOnly=false){ // dayOnly: tag kun datoen ud, så "5 km under 25 min" bliver stående i et mål
   let text=' '+String(raw||'').replace(/\s+/g,' ').trim()+' ';
   const r={title:'',date:'',time:'',dur:0,chore:null,goals:[],found:[]};
-  const take=(re,fn)=>{const m=text.match(re);if(m){text=text.replace(m[0],' ');fn(m)}return m};
+  let off=dayOnly;
+  const take=(re,fn)=>{const m=!off&&text.match(re);if(m){text=text.replace(m[0],' ');fn(m)}return m};
   const wdRe=WD.join('|');
   // mål: #navn
   text=text.replace(/#([0-9a-zæøå_-]+)/gi,(all,tag)=>{
@@ -225,6 +233,7 @@ function parseText(raw,goals=[]){
     const n=m[1]==='halvanden'?1.5:m[1]==='halv'?.5:NUMW[m[1]]||parseFloat(m[1].replace(',','.'));
     r.dur=Math.round(/^t/i.test(m[2])?n*60:n);
   });
+  off=false;
   // dato
   if(!r.date){
     const mon='jan(?:uar)?|feb(?:ruar)?|mar(?:ts)?|apr(?:il)?|maj|juni?|juli?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?';
@@ -296,6 +305,22 @@ function parseClock(s){
 /* Købeliste: "Køb mælk", "Skal købe løbesko 900 kr", "Jeg ønsker mig AirPods" */
 const WISH_RE=/^\s*(?:(?:jeg\s+)?(?:skal\s+købe|ønsker\s+mig|vil\s+gerne\s+have|mangler)|husk\s+(?:at\s+)?(?:købe|køb)|køb\s*:|købe\s*:|køb|ønske\s*:)\s+/i;
 const isWishText=s=>WISH_RE.test(s||'');
+/* Kun en vare uden "køb" foran: "mælk og brød", "nye løbesko", "løbesko 900 kr" */
+const GOODS=new RegExp('^(?:(?:en|et|ny|nyt|nye|bedre|flere|mere|lidt|\\d+(?:\\s*(?:x|stk\\.?|liter|l|kg|g|pk\\.?|pakker|poser|flasker|dåser))?|en\\s+pakke|en\\s+pose)\\s+)*(?:(?:rug|fransk|hav(?:re)?|sød|skummet|let|mini|toilet|køkken|hud|sol|ansigts|hånd|tand|løbe|fodbold|vinter|sommer|gaming|computer|telefon|mobil|protein|opvaske?|vaske?|hånd)-?)?(?:mælk|brød|smør|ost|æg|kaffe|te|sukker|mel|ris|pasta|kød|kylling|fisk|skinke|bacon|yoghurt|skyr|gryn|havregryn|frugt|æbler?|bananer?|tomater?|agurk|løg|kartofler|gulerødder|salat|juice|sodavand|cola|øl|vin|slik|chips|papir|sæbe|shampoo|balsam|creme|tandpasta|børster?|deodorant|tabs|pulver|batterier|pærer|sko|støvler|sneakers|bukser|jeans|jakke|trøje|t-shirts?|skjorte|sokker|strømper|undertøj|hue|handsker|taske|rygsæk|høretelefoner|hovedtelefoner|headset|oplader|kabel|skærm|tastatur|mus|computer|telefon|covere?|stol|lampe|pude|dyne|håndklæder?|vitaminer|kreatin)$','i');
+/* Resten kendes på det sidste led: "eltandbørste", "sorte jeans", "ny cykelhjelm", "gave til mor". Ordene foran skal være kendte, så "vask cykelhjelm" stadig er en opgave. */
+const GOODS_HEAD=new RegExp('^(?:|\\S*[a-zæøå-])(?:børster?|tandstikkere?|tandtråd|mundskyl|mundskyllevand|mundvand|plastre?|piller|panodil|ipren|tilskud|hjelme?|airpods|earpods|headsets?|covers?|opladere?|kabler|kabel|stik|adapter|powerbank|batteri|håndvægte?|kettlebells?|måtter?|elastikker|tights|leggings|flasker?|dunke?|creme[rn]?|serum|parfumer?|barberblade|barbermaskiner?|skrabere?|voks|gele|hårspray|tørrer|skriveborde?|sofaborde?|natborde?|stole?|sofa|seng|madras|reoler?|lamper?|mus|skærme?|tastaturer?|webcam|ure?|controllere?|konsol|playstation|xbox|nintendo|ipad|iphone|macbook|laptop|bærbar|printer|højttalere?|kamera|jakker?|jeans|t-shirts?|bukser|sokker|frakker?|trøjer|hoodies?|skjorter|boxershorts|shorts|underbukser|kasketter?|bælter?|solbriller|smykker?|armbånd|halskæder?|ringe|klipklapper|sandaler|sneakers|sko|støvler|kyllingebryst|oksekød|pålæg|laks|rejer|tun|peberfrugter?|avocado(?:er)?|broccoli|blomkål|spidskål|hvidkål|squash|spinat|champignoner?|citroner?|lime|appelsiner?|bær|jordbær|vindruer|nødder|mandler|rosiner|müsli|cornflakes|nutella|honning|ketchup|mayonnaise|krydderier|olivenolie|fløde|creme\\s+fraiche|is|kiks|rugbrød|boller|tortillas?|nudler|bønner|linser|kikærter|køkkenruller?|opvaskemiddel|vaskemiddel|skyllemiddel|rengøringsmiddel|opvasketabs|affaldsposer|fryseposer|bagepapir|servietter|stearinlys|pærer|skruer|søm|maling|værktøj|boremaskine|skakbræt|skakur|armbåndsur|vækkeur|smartwatch|bog|bøger|lommeregnere?|kuglepenne?|blyanter|notesbog|notesbøger|kalender|mapper?|gavepapir|gaver?|blomster|buketter?|elkedel|kaffemaskine|airfryer|blender|stegepander?|gryder?|knive|tallerkener|glas|kopper|puder|dyner|sengetøj|gardiner|tæpper?|kufferter?|punge?|paraply|cykel|cykellygter?|cykellås|lås|bold|fodbold|ketsjere?|spil|legetøj|puslespil)$','i');
+const GOODS_LEAD=/^(?:en|et|to|tre|fire|fem|\d+(?:x|stk\.?|kg|g|l|liter|pk\.?)?|x|stk\.?|liter|kg|ny|nyt|nye|flere|mere|lidt|nogle|bedre|god|godt|gode|billige?|billigt|stort?e?|små|lille|sorte?|sort|hvide?|hvidt|røde?|rødt|blåt?|grønne?|grønt|gråt?|grå|brune?|gule?|varme?|varmt|tykke?|tynde?|bløde?|lange?|korte?|trådløse?|el|elektriske?|økologiske?|frosne?|hakket|vegansk|veganske|brugte?|brugt|iphone|samsung|bluetooth|apple|nike|adidas|sony|logitech|ikea|usb-c|usb|hdmi|ps5|ps4|xbox|gaming|hunde|katte)$/i;
+/* Ét ord for sig selv er næsten altid en vare ("kattegrus", "airfryer"), medmindre det er noget, man gør, går til eller laver */
+const DOING=/(?:ing|inger|ning|tid|tider|møder?|prøver?|tests?|eksamen|eksamener|lektier?|vask|pakker?|læge[n]?|frisør|klip|klipning|psykolog|tandlæge|behandler|motion|yoga|pilates|meditation|skak|løb|tur|ture|fester?|besøg|ferier?|rejser?|skole|arbejde|jobs?|vagter?|skat|mails?|regnskab|budget|cv|rapport|opgaver?|stile?|projekt|fødselsdag|koncert|kamp|gudstjeneste|øvelser|bøjninger|squats?|planke|cardio|fitness|crossfit|fodbold|håndbold|svømmehal|biograf|biblioteket?|banken?|kommunen?|apoteket?|posthuset?|genbrugsplads(?:en)?|kørekort|pas|visum|forsikring|abonnement|husleje|dansk|engelsk|matematik|fysik|kemi|biologi|historie|samfundsfag|tysk|fransk|spansk|noter|referat|disposition|søvn|stress|vægttab|\S*hjælp|\S*program|\S*aftale[r]?|opkald|selvangivelse|årsopgørelse|\S*seddel|skattekort|dokument(?:er)?|garage[n]?|loftet|kælder(?:en)?|kondition|økonomi|mor|far|farmor|mormor|morfar|farfar)$/i;
+const DO1=/^(?:støvsug|ryd|rengør|træn|læs|skriv|ring|øv|stræk|sov|spis|drik|gå|cykle?|svøm|handle?|betal|lav|hent|send|planlæg|slap|tænk|husk|start|stop|afslut|mal|bag|sy|syng|dans|pak|tøm|fodre?|lufte?|motionere?|meditere?|studere?|støvsuge|rydde|rengøre|træne|løbe|læse|skrive|ringe|øve|strække|sove|spise|gå|svømme|betale|lave|hente|sende|planlægge|male|bage|danse|pakke|tømme|slappe|test|spare?|opspare|undgå|ny|nyt|ting|noget|opgave|mål|hej|ja|nej)$/i;
+const loneGood=x=>/^[a-zæøå][a-zæøå-]{4,}$/i.test(x)&&!DOING.test(x)&&!DO1.test(x)&&!/hygiejne$/i.test(x);
+function isGood(x){
+  if(GOODS.test(x)||loneGood(x))return true;
+  const ws=x.replace(/\s+(?:til|på\s+dåse|med|i\s+størrelse)(?:\s.*)?$/i,'').split(/\s+/),last=ws.pop();
+  return GOODS_HEAD.test(last)&&ws.every(w=>GOODS_LEAD.test(w));
+}
+const isGoods=s=>{const xs=parseWish(s).title.split(/\s*(?:,|\s+og\s+|\+)\s*/).filter(Boolean);return xs.length>0&&xs.every(isGood)};
+const isBuyText=s=>isWishText(s)||isGoods(s);
 function parseWish(raw,goals=[]){
   let text=' '+String(raw||'').replace(WISH_RE,'').replace(/\s+/g,' ').trim()+' ';
   const r={title:'',price:0,url:'',goals:[]};
@@ -305,6 +330,54 @@ function parseWish(raw,goals=[]){
   const t=text.replace(/\s+/g,' ').trim().replace(/^[\s,;:.-]+|[\s,;:.-]+$/g,'');
   r.title=t?t[0].toUpperCase()+t.slice(1):'';
   return r;
+}
+
+/* Mål eller opgave? Et mål er noget, man vil opnå eller blive over tid ("Tabe 5 kg", "Blive bedre til skak").
+   En opgave er en handling, man kan gøre færdig. Tvivl bliver til en opgave, for den er lettest at rette. */
+const GOAL_SAID=/^\s*(?:(?:nyt\s+)?mål\s*:|(?:(?:mit|et|målet)\s+(?:nye?\s+|andet\s+|stort?e?\s+)?(?:mål\s+)?(?:er|bliver)|jeg\s+har\s+(?:et|som)\s+mål(?:\s+om)?)(?=\s)(?:\s+at(?=\s))?)\s*/i;
+const GOAL_LEAD=/^\s*(?:(?:jeg\s+(?:vil|skal|ønsker|håber|drømmer\s+om)|jeg\s+kunne)(?:\s+(?:rigtig|virkelig|også|godt|gerne))*(?:\s+at)?|at)\s+/i;
+const MORE='(?:mere|mindre|flere|færre|bedre|bedst|sundere|sjovere|stærkere|større|hurtigere|længere|tidligere|renere|pænere|flottere|gladere|roligere|tyndere|slankere|klogere|rigere)';
+const GOAL_RES=[
+  'bliv(?:e)?\\s+(?!(?:hjemme|klippet|færdig|hentet|vaccineret|undersøgt|tjekket|her|der|oppe|længe)'+E+')\\S',
+  'vær(?:e)?\\s+(?:en\\s+|et\\s+)?(?:'+MORE+'|god|rig|sund|stærk|glad|gældfri|uafhængig|økonomisk)',
+  '(?:god|godt|gode|sundt?|sunde|rent?|rene|flot|flotte|pæne?|stærk|stærkt|stærke|stabil|fast|høj|højere|hvide|hvidere|'+MORE+')\\s+(?:\\S+\\s+)?\\S*(?:hygiejne|hud|hår|økonomi|kost|kondition|søvn|søvnrytme|rytme|holdning|selvtillid|selvværd|skærmtid|helbred|form|vaner|karakterer|karakter|snit|gennemsnit|balance|humør|ryg|ben|arme|mave|stress|livsstil|fysik|figur|krop|tænder|ånde|koncentration|fokus|disciplin|struktur|overskud|energi|vægt|rating|stil)'+E,
+  '\\S*hygiejne'+E,'\\d+\\s+i\\s+[a-zæøå]+\\s*$','tage?\\s+på(?:\\s+i)?\\s+(?:vægt|muskel)\\S*','komme?\\s+ind\\s+på\\s+\\S*(?:universitet|studie|uddannelse|skole|gymnasi|cbs|dtu|itu)\\S*','tjene?\\s+\\d',
+  '(?:bedre|stærkere|sundere)\\s+\\S','mere\\s+(?:styr|energi|søvn|motion|muskelmasse|ro|overskud)','kunne\\s+\\S','(?:kom(?:me)?|være|holde\\s+mig)\\s+i\\s+(?:\\S+\\s+)?(?:form|balance)','kom(?:me)?\\s+ud\\s+af\\s+(?:min\\s+)?gæld',
+  'lær(?:e)?\\s+(?!(?:gloser|kapitel|side|replikker|talen|lektie\\S*|pensum)'+E+')\\S',
+  'tabe?\\s+(?:mig|\\d|et\\s+par\\s+kilo)','tage?\\s+\\d+\\s*(?:kg|kilo)\\s+på','(?:gå|komme?)\\s+(?:ned|op)\\s+(?:i\\s+vægt|på\\s+\\d|under\\s+\\d)','veje?\\s+\\d+',
+  '(?:bænke?|bænkpresse?|dødløfte?|squatte?|løfte?)\\s+\\d+','(?:tage?|lave?)\\s+\\d+\\s+(?:pull|push|chin|armbøj|armstræk)\\S*',
+  '(?:løbe?|gennemføre?|fuldføre?)\\s+(?:(?:et|en|mit|min)\\s+)?(?:første\\s+)?(?:halv|hel)?\\s*(?:mara\\S*|ironman|triatlon)','(?:løbe?|cykle?|svømme?)\\s+[\\d.,]+\\s*(?:km|kilometer|m|meter)\\s+(?:på\\s+)?under',
+  'nå\\s+(?:op\\s+(?:på|over)|ned\\s+(?:på|under)|over|under|\\d)','spare?\\s+(?:op|\\d|penge)',
+  '(?:stoppe?|holde?\\s+op|slutte?)\\s+med\\s+at','kvitte?\\s+(?:snus|smøg|cigaret|nikotin|sukker|vape)\\S*',
+  '(?:få|have|opnå)\\s+(?:(?:en|et|mit|min|mine)\\s+)?(?:'+MORE+'|styr\\s+på|ren\\s+hud|pæn\\s+hud|sixpack|six-pack|muskler|mavemuskler|kørekort|kæreste|drømmejob|nyt\\s+job)',
+  '(?:forbedre?|styrke?|opbygge?|øge?)\\s+(?:min|mit|mine|en|et|muskler|styrke|kondition)','udvikle?\\s+mig',
+  '(?:spise?|sove?|træne?|leve?|drikke?|læse?|løbe?|bruge?|stå|komme?|gå|tjene?)\\s+(?:\\S+\\s+)?'+MORE,'læse?\\s+\\d+\\s+bøger',
+  'bestå\\s+\\S','starte?\\s+(?:(?:min|mit|en|et)\\s+)?(?:egen|eget|egne)?\\s*(?:virksomhed|firma|forretning)',
+  'holde?\\s+.+\\s(?:ren|rent|ryddelig|ryddeligt|i\\s+orden|ved\\s+lige)\\s*$',
+].map(r=>new RegExp('^(?:'+r+')'+(/\\S\*?$|\\d$|under$|at$|på$|\\s\*\$$/.test(r)?'':'(?![a-zæøå])'),'i'));
+function parseGoal(raw){ // -> {goal: er det et mål?, name, deadline}. Navn og deadline er også med, når man selv vælger mål
+  const s=String(raw||'').replace(/\s+/g,' ').trim(),said=GOAL_SAID.test(s),core=s.replace(GOAL_SAID,'').replace(GOAL_LEAD,'');
+  const p=parseText(core,[],true),all=parseText(core);
+  const soon=p.date&&diff(today(),p.date)<=7; // det, der skal være klaret inden for en uge, er en opgave
+  const goal=!!core.trim()&&(said||!all.chore&&!all.time&&!soon&&!isGoods(core)&&GOAL_RES.some(r=>r.test(core)));
+  return {goal,name:p.title,deadline:p.date};
+}
+const sameGoal=(goals,name)=>goals.find(g=>!g.archived&&g.name.toLowerCase()===String(name).trim().toLowerCase());
+/* Rettelse af et forkert gæt. Begge giver det nye tilbage, eller null */
+function taskToGoal(db,id){
+  const t=db.tasks.find(t=>t.id===id);if(!t)return null;
+  const g=normGoal({id:uid(),name:t.title,desc:t.note,deadline:t.picked&&t.picked===t.date?'':t.date,color:COLORS[db.goals.length%COLORS.length],created:t.created});
+  db.tasks=db.tasks.filter(x=>x!==t);db.goals.push(g);return g;
+}
+function taskToWish(db,id,o={}){
+  const t=db.tasks.find(t=>t.id===id),w=t&&normWish({id:uid(),title:t.title,note:t.note,goals:t.goals,created:t.created,...o});if(!w)return null;
+  db.tasks=db.tasks.filter(x=>x!==t);db.wishes.push(w);return w;
+}
+function goalToTask(db,id,day=''){ // day: Jarvis' forslag, når målet ikke har en deadline
+  const g=db.goals.find(g=>g.id===id);if(!g)return null;
+  const t=normTask({id:uid(),title:g.name,note:g.desc,date:g.deadline||day,...(!g.deadline&&day?{picked:day}:{}),created:g.created});
+  db.goals=db.goals.filter(x=>x!==g);for(const k of ['tasks','wishes'])db[k].forEach(x=>x.goals=x.goals.filter(i=>i!==id));
+  db.tasks.push(t);return t;
 }
 const kr=n=>n?Number(n).toLocaleString('da-DK')+' kr.':'';
 
@@ -327,4 +400,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseWish,isWishText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
