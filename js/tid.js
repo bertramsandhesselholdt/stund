@@ -46,7 +46,7 @@ const staysPut=t=>typeof t.fixed==='boolean'?t.fixed:!!t.time||EVENT.test(t.titl
 const boundDay=t=>t.kind==='chore'?t.anchor==='fixed':staysPut(t);
 function aheadTasks(tasks,n=7){ // det, der først skal være gjort de næste n dage, men kan gøres i dag
   const T=today(),end=addDays(T,n);
-  return tasks.filter(t=>!boundDay(t)&&!doneToday(t)&&!(t.kind==='once'&&t.done)&&due(t)>T&&due(t)<=end)
+  return tasks.filter(t=>!boundDay(t)&&!doneToday(t)&&!(t.times&&weekHits(t)>=t.times)&&!(t.kind==='once'&&t.done)&&due(t)>T&&due(t)<=end)
     .sort((a,b)=>due(a)<due(b)?-1:due(a)>due(b)?1:b.prio-a.prio);
 }
 
@@ -90,7 +90,7 @@ function levelTasks(tasks,load,cap,goals=[]){
 if(typeof module!=='undefined')module.exports={OFFICE,closed,FREE,horizon,pickDay,suggestDay,goalEnd,firstDeadline,staysPut,aheadTasks,missed,laterDay,rollTasks,movedNews,missedNews,levelTasks};
 
 /* ---------- I appen ---------- */
-const dayLoad=d=>itemsOn(d).filter(x=>!(x.t.kind==='once'&&x.t.done)&&!(x.t.kind==='chore'&&x.t.unit==='d'&&x.t.every===1)).length; // daglige gøremål er der alle dage
+const dayLoad=d=>itemsOn(d).filter(x=>!(x.t.kind==='once'&&x.t.done)&&!often(x.t)).length; // daglige gøremål er der alle dage
 const thinkDay=(text,p,goals=p.goals)=>p.date||p.chore||FREE.test(text)?p.date:suggestDay(p.title,planLoad(),goalEnd(goals,DB.goals),p.time,lagHist(DB.tasks));
 /* Med login køres den først, når andre enheders ændringer er hentet, så noget, der er klaret på telefonen, ikke rykkes af computeren. */
 function rollOver(){

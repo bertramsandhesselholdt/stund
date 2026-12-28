@@ -44,7 +44,7 @@ function tellIn(s){
 
 /* ---------- Det, den ser ---------- */
 const lagHist=tasks=>tasks.filter(t=>t.kind==='once'&&t.done&&isDay((t.doneAt||'').slice(0,10))).sort((a,b)=>a.doneAt+a.id<b.doneAt+b.id?-1:1).map(t=>[t.title,diff(t.created,t.doneAt.slice(0,10))]);
-const daily=t=>t.kind==='chore'&&t.unit==='d'&&t.every===1;
+const daily=t=>often(t);
 function doneStamps(tasks,days,skip=()=>false){
   const from=addDays(today(),-days),T=today();
   return tasks.filter(t=>!skip(t)).flatMap(t=>t.kind==='chore'?t.log:t.done&&t.doneAt?[t.doneAt]:[]).filter(x=>x.slice(0,10)>=from&&x.slice(0,10)<=T);
@@ -93,7 +93,7 @@ function routines(tasks){ // en engangsopgave, der bliver ved med at komme igen
     const done=ts.filter(t=>t.done).sort((a,b)=>a.doneAt<b.doneAt?-1:1),days=[...new Set(done.map(t=>t.doneAt.slice(0,10)))];if(days.length<3)continue;
     const gaps=days.slice(1).map((d,i)=>diff(days[i],d)).slice(-5),m=Math.round(median(gaps));
     if(m<2||gaps.some(g=>Math.abs(g-m)>Math.max(1,m*.4))||diff(days[days.length-1],T)>m*2)continue;
-    out.push({name:k,task:done[done.length-1],open:ts.filter(t=>!t.done).map(t=>t.id),log:done.map(t=>t.doneAt),times:days.length,...(m%7===0?{every:m/7,unit:'w'}:m>=28&&m<=31?{every:1,unit:'m'}:{every:m,unit:'d'})});
+    out.push({name:k,task:done[done.length-1],open:ts.filter(t=>!t.done).map(t=>t.id),log:done.map(t=>t.doneAt),n:days.length,...(m%7===0?{every:m/7,unit:'w'}:m>=28&&m<=31?{every:1,unit:'m'}:{every:m,unit:'d'})});
   }
   return out;
 }
@@ -107,15 +107,23 @@ function ideas(db,load){
     if(!open.length&&g.created<T&&!subGoals(g,db.goals).length)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:ts.length?`Alt under “${g.name}” er klaret. Hvad er det næste?`:`“${g.name}” har ikke noget første skridt endnu.`});
     else if(p&&p.late>=20&&p.open)add({key:'maal:'+g.id,kind:'goal',goal:g.id,text:`“${g.name}” er bagud: ${p.left===0?'deadline er i dag':p.left+(p.left===1?' dag':' dage')+' tilbage'}, og ${p.open} ${p.open===1?'opgave':'opgaver'} mangler.`});
   }
+  for(const t of db.tasks){ // skrevet som en vane, men gemt som noget, der kun gøres én gang
+    const c=t.kind==='once'&&!t.done&&parseText(t.title).chore;
+    if(c)add({key:'igen:'+t.id,kind:'habit',task:t.id,chore:c,text:`“${t.title}” er væk, når du krydser den af én gang. Skal den komme igen?`});
+  }
   for(const t of db.tasks){
     if(t.kind==='once'){if(!t.done&&t.date&&t.moved&&t.moved.n>=3&&t.moved.to===t.date)add({key:'sidder:'+t.id,kind:'stuck',task:t.id,text:`“${t.title}” er blevet udskudt ${t.moved.n} gange.`});continue}
     const l=t.anchor==='done'&&learned(t);
     if(l)add({key:'rytme:'+t.id,kind:'pace',task:t.id,every:l.every,unit:l.unit,text:`Du gør “${t.title}” ca. ${everyText(l)}, men den står til ${everyText(t)}.`});
   }
-  for(const r of routines(db.tasks))add({key:'vane:'+r.name.slice(0,60),kind:'routine',routine:r,every:r.every,unit:r.unit,text:`Du har gjort “${r.task.title}” ${r.times} gange, ca. ${everyText(r)}.`});
+  for(const r of routines(db.tasks))add({key:'vane:'+r.name.slice(0,60),kind:'routine',routine:r,every:r.every,unit:r.unit,text:`Du har gjort “${r.task.title}” ${r.n} gange, ca. ${everyText(r)}.`});
   const old=db.tasks.filter(t=>t.kind==='once'&&!t.done&&!t.date&&diff(t.created,T)>=14).sort((a,b)=>a.created+a.id<b.created+b.id?-1:1)[0];
   if(old)add({key:'uden:'+old.id,kind:'idle',task:old.id,text:`“${old.title}” har ligget uden en dag siden ${fmtShort(old.created)}.`});
   return out;
+}
+function makeHabit(db,id){ // teksten siger selv, hvor tit
+  const i=db.tasks.findIndex(t=>t.id===id),t=db.tasks[i],p=t&&parseText(t.title);if(!p||!p.chore)return null;
+  return db.tasks[i]=normTask({...t,...p.chore,kind:'chore',title:p.title,start:p.date||today(),log:[]});
 }
 function makeRoutine(db,r){ // det, der er gjort, bliver til historik, så næste gang passer
   const last=r.task,open=db.tasks.find(t=>r.open.includes(t.id)),c=normTask({id:uid(),title:last.title,kind:'chore',goals:last.goals,time:last.time,dur:last.dur,note:last.note,prio:last.prio,created:today(),every:r.every,unit:r.unit,anchor:'done',start:today(),log:r.log});
@@ -123,7 +131,7 @@ function makeRoutine(db,r){ // det, der er gjort, bliver til historik, så næst
   db.tasks=db.tasks.filter(t=>!r.open.includes(t.id));db.tasks.push(c);return c;
 }
 
-if(typeof module!=='undefined')module.exports={remember,forget,factIn,tellIn,lagHist,capacity,dayBias,patterns,ideas,routines,makeRoutine};
+if(typeof module!=='undefined')module.exports={remember,forget,factIn,tellIn,lagHist,capacity,dayBias,patterns,ideas,routines,makeRoutine,makeHabit};
 
 /* ---------- I appen ---------- */
 const MAY=[['roll','Rykke det, jeg ikke nåede','Aftaler og begivenheder bliver stående.'],['level','Flytte ting væk fra fyldte dage','Kun opgaver, hvor Jarvis selv har valgt dagen. Dem, du har sat en dag på, bliver stående.'],
@@ -141,6 +149,7 @@ function ideaCard(){
     if(x.kind==='goal'){const g=goalById(x.goal);return [getKey()?btn('Lav en plan',()=>planGoal(g),true):btn('Skriv et skridt',()=>openAdd({goals:[g.id]}),true)]}
     if(x.kind==='stuck')return [getKey()?btn('Del den op',()=>{const s=task(x).title;hush(x.key,14);saveDB();syncSoon();openTale('Del “'+s+'” op i små skridt, så jeg kommer i gang.',true)},true):btn('Åbn den',()=>openTask(task(x)),true),
       btn('Tag dagen af',()=>commit(()=>{const t=task(x);t.date='';delete t.picked;hush('uden:'+t.id,14)},'Ligger under “Når der er tid”'))];
+    if(x.kind==='habit')return [btn('Gentag '+everyText(x.chore),()=>commit(()=>makeHabit(DB,x.task),'Kommer nu '+everyText(x.chore)),true)];
     if(x.kind==='pace')return [btn('Ret til '+everyText(x),()=>commit(()=>Object.assign(task(x),{every:x.every,unit:x.unit}),'Rettet til '+everyText(x)),true)];
     if(x.kind==='routine')return [btn('Gentag '+everyText(x),()=>commit(()=>makeRoutine(DB,x.routine),'Kommer nu af sig selv '+everyText(x)),true)];
     return [btn('Find en dag',()=>{const t=task(x),d=suggestDay(t.title,planLoad(),goalEnd(t.goals,DB.goals),t.time,lagHist(DB.tasks));commit(()=>{t.date=t.picked=d},'Lagt '+relDay(d))},true)];

@@ -1,12 +1,12 @@
 # Jarvis
 
-En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hænger sammen. Store farveflader, hvor hvert mål har sin farve, i lyst og mørkt tema og tre farvekombinationer. Appen kører helt i browseren uden server og uden byggetrin, og den virker offline, når den er lagt på hjemmeskærmen.
+En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hænger sammen. Store farveflader, hvor hvert mål har sin farve, i lyst og mørkt tema og tre farvekombinationer. Appen kører i browseren uden byggetrin, og uden login bruger den ingen server, og den virker offline, når den er lagt på hjemmeskærmen.
 
 ## Hvad den kan
 
-- **Mål** er selvstændige med navn, beskrivelse, deadline og farve. Hvert mål viser fremdrift ud fra de opgaver og gøremål, der er koblet til det, og om du er foran eller bagud i forhold til deadline.
+- **Mål** er selvstændige med navn, beskrivelse, deadline og farve. Hvert mål viser fremdrift ud fra de opgaver og gøremål, der er koblet til det. Et gøremål tæller med det, der faktisk er gjort de seneste 4 uger, ud af det, der var planlagt. Et nyt gøremål begynder på 0 %.
 - **Skakmål** følger din rapid-rating på Chess.com. Hedder målet fx "Blive 1600 i skak", hentes ratingen af sig selv, når appen er åben: 1400 er 0 %, og 1600 er 100 %. Målet viser, hvad der er sket i dag, på 7 og på 30 dage, og dage uden appen udfyldes fra dine partier. Tallene for 0 og 100 % kan rettes på målet. Brugernavnet står i `js/config.js`.
-- **Engangsopgaver** forsvinder, når de er klaret. **Gøremål** kommer igen med et frit interval (hver 3. dag, hver 2. uge, hver måned). De kan regnes fra sidst, du gjorde dem, eller følge en fast rytme.
+- **Engangsopgaver** forsvinder, når de er klaret. **Gøremål** kommer igen med et frit interval (hver 3. dag, hver 2. uge, hver måned). De kan regnes fra sidst, du gjorde dem, eller følge en fast rytme. **Vaner** som "5 ud af 7 dage" eller "3 gange om ugen" har frie dage: Jarvis fordeler dem over ugen, viser hvor mange der er gjort, og de bliver aldrig bagud.
 - **Jarvis afgør, hvad det er:** skriv bare "mælk", "tabe 5 kg inden sommer" eller "ring til tandlægen", så bliver det til et køb, et mål eller en opgave, uden at man vælger. Regler på enheden svarer med det samme. Med API-nøglen ser Claude Haiku på det bagefter, retter gættet, hvis det var forkert, og kobler det til et mål, det tydeligt hører til. Retter den gættet, vises det med fortryd. Er noget blevet til det forkerte, laves det om på tingen selv.
 - **Betydning:** Jarvis vurderer også, om en opgave har lille, middel eller stor betydning. I grafen og kuglen er de vigtigste størst. Det kan ændres på opgaven, og vurderingen med Claude kan slås fra under Mere.
 - **I dag** samler det, der skal gøres nu, med det, der venter fra før, øverst. Under det står det, der først skal være gjort de næste 7 dage, men kan gøres allerede nu. Ved siden af står målene, aftaler de næste 7 dage og ting uden dato.
@@ -18,6 +18,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Nye mål samler op:** skriver man "god mundhygiejne" som mål, bliver eltandbørsten og tandstikkerne, der allerede ligger på købelisten, lagt under det. Claude finder resten. Tager man selv noget af et mål, bliver det ikke lagt tilbage.
 - **Grene i grafen:** mål, opgaver, køb og det, Jarvis ved om dig, sidder på grene som "Krop og helbred" og "Studie". Alle opgaver og køb er med: Det, der ikke passer andre steder, ligger på grenen "Andet", og småting som "Bytte julegaver" er bitte små prikker. Med API-nøglen finder Claude selv grenene og forbindelserne på tværs, fx mellem "jeg træner helst om morgenen" og målet om at komme i form, og skriver kort hvorfor. Uden nøgle placeres tingene efter faste ord. Tryk på en gren for at fremhæve den.
 - **Foreslår selv:** højst to ting ad gangen på I dag, fx et mål uden et næste skridt, en opgave der er udskudt tre gange, et gøremål med en forkert rytme, en opgave der bliver ved med at komme igen, eller en dag med for meget. Intet sker, før du trykker, og "Ikke nu" giver ro i 14 dage. "Lav en plan" og "Del den op" kræver API-nøglen.
+- **Tilbageblik:** fra søndag kl. 16 til og med tirsdag viser I dag, hvad der blev klaret og udskudt i ugen, hvordan vanerne gik, og hvor meget der ligger i den næste. Med API-nøglen skriver Claude Haiku en kort opsummering og foreslår højst tre ting til den nye uge. Intet lægges ind, før man trykker.
 - **Flytter ting væk fra fyldte dage:** kun opgaver, hvor Jarvis selv har valgt dagen, og aldrig efter målets deadline. Det vises på I dag med fortryd.
 - **Det må Jarvis gøre selv:** fem kontakter under Mere bestemmer, om den må rykke, flytte, huske, vurdere og foreslå.
 - **Udseende:** skift mellem lyst og mørkt med ét tryk øverst. Under Mere kan man vælge farverne Lavendel, Hav eller Solopgang og lade temaet følge enheden. Valget gælder kun den enhed. Målenes gemte farver ændres ikke, kun hvordan de vises.
@@ -25,7 +26,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Kuglen** øverst på I dag viser målene, opgaverne og købene som lys, der hænger sammen på de samme grene som i grafen. Den kan drejes med fingeren, og et tryk åbner grafen.
 - **Stryg med fingeren:** til siden skifter fane, og i kalenderen dag, uge, måned eller år. På menuen og kalenderens overskrift skifter et stryg altid fane.
 - **Beskeder:** med login kan Jarvis skrive til enheden, også når den er lukket: dagens ting om morgenen, lige før en aftale, og om aftenen hvis noget mangler. Slås til pr. enhed under Mere. På iPhone kræver det, at Jarvis ligger på hjemmeskærmen.
-- **Gmail:** når den er forbundet under Mere, finder Jarvis regninger, frister og aftaler i indbakken og foreslår dem på I dag under "Fra din mail". Intet lægges ind, før man trykker. Den kan kun læse, og reklamer og sociale mails springes over. Claude Haiku læser mailene, så det kræver din egen Anthropic-nøgle på enheden. Der kigges højst hver halve time, og kun når appen er åben.
+- **Gmail:** når den er forbundet under Mere, finder Jarvis regninger, frister og aftaler i indbakken og foreslår dem på I dag under "Fra din mail". Intet lægges ind, før man trykker. Den kan kun læse, og reklamer og sociale mails springes over. Claude Haiku læser mailene, så det kræver din egen Anthropic-nøgle. Der kigges højst hver halve time, og kun når appen er åben.
 - **Andre kalendere:** en opgave kan lægges i Google Kalender eller gemmes som kalenderfil (.ics), og alt det kommende kan gemmes på én gang under Mere. Det er en kopi, der ikke følger med ændringer.
 - **Åbne ændringer på GitHub** til appen ligger foldet sammen nederst under Mere → Jarvis på GitHub, og kun dem, projektets ejer selv har lavet. De hentes først, når man folder ud.
 - **Hent en kalenderfil ind** (.ics) under Mere, fx et skema eller en billet. Du ser indholdet først. Gentagne ting er med 90 dage frem, og den samme fil igen retter i stedet for at lægge dobbelt ind.
@@ -33,7 +34,7 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 - **Helligdage** er markeret i kalenderen, og Jarvis foreslår ikke at ringe til lægen på en af dem.
 - **Kalender** med dag- og ugevisning og tidsrum. Tryk på et tomt tidsrum for at lægge noget ind, og træk en opgave for at flytte den (på telefonen holder du fingeren på den først).
 - **Køb** er listen over ting, du skal købe, med pris og link. Skriv "Køb mælk" eller "Skal købe løbesko 900 kr" i plus-knappen, på listen eller i feltet på I dag. En ting kan kobles til et mål med `#` og blive til en opgave.
-- **Find det:** ved hver ting på købelisten er der søgelinks til PriceRunner, Vinted, DBA og Google Shopping. Med "Find bedste køb" søger Claude Haiku på nettet og giver en kort forklaring plus konkrete tilbud (fx Bedste, Bedst for pengene, Billigste, Brugt). Det kræver din egen Anthropic API-nøgle under Mere. Nøglen gemmes kun på enheden, og kun links, der faktisk kom fra søgningen, bliver vist.
+- **Find det:** ved hver ting på købelisten er der søgelinks til PriceRunner, Vinted, DBA og Google Shopping. Med "Find bedste køb" søger Claude Haiku på nettet og giver en kort forklaring plus konkrete tilbud (fx Bedste, Bedst for pengene, Billigste, Brugt). Det kræver din egen Anthropic API-nøgle under Mere. Med login ligger nøglen på serveren og virker på alle enheder, ellers gemmes den kun på enheden. Kun links, der faktisk kom fra søgningen, bliver vist.
 - **Graf**, hvor mål er store glødende knuder og opgaver er prikker forbundet til dem. Den kan trækkes, zoomes og knibes.
 - **Skak:** ét næste skridt ud fra dine 10-minutters partier på Chess.com, præcision i åbning, midtspil og slutspil mod dine modstandere, og de seneste partier. Et parti åbner med præcision, trækvurderinger og nøgletræk, du kan prøve igen. "Vejen mod 1700" viser stille fejl som dårlige bondebrud, med eksempler fra dine egne partier. Alle tal, førsterapport og 4-ugers plan ligger under "Alle tal og træningsplan".
 - **Tag et billede** med kameraet i feltet på I dag, og send det til Claude Haiku, som selv finder ud af, hvad det er. **Mad** giver et gæt på proteinen, som lægges til dagens tal og kan rettes ("der var 200 g kylling"). **Hud og krop** gemmes i en serie, så man kan se forskel over tid. **Alt andet** får et svar på det, man spørger om, og gemmes sammen med svaret. Det kræver API-nøglen.
@@ -48,6 +49,8 @@ En personlig assistent på dansk, hvor mål, opgaver, gøremål og kalender hæn
 | `Tabe 5 kg inden sommer` | Et mål med deadline 1. juni |
 | `Støvsug hver 2. uge #lejlighed` | Gøremål hver anden uge, koblet til målet "Holde lejligheden ren" |
 | `Tandlæge fredag kl 10` | Engangsopgave fredag kl. 10:00 |
+| `Smøre ansigt 5 ud af 7 dage` | Gøremål 5 gange om ugen med frie dage |
+| `Fodbold tirsdag og torsdag kl 18` | To engangsopgaver, en på hver dag |
 | `Løb 30 min hver mandag` | Gøremål hver mandag, 30 minutter |
 | `Køb julegaver 20/12` | Engangsopgave den 20. december |
 | `Rapport inden udgangen af januar` | Engangsopgave den 31. januar |
@@ -67,7 +70,7 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 
 ## Filer
 
-`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/vurder.js` vurderingen af det, man tilføjer, `js/grene.js` hvordan tingene hænger sammen i grafen, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` GitHub, helligdage til samtalen og “Find vej”, `js/rating.js` mål, der følger skakratingen, `js/push.js` beskeder, `js/gmail.js` forslag fra mails, `js/swipe.js` stryg med fingeren, `js/billeder.js` billeder og fremskridt, `js/mad.js` kameraet på forsiden og protein, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet i toppen er `logo.svg`. App-ikonet er `icon.svg`, og `icon-180.png`, `icon-192.png` og `icon-512.png` er tegnet ud fra det uden runde hjørner, fordi telefonen selv runder dem. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
+`index.html` er skallen, `style.css` udseendet, `js/tema.js` temaer og målenes farver (indlæses før `style.css`), `js/orb.js` kuglen på forsiden, `js/core.js` datamodel og tolkning af tekst, `js/app.js` visningerne, `js/feel.js` hurtig indtastning og feedback, når noget krydses af, og `js/graph.js` grafen, `js/tale.js` samtalen med Jarvis, `js/lyt.js` mikrofonen og tale til tekst på iPhone, `js/tid.js` reglerne for, hvornår ting passer, og hvad der rykkes, `js/viden.js` det, Jarvis ved og foreslår, `js/vurder.js` vurderingen af det, man tilføjer, `js/uge.js` tilbageblikket på ugen, `js/skyen.js` AI-nøglen på serveren og den automatiske backup, `js/grene.js` hvordan tingene hænger sammen i grafen, `js/ics.js` kalenderfiler ud, `js/icsind.js` kalenderfiler ind, `js/ude.js` GitHub, helligdage til samtalen og “Find vej”, `js/rating.js` mål, der følger skakratingen, `js/push.js` beskeder, `js/gmail.js` forslag fra mails, `js/swipe.js` stryg med fingeren, `js/billeder.js` billeder og fremskridt, `js/mad.js` kameraet på forsiden og protein, `js/shop.js` kald til Claude og søgning efter ting på købelisten og `js/skak.js` skakkortet og skakrapporten. `js/brikker.js` er skakbrikker af Colin M.L. Burnett (BSD-licens). Skriften i `font/` er Figtree (SIL Open Font License, se `font/OFL.txt`). Logoet i toppen er `logo.svg`. App-ikonet er `icon.svg`, og `icon-180.png`, `icon-192.png` og `icon-512.png` er tegnet ud fra det uden runde hjørner, fordi telefonen selv runder dem. `sw.js` får den til at virke uden net. Data ligger i `localStorage` under `jarvis-data` og kan synkroniseres med Supabase via `js/sync.js`. Ligger der data fra den gamle app Stund, hentes de automatisk første gang.
 
 ## Synkronisering
 
@@ -79,7 +82,20 @@ Uden opsætning ligger alt kun i browseren. Med Supabase og login er det samme p
 4. Sæt projektets URL og *publishable key* ind i `js/config.js`. De må gerne være offentlige. En *secret key* må aldrig ligge her.
 5. Log ind på hver enhed under Mere → Synkronisering (tandhjulet på telefonen).
 
-Ændringer flettes felt for felt. Er samme felt ændret to steder, vinder den enhed, der synkroniserer sidst. Slettede ting markeres som slettet i databasen. AI-nøglen synkroniseres ikke. Gratis projekter sættes på pause ved for lidt aktivitet i en uge og skal så startes igen på supabase.com. Test: `node --test`.
+Ændringer flettes felt for felt. Er samme felt ændret to steder, vinder den enhed, der synkroniserer sidst. Slettede ting markeres som slettet i databasen. AI-nøglen er ikke med her, se nedenfor. Gratis projekter sættes på pause ved for lidt aktivitet i en uge og skal så startes igen på supabase.com. Test: `node --test`.
+
+## Én AI-nøgle til alle enheder
+
+`supabase/functions/jarvis-ai` gemmer Anthropic-nøglen krypteret i tabellen `jarvis_ai`, som appen ikke kan læse, og sender appens spørgsmål videre til Claude. Den tager kun imod Haiku-modeller og kun fra den, der er logget ind. OpenAI-nøglen til mikrofonen ligger stadig på hver enhed.
+
+1. Kør `supabase/ai.sql` i SQL Editor, og læg funktionen op med `verify_jwt` slået fra. Den tjekker selv, hvem der kalder.
+2. Åbn Jarvis på en enhed, hvor nøglen allerede virker. Den flytter selv op på serveren og bliver fjernet fra enheden. Ellers sættes den ind én gang under Mere.
+
+Er funktionen ikke lagt op, bruger appen nøglen på enheden som før.
+
+## Automatisk backup
+
+Kør `supabase/backup.sql` i SQL Editor. Hver nat gemmes en kopi af alle ting i tabellen `jarvis_backup`, og den ligger i 30 dage. Den hentes tilbage under Mere → Backup. Appen kan læse kopierne, men ikke ændre eller slette dem. Kopierne ligger i samme projekt som resten, så de hjælper ikke, hvis hele projektet slettes. Billeder er ikke med.
 
 ## Beskeder, når appen er lukket
 

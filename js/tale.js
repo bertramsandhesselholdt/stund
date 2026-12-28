@@ -22,7 +22,7 @@ function normPlan(raw,goals=[]){
     if(it.kind==='wish')it.price=Math.max(0,Math.round(+x.price||0));
     else{
       it.date=future(x.date);if(it.kind==='once'){it.guess=!!it.date&&x.day==='suggested';it.free=x.day==='none'&&!it.date;if(typeof x.event==='boolean')it.fixed=x.event}it.time=isTime(x.time)?x.time:'';if([1,2,3].includes(x.weight))it.weight=x.weight;it.dur=Math.max(0,Math.min(720,Math.round(+x.minutes||0)));
-      if(it.kind==='chore'){it.every=Math.max(1,Math.min(365,Math.round(+x.every||1)));it.unit=['d','w','m'].includes(x.unit)?x.unit:'w';it.anchor=x.fixed?'fixed':'done'}
+      if(it.kind==='chore'){it.every=Math.max(1,Math.min(365,Math.round(+x.every||1)));it.unit=['d','w','m'].includes(x.unit)?x.unit:'w';it.anchor=x.fixed?'fixed':'done';if(isTimes(x.times))Object.assign(it,{times:x.times,every:1,unit:'w',anchor:'done'})}
     }
     plan.items.push(it);
   }
@@ -61,7 +61,7 @@ function localPlan(text,goals=[]){
     const none=FREE.test(s);if(none)s=s.replace(FREE,' ').trim();
     const p=parseText(s,goals),names=p.goals.map(id=>goals.find(g=>g.id===id).name);
     if(isBuyText(s)&&!p.date&&!p.time&&!p.chore){const w=parseWish(s,goals);raw.items.push({type:'buy',title:w.title,price:w.price,goals:names});continue}
-    raw.items.push({type:p.chore?'chore':'task',title:p.title,goals:names,date:p.date,day:none?'none':'said',time:p.time,minutes:p.dur,...(p.chore?{every:p.chore.every,unit:p.chore.unit,fixed:p.chore.anchor==='fixed'}:{})});
+    raw.items.push({type:p.chore?'chore':'task',title:p.title,goals:names,date:p.date,day:none?'none':'said',time:p.time,minutes:p.dur,...(p.chore?{every:p.chore.every,unit:p.chore.unit,times:p.chore.times,fixed:p.chore.anchor==='fixed'}:{})});
   }
   return normPlan(raw,goals);
 }
@@ -95,7 +95,7 @@ function normChanges(raw,ids){ // ids: kort navn -> id
     const title=typeof c.title==='string'?upFirst(c.title.trim()).slice(0,300):'';if((c.do==='rename'||c.do==='note')&&!title)continue;
     const every=Math.round(+c.every||0),minutes=Math.round(+c.minutes||0);if(c.do==='repeat'&&c.unit!=='none'&&!(every>0&&['d','w','m'].includes(c.unit)))continue;
     seen.add(id+c.do);
-    out.push({k,id,do:c.do,title,...(c.do==='repeat'?{every:Math.min(365,every),unit:c.unit}:c.do==='length'?{dur:Math.max(0,Math.min(720,minutes))}:c.do==='goals'?{goals:(Array.isArray(c.goals)?c.goals:[]).map(lowName)}:{}),date:c.day==='none'?'ingen':isDay(c.date)&&c.date>=today()?c.date:'',guess:c.day!=='said',time:isTime(c.time)?c.time:c.time==='none'?'ingen':'',keepDay:c.day==='same'});
+    out.push({k,id,do:c.do,title,...(c.do==='repeat'?isTimes(c.times)&&c.unit!=='none'?{every:1,unit:'w',times:c.times}:{every:Math.min(365,every),unit:c.unit}:c.do==='length'?{dur:Math.max(0,Math.min(720,minutes))}:c.do==='goals'?{goals:(Array.isArray(c.goals)?c.goals:[]).map(lowName)}:{}),date:c.day==='none'?'ingen':isDay(c.date)&&c.date>=today()?c.date:'',guess:c.day!=='said',time:isTime(c.time)?c.time:c.time==='none'?'ingen':'',keepDay:c.day==='same'});
   }
   return out;
 }
@@ -118,8 +118,8 @@ function applyChanges(db,changes,load){
     else if(c.do==='goals'){const ids=db.goals.filter(g=>c.goals.includes(lowName(g.name))).map(g=>g.id);if(ids.length||!c.goals.length)t.goals=ids}
     else if(c.do==='repeat'){
       if(c.unit==='none'){if(t.kind==='chore')swap(normTask({...t,kind:'once',date:from}))}
-      else if(t.kind==='chore'){t.every=c.every;t.unit=c.unit;delete t.next}
-      else swap(normTask({...t,kind:'chore',every:c.every,unit:c.unit,anchor:'done',start:t.date||T,log:t.done&&t.doneAt?[t.doneAt]:[]}));
+      else if(t.kind==='chore'){t.every=c.every;t.unit=c.unit;delete t.times;if(c.times)t.times=c.times;delete t.next}
+      else swap(normTask({...t,kind:'chore',every:c.every,unit:c.unit,times:c.times,anchor:'done',start:t.date||T,log:t.done&&t.doneAt?[t.doneAt]:[]}));
     }
     else if(c.do==='done'){
       const at=stamp();
@@ -196,9 +196,9 @@ const orNull=type=>({type:[type,'null']}),obj=properties=>({type:'object',proper
 const PLAN_SCHEMA=obj({
   goals:{type:'array',items:obj({name:{type:'string'},desc:{type:'string'},deadline:orNull('string')})},
   items:{type:'array',items:obj({type:{type:'string',enum:['task','chore','buy']},title:{type:'string'},goals:{type:'array',items:{type:'string'}},
-    day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},weight:{type:'integer',enum:[1,2,3]},minutes:orNull('integer'),every:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
+    day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},weight:{type:'integer',enum:[1,2,3]},minutes:orNull('integer'),every:orNull('integer'),times:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
   changes:{type:'array',items:obj({task:{type:'string'},do:{type:'string',enum:DOES.tasks},day:{type:'string',enum:['said','suggested','none','same']},date:orNull('string'),time:orNull('string'),title:orNull('string'),
-    goals:{type:'array',items:{type:'string'}},every:{type:'integer'},unit:{type:'string',enum:['d','w','m','none']},minutes:{type:'integer'}})},
+    goals:{type:'array',items:{type:'string'}},every:{type:'integer'},times:{type:'integer'},unit:{type:'string',enum:['d','w','m','none']},minutes:{type:'integer'}})},
   remember:{type:'array',items:{type:'string'}},
   forget:{type:'array',items:{type:'string'}},
   reply:{type:'string'},
@@ -220,7 +220,7 @@ function context(db,names,load,learn=true){
     goals:lines(db.goals.filter(g=>!g.archived).map(g=>shortName(names,'G',g.id)+': '+JSON.stringify(g.name)+(g.deadline?' · deadline '+g.deadline:'')+' · '+'fremdrift '+goalStats(g).pct+' %'+(typeof ratingLine==='function'&&ratingLine(g)?' · skakrating '+ratingLine(g):''))),
     wishes:lines(db.wishes.filter(w=>!w.got).slice(0,60).map(w=>shortName(names,'K',w.id)+': '+JSON.stringify(w.title))),
     memory:lines((db.settings.memory||[]).map(m=>shortName(names,'M',m.id)+': '+JSON.stringify(m.text))),
-    seen:lines([...patterns(db.tasks),...ideas(db,load).slice(0,4).map(x=>x.text)]),
+    seen:lines([...patterns(db.tasks),...((db.settings.week||{}).log||[]).map(x=>x.text),...ideas(db,load).slice(0,4).map(x=>x.text)]),
     holidays:typeof holiFacts==='undefined'?'':holiFacts()};
 }
 function planPrompt(load=()=>0,c={}){
@@ -247,7 +247,7 @@ Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke
 "goals" er nye mål: noget større, personen vil opnå over tid, fx "Komme i form", "Tabe 5 kg", "Blive 1700 i skak" eller "Få bedre hud", også når personen ikke siger ordet mål. Skriv ikke et nuværende mål igen. En enkelt handling, der kan gøres færdig på én gang, er ikke et mål, fx "Løbe 5 km i morgen" eller "Bestille tid til hudlægen". Noget, der gentages, er en chore. Læg ikke det samme ind både som mål og som punkt. Er du i tvivl, så gør det til en task.
 "items" er nye ting, der skal gøres eller købes. Læg ikke noget ind, der allerede står på listen:
 - type "task": gøres én gang.
-- type "chore": gentages. Sæt every og unit (d=dag, w=uge, m=måned), fx hver 14. dag er every 2, unit "w". Siger personen en bestemt ugedag, så sæt fixed til true og date til den første dag, det gælder. Flere ugedage bliver til ét punkt pr. ugedag. "Tre gange om ugen" uden ugedage er every 2, unit "d".
+- type "chore": gentages. Sæt every og unit (d=dag, w=uge, m=måned), fx hver 14. dag er every 2, unit "w". Siger personen en bestemt ugedag, så sæt fixed til true og date til den første dag, det gælder. Flere ugedage bliver til ét punkt pr. ugedag. "Tre gange om ugen" eller "5 ud af 7 dage" uden ugedage er times 3 eller 5 (2 til 6) med every 1 og unit "w". Ellers er times null.
 - type "buy": en ting, der skal købes, uden dag eller tidspunkt. Én ting pr. punkt. Med dag eller tidspunkt er det en task.
 "goals" på et punkt er navnene på de mål, det tydeligt hører til, skrevet præcis som ovenfor eller som i dine nye mål. Ellers en tom liste.
 "weight" er, hvor stor betydning det har for personen: 3 får tydelige følger, hvis det ikke bliver gjort (helbred, penge, studie, arbejde, frister), eller flytter et mål mærkbart, 2 er nyttigt, men kan vente lidt, og 1 er småting og rutiner. De fleste ting er 1 eller 2.
@@ -256,10 +256,10 @@ Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke
 "changes" ændrer det, der står på listen. "task" er det korte navn, fx "T3":
 - "move": ny dag eller nyt tidspunkt. "Længere frem" betyder senere.
 - "done": den er klaret. "reopen": den er ikke klaret alligevel. "delete": den skal væk. "rename": sæt title til den nye titel. "note": skriv title som note på opgaven.
-- "repeat": gentag den. Sæt every og unit. Unit "none" betyder, at den ikke længere skal gentages. Læg ikke en ny ind i stedet for at rette den, der er der.
+- "repeat": gentag den. Sæt every og unit, og times (2 til 6), når det er et antal gange om ugen. Unit "none" betyder, at den ikke længere skal gentages. Læg ikke en ny ind i stedet for at rette den, der er der.
 - "goals": sæt goals til navnene på alle de mål, den skal høre til. "length": sæt minutes. "important" og "unimportant": hvor vigtig den er.
 "task" kan også være et mål (G) eller en ting på købelisten (K). På et mål kan du bruge "rename", "delete" og "move", som ændrer deadline. På købelisten kan du bruge "done", når den er købt, "rename" og "delete".
-Felter, ændringen ikke bruger, er null, en tom liste, 0 og unit "none".
+Felter, ændringen ikke bruger, er null, en tom liste, 0 (også times) og unit "none".
 "De her opgaver" eller "dem, jeg ikke har nået" er alle dem, der er mærket IKKE NÅET. Er der ingen, er det dem, der står til i dag. Det, der er mærket HØRER TIL DAGEN, rykkes kun, når personen nævner netop den. Er du i tvivl om, hvilken opgave der menes, så ændr ikke noget, men spørg i reply.
 
 Titler er korte og på dansk, uden dato, tid og fyldord som "øh" og "jeg skal". Teksten kommer fra talegenkendelse, så ret ord, der tydeligt er hørt forkert. Retter personen sig selv undervejs, gælder det sidste.

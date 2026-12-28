@@ -8,8 +8,18 @@ const step = (s, t) => t.unit === 'm' ? addMonths(s, t.every) : addDays(s, t.eve
 const isTime = v => /^\d\d:\d\d$/.test(v || ''), mins = v => +v.slice(0, 2) * 60 + +v.slice(3);
 const lastDone = t => (t.log || []).reduce((a, x) => x > a ? x : a, '').slice(0, 10);
 
-export function due(t) {
+const pace = (n, i) => Math.ceil(n * (i + 1) / 7);
+function timesDue(t, T) { // "5 gange om ugen", samme regler som i js/core.js
+  const last = lastDone(t), i0 = (at(T).getUTCDay() + 6) % 7, mon = addDays(T, -i0), end = addDays(mon, 7);
+  const n = new Set((t.log || []).map(x => x.slice(0, 10)).filter(x => x >= mon && x < end)).size;
+  if (t.next && t.next >= T && t.next >= last) return t.next;
+  if (t.start > T && !last) return t.start;
+  if (n < t.times) for (let i = i0 + (last === T ? 1 : 0); i < 7; i++) if (pace(t.times, i) > n) return addDays(mon, i);
+  return end;
+}
+export function due(t, T = iso(new Date())) {
   if (t.kind !== 'chore') return t.date || '';
+  if (t.times) return timesDue(t, T);
   const last = lastDone(t);
   if (t.next && t.next >= last) return t.next;
   if (!last) return t.start || '';
@@ -36,8 +46,8 @@ const LATE = 120; // en besked, der er mere end to timer forsinket, bliver ikke 
 /* items: {goals:[],tasks:[]}, now: {day,min}, sent: {nøgle:dag}. Giver [{key,title,body,badge}] */
 export function messages(items, prefs, now, sent = {}) {
   const p = { ...PREFS, ...prefs }, T = now.day, out = [], tasks = items.tasks || [], goals = items.goals || [];
-  const todo = tasks.filter(t => t.kind === 'chore' ? lastDone(t) !== T : !t.done), on = todo.filter(t => due(t) === T);
-  const late = todo.filter(t => t.kind === 'chore' && due(t) && due(t) < T), badge = on.length + late.length;
+  const todo = tasks.filter(t => t.kind === 'chore' ? lastDone(t) !== T : !t.done), on = todo.filter(t => due(t, T) === T);
+  const late = todo.filter(t => t.kind === 'chore' && due(t, T) && due(t, T) < T), badge = on.length + late.length;
   const due0 = v => isTime(v) && now.min >= mins(v) && now.min < mins(v) + LATE;
   const add = m => { if (!sent[m.key]) out.push({ ...m, badge }); };
   const byTime = xs => [...xs].sort((a, b) => (a.time || '99') < (b.time || '99') ? -1 : 1);
@@ -59,7 +69,7 @@ export function messages(items, prefs, now, sent = {}) {
     if (rest.length) body.push(`Du mangler ${names(rest)}. Når du det ikke, så sig til, så finder vi en ny dag.`);
     if (sunday) {
       const from = addDays(T, -6), n = tasks.reduce((a, t) => a + (t.kind === 'chore' ? (t.log || []) : t.done && t.doneAt ? [t.doneAt] : []).filter(x => x.slice(0, 10) >= from).length, 0);
-      if (n) body.push(`Du har klaret ${things(n)} i denne uge.`);
+      if (n) body.push(`Du har klaret ${things(n)} i denne uge. Dit tilbageblik ligger i Jarvis.`);
     }
     if (body.length) add({ key: 'aften:' + T, title: rest.length ? `${things(rest.length)} tilbage i dag` : 'Ugen der gik', body: body.join(' ') });
   }
