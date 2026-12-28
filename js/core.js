@@ -74,7 +74,7 @@ function normWeek(w){
   return {at:w.at,text:String(w.text||'').trim().slice(0,900),next:list(w.next).filter(x=>x&&String(x.title||'').trim()&&isDay(x.day)).map(x=>({title:String(x.title).trim().slice(0,200),day:x.day,goal:String(x.goal||'')})).slice(0,3),seen:!!w.seen,
     log:list(w.log).filter(x=>x&&isDay(x.at)&&x.text).map(x=>({at:x.at,text:String(x.text).trim().slice(0,240)})).sort((a,b)=>a.at<b.at?-1:1).slice(-8)};
 }
-/* apps: [{id,name,url}] ens egne apps, sky: id på ønskelisten hos Ønskeskyen, se js/apps.js */
+/* apps: [{id,name,url}] ens egne apps, sky: id på ønskelisten hos Ønskeskyen, skyIn: de ønsker, der har været lagt ind, se js/apps.js */
 function normApp(a){
   const name=String(a&&a.name||'').replace(/\s+/g,' ').trim().slice(0,60);let url='';
   try{const u=new URL(String(a&&a.url||'').trim());if(u.protocol==='https:')url=u.href.slice(0,2000)}catch(e){}
@@ -82,7 +82,7 @@ function normApp(a){
 }
 function normSettings(s){
   s=s&&typeof s==='object'?s:{};
-  const {memory,quiet,may,map,ude,week,apps,sky,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
+  const {memory,quiet,may,map,ude,week,apps,sky,skyIn,...rest}=s,o={...rest,name:String(s.name||'').slice(0,120)},seen=new Set();
   const mem=(Array.isArray(memory)?memory:[]).filter(m=>m&&typeof m.text==='string'&&m.text.trim()&&m.id&&!seen.has(String(m.id))&&seen.add(String(m.id)))
     .map(m=>({id:String(m.id),text:m.text.trim().slice(0,500),on:isDay(m.on)?m.on:today()})).slice(-200);
   const q=Object.entries(quiet&&typeof quiet==='object'?quiet:{}).filter(([,d])=>isDay(d)&&d>=today());
@@ -91,7 +91,7 @@ function normSettings(s){
   const kort=normMap(map);if(kort)o.map=kort;
   const uge=normWeek(week);if(uge)o.week=uge;
   const links=new Set(),mine=(Array.isArray(apps)?apps:[]).map(normApp).filter(a=>a&&!links.has(a.url)&&links.add(a.url)).slice(0,30);
-  if(mine.length)o.apps=mine;if(typeof sky==='string'&&/^[\w-]{6,40}$/.test(sky))o.sky=sky;
+  if(mine.length)o.apps=mine;if(typeof sky==='string'&&/^[\w-]{6,40}$/.test(sky)){o.sky=sky;const ids=[...new Set((Array.isArray(skyIn)?skyIn:[]).filter(x=>/^sky-[\w-]{1,60}$/.test(x)))].slice(-1000);if(ids.length)o.skyIn=ids}
   return o;
 }
 /* wish: {id,title,price,est,url,note,goals:[id],prio,created,got,gotAt} */
