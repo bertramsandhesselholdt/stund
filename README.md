@@ -78,7 +78,7 @@ Flere linjer på én gang bliver til flere opgaver. I datofelter kan man trykke 
 
 ## Træningsappen
 
-`traening/` er en app for sig selv til styrke, løb og anden træning, på `https://bertramsandhesselholdt.github.io/stund/traening/`. Den kan lægges på hjemmeskærmen med sit eget ikon. Den bruger Jarvis' login og database gennem `js/config.js` og `js/sync.js`, så åbner man den fra Jarvis, er man allerede logget ind. Rækkerne ligger i `jarvis_items` med `kind` = `training` (`s:` er en træning, `c:` er øvelser og ugeplan). Uden login gemmes alt på enheden og sendes op, når man logger ind. Links som `#run-5200-1710` (meter og sekunder) udfylder et løb. Appens tekst er på engelsk.
+`traening/` er en app for sig selv til styrke, løb og anden træning, på `https://bertramsandhesselholdt.github.io/stund/traening/`. Den kan lægges på hjemmeskærmen med sit eget ikon. Den bruger Jarvis' login og database gennem `js/config.js` og `js/sync.js`, så åbner man den fra Jarvis, er man allerede logget ind. Rækkerne ligger i `jarvis_items` med `kind` = `training` (`s:` er en træning, `c:` er øvelser og ugeplan). Første gang vises en login-side, og knappen øverst til højre viser kontoen eller logger ind. Uden login gemmes alt på enheden og sendes op, når man logger ind. Ikonet er en vægtstak fra en træningsmaskine med stiften i; `icon-*.png` er tegnet ud fra `icon.svg`. Links som `#run-5200-1710` (meter og sekunder) udfylder et løb. Appens tekst er på engelsk.
 
 Garderoben har sit eget repo og sin egen database, men åbner også med Jarvis' login.
 

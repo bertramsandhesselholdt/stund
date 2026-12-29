@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <style>
 :root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--tx:#161616;--mu:#686863;--ac:#1f6feb;--bd:#e2e2dd;--ok:#1a7f37;--bad:#c0392b;--warn:#a86400;--run:#c75b00;--oth:#7652c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121212;--card:#1c1c1c;--tx:#f0f0ee;--mu:#a3a39d;--ac:#4c8dff;--bd:#303030;--ok:#3fb950;--bad:#ff6b5e;--warn:#e8a317;--run:#f08a3c;--oth:#a98cf0}}
@@ -102,10 +102,26 @@ ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
 .back{display:inline-block;padding:10px 12px 10px 0;margin-top:-8px;color:var(--ac);text-decoration:none;font-weight:600}
 #sync{text-align:center;margin-top:18px}
 .login{display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.top h1{margin:0}
+.top button{flex:none;padding:6px 14px;font-size:15px}
+#acc:not(.in){background:var(--tx);border-color:var(--tx);color:var(--bg)}
+#acc.in{width:44px;padding:0;border-radius:50%}
+.pw{display:flex;gap:6px}
+.pw button{flex:none}
+dialog{width:min(100vw - 32px,420px);border:1px solid var(--bd);border-radius:18px;background:var(--card);color:var(--tx);padding:18px}
+dialog::backdrop{background:#0009}
+#welcome{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:var(--bg);padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+.wel{max-width:380px;min-height:100%;margin:0 auto;display:grid;align-content:center;gap:14px}
+.wel img{width:104px;height:104px;border-radius:24px;display:block}
+.wel h2{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:6px 0 0}
+.err{color:var(--bad);font-size:15px;margin:0}
+.err:empty{display:none}
 </style>
 </head>
 <body>
-<main><a class="back" id="back" href="../" hidden>‹ Jarvis</a><h1 id="title">Training Log</h1><div id="view"></div></main>
+<main><a class="back" id="back" href="../" hidden>‹ Jarvis</a><div class="top"><h1 id="title">Training Log</h1><button type="button" id="acc" hidden></button></div><div id="view"></div></main>
+<dialog id="welcome" aria-label="Log in"></dialog><dialog id="account" aria-label="Account"></dialog>
 <div id="dock"><div id="rest" hidden></div><div id="toast" role="status" hidden></div></div>
 <nav id="nav" aria-label="Main"></nav>
 <noscript>Training Log needs JavaScript.</noscript>
@@ -198,18 +214,40 @@ function delS(k){sessions=sessions.filter(y=>y.key!==k);cache();mark('s:'+k)}
 function saveCfg(id){if(!demo)ls.set(id==='exercises'?'pplEx':'tlPlan',id==='exercises'?EX:plan);mark('c:'+id)}
 function takeEx(c){if(c&&PPL.every(p=>Array.isArray(c[p])))EX={...clone(c),MG:{...DEFMG,...c.MG}}}
 function takePlan(c){if(c&&typeof c==='object'){c=clone(c);plan={...plan,...c,week:c.week||{},goals:{...plan.goals,...c.goals}}}}
+const syncText=()=>demo?'Example data. Nothing is saved.':!syncReady()?'Saved on this device only.':!session()?'Saved on this device only. Log in to keep it on your account.':Cloud.error||(Object.keys(pend()).length?'Saved on this device. Sending to your account...':Cloud.last?'Saved to your account.':'Connecting to your account...');
 function syncNote(){
-  const e=$('sync');if(!e)return;
-  if(!demo&&syncReady()&&!session()){if(!e.querySelector('form'))e.replaceChildren(loginCard());return}
-  e.replaceChildren(h('p',{className:'mu',role:'status'},demo?'Example data. Nothing is saved.':!syncReady()?'Saved on this device only.':Cloud.error||(Object.keys(pend()).length?'Saved on this device. Sending to your account...':Cloud.last?'Saved to your account.':'Connecting to your account...')));
+  for(const id of ['sync','accSync']){const e=$(id);if(e)e.replaceChildren(h('p',{className:'mu',role:'status'},syncText()))}
+  accButton();
 }
-function loginCard(){ // Jarvis opened in the same browser is already logged in, so this is for a separate icon on the home screen
-  const mail=h('input',{type:'email',autocomplete:'username',required:true,placeholder:'Email','aria-label':'Email'}),pw=h('input',{type:'password',autocomplete:'current-password',required:true,placeholder:'Password','aria-label':'Password'}),out=h('p',{className:'mu',role:'status'}),go=h('button',{type:'submit',className:'main'},'Log in');
-  return h('form',{className:'card login',on:{submit:async ev=>{ev.preventDefault();go.disabled=true;out.textContent='Logging in...';
-    try{keepSession(await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail.value.trim(),password:pw.value}}));document.activeElement?.blur();Cloud.since='';syncNote();push()}
-    catch(x){out.textContent=x.status===400?'Wrong email or password.':x.status===429?'Too many tries. Wait a little.':'Could not log in. Check your connection.';go.disabled=false}}}},
-    h('h3',null,'Log in'),h('p',{className:'mu'},'Use the same login as in Jarvis. Until then everything is saved on this device only.'),mail,pw,go,out);
+function accButton(){
+  const b=$('acc'),me=session();b.hidden=demo||!syncReady();b.className=me?'in':'';
+  b.textContent=me?(me.email||'?')[0].toUpperCase():'Log in';b.setAttribute('aria-label',me?'Account':'Log in');b.onclick=()=>me?account():welcome();
 }
+function loginForm(done){
+  const mail=h('input',{id:'l-mail',type:'email',autocomplete:'username',autocapitalize:'none',required:true}),pw=h('input',{id:'l-pw',type:'password',autocomplete:'current-password',required:true}),out=h('p',{className:'err',role:'alert'}),go=h('button',{type:'submit',className:'main'},'Log in');
+  const see=btn('Show',()=>{const on=pw.type==='password';pw.type=on?'text':'password';see.textContent=on?'Hide':'Show'},'',{'aria-label':'Show or hide password'});
+  return h('form',{className:'login',on:{submit:async ev=>{ev.preventDefault();go.disabled=true;go.textContent='Logging in...';out.textContent='';
+    try{keepSession(await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail.value.trim(),password:pw.value}}));document.activeElement?.blur();Cloud.since='';Cloud.last=false;done();syncNote();push()}
+    catch(x){out.textContent=x.status===400?'Wrong email or password.':x.status===429?'Too many tries. Wait a minute.':x.status?'The login service did not answer. Try again in a moment.':'No connection. Check your internet and try again.';go.disabled=false;go.textContent='Log in'}}}},
+    h('label',null,'Email',mail),h('label',null,'Password',h('div',{className:'pw'},pw,see)),out,go);
+}
+function welcome(){ // first start, and the Log in button. A session from Jarvis in the same browser skips it
+  const d=$('welcome'),shut=()=>{ls.set('tlSkip',true);d.close()};
+  d.oncancel=()=>ls.set('tlSkip',true);
+  d.replaceChildren(h('div',{className:'wel'},h('img',{src:'icon.svg?v=2',alt:''}),h('h2',null,'Training Log'),h('p',{className:'mu',style:'margin:0'},'Use the same email and password as in Jarvis. Your training then follows you to all your devices.'),loginForm(()=>{shut();toast('You are logged in')}),btn('Continue without logging in',shut,'quiet')));
+  if(!d.open)d.showModal();
+}
+function account(){
+  const d=$('account'),left=()=>Object.keys(pend()).length;let sure=false;
+  const out=btn('Log out',async()=>{
+    if(left()&&!sure){sure=true;out.textContent='Not everything is sent yet. Log out anyway?';return}
+    const me=session();keepOut();d.close();render();toast('Logged out. Your log is still on this device.');
+    if(me)api('/auth/v1/logout?scope=local',{method:'POST',token:me.access}).catch(()=>{});
+  });
+  d.replaceChildren(h('div',{className:'login'},h('h3',null,'Account'),h('p',{style:'margin:0;overflow-wrap:anywhere'},session().email),h('div',{id:'accSync'}),h('p',{className:'mu',style:'margin:0'},'Logging out also logs Jarvis out in this browser.'),btn('Sync now',push,'main'),out,btn('Close',()=>d.close(),'quiet')));
+  syncNote();if(!d.open)d.showModal();
+}
+function keepOut(){localStorage.removeItem('jarvis-session');Cloud.since='';Cloud.last=false;Cloud.error=''}
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 
 /* ---------- State ---------- */
@@ -509,6 +547,7 @@ function endDemo(){({sessions,EX,plan,F}=real);demo=false;S.tab='Home';stopRest(
 /* ---------- Frame ---------- */
 const ICON={Home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',Log:'M12 5v14M5 12h14',Plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',Progress:'M4 19l5-6 4 3 7-9M15 7h5v5',History:'M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z'};
 function render(){
+  accButton();
   shown=today();V().replaceChildren();$('title').textContent=S.tab==='Home'?'Training Log':S.tab==='Log'&&F?(F.key&&!PPL.includes(F.type)?'Edit '+name({...F,day:F.type}).toLowerCase():'Log '+(F.type==='Body'?'body check-in':F.type==='Run'?'a run':F.type==='Activity'?'an activity':F.type)):S.tab;
   if(demo)add(h('div',{className:'note'},h('span',null,'Example data. Nothing is saved.'),btn('Exit',endDemo)));
   ({Home:homeView,Log:logView,Plan:planView,Progress:progView,History:histView})[S.tab]();
@@ -523,6 +562,7 @@ function route(){ // links from iPhone Shortcuts: #run, #push, #plan, or #run-52
 }
 sessions=ls.get('pplLog',[]).filter(okS).map(fixS);takeEx(ls.get('pplEx',null));takePlan(ls.get('tlPlan',null));
 if(!route())render();push();
+if(syncReady()&&!session()&&!ls.get('tlSkip',false))welcome();
 try{$('back').hidden=!document.referrer.startsWith(new URL('../',location.href).href)||document.referrer.startsWith(new URL('./',location.href).href)}catch(e){}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('../sw.js').catch(()=>{});
 addEventListener('hashchange',route);
