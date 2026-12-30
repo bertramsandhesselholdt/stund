@@ -128,27 +128,30 @@ function todayData(){
   return {open,late,gone,done};
 }
 // signatur til at genopfriske forsiden, når en dag skifter eller et tidspunkt passeres
-const todaySig=()=>{const {open,late,gone}=todayData();return today()+'|'+open.length+'|'+late.length+'|'+gone.length};
+const todaySig=()=>{const {open,late,gone}=todayData();return today()+'|'+open.length+'|'+late.length+'|'+gone.length+'|'+(nextUp(open,late)||{}).id};
+// det næste med klokkeslæt, ellers det vigtige, ellers det første
+const nextUp=(open,late)=>open.find(t=>t.time&&endMin(t)>nowMin())||open.find(t=>t.prio)||open[0]||late[0]||null;
 function greet(){const h=new Date().getHours(),n=DB.settings.name?', '+DB.settings.name:'';return (h<5?'God nat':h<10?'Godmorgen':h<17?'God eftermiddag':'Godaften')+n}
 function viewToday(){
-  const {open,late,gone,done}=todayData(),T=today(),left=open.length+late.length,total=left+done.length;
+  const {open,late,gone,done}=todayData(),T=today(),left=open.length+late.length,total=left+done.length,next=nextUp(open,late);
   const hud=h('div',{class:'hud hero'},
     h('div',{class:'t'},h('div',{class:'label'},greet()),h('h1',null,left?left+' ting':total?'Alt klaret':'Intet',h('br'),'i dag'),
-      h('div',{class:'sub'},cap(fmtDay(T)),h('br'),'Uge '+weekNo(T)+(left&&done.length?` · ${done.length} klaret`:''))),
+      h('div',{class:'sub'},cap(fmtDay(T)),h('br'),'Uge '+weekNo(T)),
+      done.length?h('div',{class:'dagbar'},h('b',null,done.length+' af '+total+' klaret'),h('span',{'aria-hidden':'true'},h('i',{style:{width:done.length/total*100+'%'}}))):null),
     orbButton());
 
   const main=h('div',{class:'panel corner'});
   // engangsopgaver øverst; gentagne gøremål (også dem, der er bagud) samlet nedenunder
   const ahead=aheadTasks(DB.tasks);
-  const once=open.filter(t=>t.kind==='once'),chores=[...late,...open.filter(t=>t.kind==='chore')];
-  main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':done.length?'Ikke mere i dag.':ahead.length?'Intet, der skal være i dag.':'Skriv det første ovenfor.')));
+  const rest=t=>t!==next,once=open.filter(t=>t.kind==='once'&&rest(t)),chores=[...late,...open.filter(t=>t.kind==='chore')].filter(rest);
+  if(!next||once.length)main.append(section('I dag',once.length,once.length?h('div',{class:'list'},once.map(t=>row(t))):h('div',{class:'empty'},chores.length?'Ingen enkeltopgaver i dag.':done.length?'Ikke mere i dag.':ahead.length?'Intet, der skal være i dag.':'Skriv det første ovenfor.')));
   if(chores.length)main.append(section('Gøremål',chores.length,h('div',{class:'list'},chores.map(t=>row(t))),late.length?'warmhead':''));
   if(ahead.length)main.append(section('Kan også gøres i dag',ahead.length,h('div',{class:'list'},ahead.map(t=>row(t,{showDate:true})))));
   if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
   const side=h('div',{class:'stack'},weekCard(),proteinCard(),photoCard(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
-  return h('div',{class:'wrap fade-in home'},hud,composer(),goalTanks(),h('div',{class:'grid2'},h('div',{class:'stack'},weekReview(),movedCard(),main,gmailCard(),ideaCard()),side));
+  return h('div',{class:'wrap fade-in home'},hud,composer(),next?h('div',{class:'naeste'},h('h2',null,'Næste'),row(next)):null,DB.goals.length||DB.tasks.length||DB.wishes.length?goalTanks():null,h('div',{class:'grid2'},h('div',{class:'stack'},weekReview(),movedCard(),main,gmailCard(),ideaCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
