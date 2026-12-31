@@ -56,6 +56,7 @@ Brug hele skalaen. De fleste ting er 1 eller 2. Gå efter følgerne, ikke efter 
 "repeat" er, hvor tit en "task" skal gøres, når teksten siger, at den kommer igen, fx "hver anden uge" (every 2, unit "w"), "morgen og aften" (every 1, unit "d") eller "5 ud af 7 dage" (unit "w", every 1, times 5). times er kun til 2-6 gange om ugen uden faste dage, ellers 0. Skal den kun gøres én gang, eller er du i tvivl, er unit "none", every 1 og times 0.
 
 "goals" er navnene på de mål, tingen er en del af eller et redskab til, fx "Eltandbørste" til "God mundhygiejne", skrevet præcis som ovenfor. Ellers en tom liste.
+${GOAL_RULE}
 Er noget "about", så sæt "weight" til 1.
 Svar med ét punkt for hver ting, med samme id.`;
 }
@@ -140,7 +141,7 @@ async function think(made){
       const c=normTask({...x,...v.repeat,kind:'chore',anchor:'done',start:today(),log:[]});Object.keys(x).forEach(k=>delete x[k]);Object.assign(x,c);n++;
     }
     if(kind==='task'&&!x.weight){x.weight=v.weight;n++}
-    if((kind==='task'||kind==='wish')&&(!x.goals.length&&!x.loose||raw&&!m.goals.length)&&v.goals.length&&v.goals.join()!==x.goals.join()){x.goals=v.goals.filter(goalById);n++}
+    if((kind==='task'||kind==='wish')&&(!x.goals.length&&!x.loose||raw&&!m.goals.length)&&v.goals.length&&v.goals.join()!==x.goals.join()){const gs=v.goals.filter(id=>goalById(id)&&!farFrom(goalById(id).name,x.title));if(gs.length){x.goals=gs;n++}}
   });
   if(!n)return;
   saveDB();syncSoon();renderSoon();

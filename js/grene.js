@@ -13,8 +13,10 @@ function mapThings(db){ // alt, der kan sidde på en gren
     ...db.wishes.map(w=>({key:'w:'+w.id,text:w.title,type:'wish',goals:w.goals,shut:!!w.got,ref:w}))];
 }
 /* ---------- Faste ord ---------- */
+const CLOTHES=/(?:^|[\s-])tøj(?=\s|$)|garderobe(?!skab)|skjorte|t-?\s?shirt|sweatshirt|hoodie|trøje(?!nummer)|strik(?=\s|$)|cardigan|zip[\s-]?up|bukser|jeans|shorts(?=\s|$)|jakke|jacket|frakke|(?:^|\s)kjole|nederdel|blazer|jakkesæt|(?:^|\s)slips(?=\s|$)|(?:^|\s|uld|strik|vinter)huer?(?=\s|$)|kasket|(?:^|\s)hat(?=\s|$)|halstørklæde|pandebånd|handsker|vanter|strømper|sokker|undertøj|boxershorts|sneakers|støvler|solbriller|smykke|halskæde|armbånd|ørering|parfume/i;
 const TOPICS=[
-  ['Krop og helbred',/(?:^|\s)se\s.*(?:godt|flot|pæn|bedre|bedst|lækker|smuk).*(?:^|\s)ud(?:\s|$)|udseende|attraktiv|(?:^|\s)krop|musk|sixpack|mave|bænk(?:e|pres)|squat|dødløft|kondition|kreatin|akne|bumse|ansigt|serum|(?:^|\s)hår|shampoo|frisør|klippet|skæg|barber|negle|parfume|deodorant|tand|tænder|mund|hygiejne|holdning|livsstil|sund|briller|(?:^|\s)(?:ondt|stive?|ryggen|benene|knæ(?:et)?|skulder|lower\s+back|fysioterapeut)(?=\s|$)|træn|løbe?(?:tur|r)?(?![a-zæøå])|motion|fitness|styrke|vægt|(?:^|\s)kg(?:\s|$)|kost|spis|protein|vitamin|søvn|sove|sover|vågn|læge|tandlæge|hud|creme|allerg|syg|medicin|i\s+form|vegetar|vegan|gluten|laktose|stress/i],
+  ['Krop og helbred',/(?:^|\s)se\s.*(?:godt|flot|pæn|bedre|bedst|lækker|smuk).*(?:^|\s)ud(?:\s|$)|udseende|attraktiv|(?:^|\s)krop|musk|sixpack|mave|bænk(?:e|pres)|squat|dødløft|kondition|kreatin|akne|bumse|ansigt|serum|(?:^|\s)hår|shampoo|frisør|klippet|skæg|barber|negle|deodorant|tand|tænder|mund|hygiejne|holdning|livsstil|sund|briller|(?:^|\s)(?:ondt|stive?|ryggen|benene|knæ(?:et)?|skulder|lower\s+back|fysioterapeut)(?=\s|$)|træn|løbe?(?:tur|r)?(?![a-zæøå])|motion|fitness|styrke|vægt|(?:^|\s)kg(?:\s|$)|kost|spis|protein|vitamin|søvn|sove|sover|vågn|læge|tandlæge|hud|creme|allerg|syg|medicin|i\s+form|vegetar|vegan|gluten|laktose|stress/i],
+  ['Tøj',CLOTHES],
   ['Skole og arbejde',/eksamen|studi|matematik|fysik|kemi|biologi|dansk(?:\s|$)|engelsk|skole|gymnasi|universitet|lektie|aflever|rapport|speciale|kursus|arbejd|(?:^|\s)job|ansøg|kollega|chef|møde(?:\s|$)|vagt(?:\s|$)|praktik|vikar|indberet/i],
   ['Penge',/penge|spar|opspar|budget|økonomi|regning|husleje|(?:^|\s)skat(?:\s|$)|banken|(?:^|\s)lån|gæld|forsikring|aktie|invester/i],
   ['Mennesker',/(?:^|\s)(?:mor|far|bror|søster|kæreste|ven|venner|veninde|forældre|bedste(?:mor|far)|farmor|mormor|morfar|farfar|familie[n]?)(?=\s|$|[.,])|fødselsdag|gave|bryllup|julefrokost|date(?:\s|$)|kæreste/i],
@@ -24,18 +26,21 @@ const guessTopic=s=>(TOPICS.find(([,re])=>re.test(s))||[''])[0];
 
 /* ---------- Hvilket mål hører en ting til? ---------- */
 /* Først ord, der går igen ("skak" i "skakbræt"), så ting, der plejer at høre til den slags mål. */
-const FITS=[[/mund|tand|tænder|ånde/i,/tand|tænder|mundskyl|mundvand|tungeskraber/i],[/hud|akne|bums/i,/hud|creme(?!\s*fraiche)|ansigt|serum|akne|bums|retinol|salicyl|niacinamid|solfaktor|eksem|drikke?\s+(?:mere\s+)?vand|pudebetræk/i],[/(?:^|\s)hår/i,/(?:^|\s)hår|shampoo|balsam|frisør|klippet/i],
-  [/(?:^|\s)se\s.*(?:godt|flot|pæn|bedre|bedst|lækker|smuk).*(?:^|\s)ud(?:\s|$)|udseende|attraktiv/i,/hud|creme(?!\s*fraiche)|ansigt|serum|akne|bums|(?:^|\s)hår|shampoo|frisør|klippet|skæg|barber|negle|parfume|deodorant|tand|tænder|mundskyl|(?:^|\s)tøj|garderobe|skjorte|t-?\s?shirt|trøje|bukser|jeans|jakke|(?:^|\s)hue(?:\s|$)|sneakers|briller|holdning|træning|(?:^|\s)træn|fitness|protein|kreatin|styrke|(?:^|\s)krop/i],
+const STYLE=/(?:^|\s)tøj|(?:^|\s)stil|garderobe|klæde?[rt]?(?:\s|$)|velklædt|påklædning/i; // mål, som tøj hører til
+const FITS=[[STYLE,CLOTHES],[/mund|tand|tænder|ånde/i,/tand|tænder|mundskyl|mundvand|tungeskraber/i],[/hud|akne|bums/i,/hud|creme(?!\s*fraiche)|ansigt|serum|akne|bums|retinol|salicyl|niacinamid|solfaktor|eksem|drikke?\s+(?:mere\s+)?vand|pudebetræk/i],[/(?:^|\s)hår/i,/(?:^|\s)hår|shampoo|balsam|frisør|klippet/i],
+  [/(?:^|\s)se\s.*(?:godt|flot|pæn|bedre|bedst|lækker|smuk).*(?:^|\s)ud(?:\s|$)|udseende|attraktiv/i,/hud|creme(?!\s*fraiche)|ansigt|serum|akne|bums|(?:^|\s)hår|shampoo|frisør|klippet|skæg|barber|negle|tand|tænder|mundskyl|holdning|træning|(?:^|\s)træn|fitness|protein|kreatin|styrke|(?:^|\s)krop/i],
   [/(?:leve?|blive?|være)\s+(?:\S+\s+)?sund|helbred|sundhed|livsstil/i,/søvn|(?:^|\s)sov|motion|træning|(?:^|\s)træn|fitness|grøntsag|frugt|vitamin|(?:^|\s)læge|tandlæge|(?:^|\s)løb|gåtur|madplan|drikke?\s+(?:mere\s+)?vand/i],
   [/form(?:\s|$)|styrke|stærk|musk|sixpack|fitness|træne|kondition|bænke|tage\s+\d+\s*(?:kg|kilo)\s+på/i,/træning|(?:^|\s)træn|fitness|protein|kreatin|håndvægt|kettlebell|(?:^|\s)løb|styrke|yogamåtte|armbøjning|mavebøjning|squat/i],
   [/tabe|slank|vægttab|kostvane|livsstil/i,/madplan|grøntsag|motion|(?:^|\s)løb|fitness|træning|(?:^|\s)vægt(?:\s|$)/i],[/løbe|maraton|kondition/i,/(?:^|\s)løb/i],
   [/søvn|(?:^|\s)sove/i,/søvn|(?:^|\s)sov|sengetid|i\s+seng|hovedpude|(?:^|\s)dyne|melatonin/i],[/spar|økonomi|gæld/i,/budget|abonnement|spar|gæld/i],[/kørekort/i,/køretime|køreskole|teoriprøve|køreprøve|førstehjælp/i],
   [/læse?\s+(?:\d|mere|flere)|bøger/i,/(?:^|\s)bog(?:\s|$)|bøger|(?:^|\s)læs\s/i],[/karakter|snit|eksamen|studie/i,/lektie|aflever|eksamen|(?:^|\s)læs\s+(?:kapitel|side|op|til)/i]];
-const DULL=/^(?:bedre|mere|mindre|blive?|være|have|komme|lære|bestå|under|over|holde|stoppe|tage|tabe|spare|læse|løbe|træne|flere|gang|gange|hver|mine?|noget|muligt|meget|altid|rigtig|virkelig|gode?|godt|sund[et]?|ren[et]?|med|til|for|som|skal|nye?)$/i;
+const DULL=/^(?:bedre|mere|mindre|blive?|være|have|komme|lære|bestå|under|over|holde|stoppe|tage|tabe|spare|læse|løbe|træne|flere|gang|gange|hver|mine?|noget|muligt|meget|altid|rigtig|virkelig|gode?|godt|sund[et]?|ren[et]?|ikke|sætter?|selv|andre|fysiske?|med|til|for|som|skal|nye?)$/i;
 function fitsGoal(name,text){
   const t=text.toLowerCase(),ws=name.toLowerCase().split(/[^a-z0-9æøå]+/).filter(w=>w.length>3&&!/^\d+$/.test(w)&&!DULL.test(w));
-  return ws.some(w=>t.includes(w))||FITS.some(([g,x])=>g.test(name)&&x.test(text));
+  return !farFrom(name,text)&&(ws.some(w=>t.includes(w))||FITS.some(([g,x])=>g.test(name)&&x.test(text)));
 }
+/* Tøj gør ikke kroppen anderledes, så det skal ikke ind under "Se så godt ud som muligt" eller "Have en trænet krop", heller ikke når Claude mener det. Træningstøj må gerne. */
+const farFrom=(name,text)=>CLOTHES.test(text)&&!/træning|(?:^|\s)løbe|sport|fitness|svømme|cykel/i.test(text)&&guessTopic(name)==='Krop og helbred'&&!STYLE.test(name);
 function goalsFor(db,text){ // passer en ting både til et mål og til et delmål af det, hører den til delmålet
   const fit=db.goals.filter(g=>!g.archived&&!g.won&&fitsGoal(g.name,text)),over=new Set(fit.flatMap(g=>goalsAbove(g,db.goals)));
   return fit.filter(g=>!over.has(g)).map(g=>g.id);
@@ -80,7 +85,7 @@ function applyUnder(db,under,fresh=[]){ // det, Claude har lagt under et mål ->
       if(g&&p&&goals.has(goal)&&!parentOf(g,db.goals)&&mayNest(db,g,p)){g.parent=goal;out.push(key)}
       continue;
     }
-    const x=db[key[0]==='t'?'tasks':'wishes'].find(x=>x.id===key.slice(2));if(!x||!goals.has(goal)||x.goals.includes(goal))continue;
+    const x=db[key[0]==='t'?'tasks':'wishes'].find(x=>x.id===key.slice(2));if(!x||!goals.has(goal)||x.goals.includes(goal)||farFrom(db.goals.find(g=>g.id===goal).name,x.title))continue;
     const over=goalsAbove(db.goals.find(g=>g.id===goal),db.goals).map(g=>g.id);
     if(!x.loose&&!x.got&&!x.done&&x.goals.some(id=>over.includes(id))){x.goals=[...x.goals.filter(id=>!over.includes(id)),goal];out.push(key)}
     else if(x.goals.some(id=>goalsAbove(db.goals.find(g=>g.id===id)||{},db.goals).some(g=>g.id===goal)))continue; // ligger allerede på et delmål af det
@@ -142,7 +147,9 @@ G er mål, M er noget, personen har fortalt om sig selv, T er opgaver, og K er k
 
 "under" er de opgaver, køb og mål, der skal ligge under et mål, men ikke gør det endnu. Gå alle T, K og G igennem for hvert mål, også dem, der er skrevet ind længe før målet.
 - Tag en ting med, når den er en del af målet eller et redskab til det, fx "Eltandbørste" og "Tandstikker" under "God mundhygiejne", eller "Løbesko" under "Løbe 5 km".
-- Lad være, når sammenhængen er langt ude. En ting skal kun under flere mål, hvis den tydeligt hører til dem alle.
+- ${GOAL_RULE.replace('\n','\n- ')}
+- Står der "(taget af et mål)", har personen selv sagt nej. Læg den ikke under noget, og brug det til at forstå, hvad der heller ikke hører til.
+- En ting skal kun under flere mål, hvis den tydeligt hører til dem alle.
 - Et mål er et delmål, når det er en af vejene til et større mål: "Få ren hud", "Komme i form" og "God mundhygiejne" ligger under "Se så godt ud som muligt", og "Tabe 5 kg" ligger under "Komme i form". Spørg for hvert par af mål: vil det ene med al sandsynlighed hjælpe personen til det andet, og er det andet bredere? Så læg det første under det andet.
 - Et mål må kun ligge under ét andet, det nærmeste, og aldrig i ring. Er to mål lige brede, så brug en forbindelse i "ties" i stedet.
 - Passer en ting både til et mål og til et delmål af det, så læg den kun under delmålet.
@@ -152,7 +159,7 @@ G er mål, M er noget, personen har fortalt om sig selv, T er opgaver, og K er k
 "topics" er grenene: de store områder i personens liv, fx "Helbred", "Studie", "Økonomi", "Familie" eller "Skak".
 - Lav højst 7, og kun så mange, der er brug for. Navnet er ét eller to ord på dansk.
 - Hver ting må kun stå på én gren. Alt skal have en plads: tag alle mål og alt det fortalte med, og alle de opgaver og køb, der hverken hører til et mål eller står i "under", også de små. Passer noget ikke nogen steder, så læg det på grenen "Andet".
-- Krop, hud, hår, tænder, træning, mad, søvn og udseende hænger tæt sammen og ligger på samme gren.
+- Krop, hud, hår, tænder, træning, mad, søvn og udseende hænger tæt sammen og ligger på samme gren. Tøj, smykker og parfume ligger ikke der, men på deres egen gren, fx "Tøj".
 ${names.length?'- Kortet har allerede grenene '+names.map(n=>JSON.stringify(n)).join(', ')+'. Behold navnene, når de stadig passer, så kortet er til at kende igen, men flyt gerne ting, der ligger forkert.':''}
 
 "ties" er forbindelser på tværs mellem to ting, som ikke ses af grenene eller målene. Det er dem, der gør kortet klogt.
@@ -163,7 +170,7 @@ ${names.length?'- Kortet har allerede grenene '+names.map(n=>JSON.stringify(n)).
 
 Brug kun de korte navne (G1, M2 …) i "items", "item", "goal", "a" og "b".`;
 }
-const mapText=xs=>xs.map(x=>{const gs=x.goals.map(id=>xs.find(y=>y.key==='g:'+id)).filter(Boolean);return x.short+': '+JSON.stringify(x.text)+(gs.length?' (hører til '+gs.map(g=>g.short).join(', ')+')':'')}).join('\n');
+const mapText=xs=>xs.map(x=>{const gs=x.goals.map(id=>xs.find(y=>y.key==='g:'+id)).filter(Boolean);return x.short+': '+JSON.stringify(x.text)+(gs.length?' (hører til '+gs.map(g=>g.short).join(', ')+')':x.ref.loose?' (taget af et mål)':'')}).join('\n');
 function readMap(raw,xs){ // kun kendte ting, hver på én gren, og ingen forbindelse to gange
   const by=new Map(xs.map(x=>[x.short,x.key])),key=s=>by.get(String(s).trim().toUpperCase()),used=new Set(),pairs=new Set(),list=v=>Array.isArray(v)?v:[];
   const topics=list(raw&&raw.topics).map(t=>({name:String(t&&t.name||'').trim(),keys:[...new Set(list(t&&t.items).map(key))].filter(k=>k&&!used.has(k)&&used.add(k))}));
@@ -173,7 +180,7 @@ function readMap(raw,xs){ // kun kendte ting, hver på én gren, og ingen forbin
   return {under,map:normMap({topics,ties,tiny:list(raw&&raw.tiny).map(key).filter(k=>k&&k[0]!=='f'),at:new Date().toISOString(),sig:mapSig(xs)})};
 }
 
-if(typeof module!=='undefined')module.exports={isTiny,nest,bigger,fitsGoal,goalsFor,adopt,applyUnder,mapThings,guessTopic,branches,tiesOf,mapInput,mapSig,mapText,readMap,mapPrompt,MAP_SCHEMA};
+if(typeof module!=='undefined')module.exports={farFrom,isTiny,nest,bigger,fitsGoal,goalsFor,adopt,applyUnder,mapThings,guessTopic,branches,tiesOf,mapInput,mapSig,mapText,readMap,mapPrompt,MAP_SCHEMA};
 
 /* ---------- I appen ---------- */
 let relT=0,relating=false,relTried='',relErr='';
