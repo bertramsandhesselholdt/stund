@@ -87,19 +87,25 @@ const dueOf=due;
 function goalChips(t){
   return t.goals.map(goalById).filter(Boolean).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name));
 }
+const weekDays=()=>Array.from({length:7},(_,i)=>addDays(mondayOf(today()),i));
+function weekDots(t){ // ugens syv dage hver for sig
+  const T=today(),did=new Set(t.log.map(x=>x.slice(0,10))),ds=weekDays();
+  return h('div',{class:'ugedage',role:'img','aria-label':'Gjort i denne uge: '+(ds.filter(d=>did.has(d)).map(d=>WD[dt(d).getDay()]).join(', ')||'ingen dage')},
+    ds.map(d=>h('span',{class:(did.has(d)?'on':'')+(d===T?' now':d>T?' next':'')},WD[dt(d).getDay()][0].toUpperCase())));
+}
 function row(t,o={}){
   const isDone=t.kind==='chore'?doneToday(t):t.done,c=taskColor(t),d=dueOf(t);
   const check=h('button',{class:'check'+(t.kind==='chore'?' chore':'')+(isDone?' on':''),style:{'--c':c},'aria-label':(isDone?'Fortryd ':'Markér ')+t.title,
     },svg(I.check));
   const meta=[];
-  if(t.kind==='chore')meta.push(h('span',{class:'rep'},svg(I.rep),everyText(t)),h('span',null,t.times?weekHits(t)+' af '+t.times+' i denne uge':sinceText(t)));
-  if(o.showDate&&d)meta.push(h('span',{class:d<today()?'late':''},relDay(d)));
+  if(t.kind==='chore')meta.push(h('span',{class:'rep'},svg(I.rep),everyText(t)),h('span',null,t.times?weekHits(t)+' af '+t.times+' i denne uge'+(weekHits(t)>=t.times?' · målet er nået':''):sinceText(t)));
+  if(o.showDate&&d&&!everyDay(t))meta.push(h('span',{class:d<today()?'late':''},relDay(d)));
   else if(d&&d<today()&&!isDone&&!o.plain)meta.push(h('span',{class:'late'},t.kind==='chore'?'skulle være gjort '+relDay(d):'fra '+relDay(d)));
   if(t.dur)meta.push(h('span',null,t.dur+' min'));
   meta.push(...goalChips(t));
   return h('div',{class:'item'+(isDone?' done':'')+(FRESH.delete(t.id)?' fresh':''),style:{'--c':c}},
     tapZone(check,el=>toggle(t,el)),
-    h('button',{class:'body',onclick:()=>openTask(t)},h('div',{class:'title'},t.prio?'★ ':'',t.title),meta.length?h('div',{class:'meta'},meta):null),
+    h('button',{class:'body',onclick:()=>openTask(t)},h('div',{class:'title'},t.prio?'★ ':'',t.title),meta.length?h('div',{class:'meta'},meta):null,t.times?weekDots(t):null),
     t.time?h('div',{class:'when'},t.time):null);
 }
 const section=(title,n,kids,cls)=>h('div',{class:'sec'},h('h2',{class:cls},title,n!=null?h('span',{class:'n'},n):null),kids);
@@ -573,6 +579,11 @@ function openTask(t){
 
   const extras=[];
   if(t.kind==='chore'){
+    if(t.times){ // en dag, man glemte at krydse af, kan rettes her
+      const box=h('div',{class:'ugedage ret'}),T=today(),drawDays=()=>box.replaceChildren(...weekDays().map(d=>{const on=st.log.some(x=>x.slice(0,10)===d);
+        return h('button',{type:'button',class:on?'on':'',disabled:d>T,'aria-pressed':String(on),'aria-label':cap(fmtDay(d)),onclick:()=>{st.log=on?st.log.filter(x=>x.slice(0,10)!==d):[...st.log,d===T?nowStamp():d].sort();touched.add('log');drawDays()}},WD[dt(d).getDay()][0].toUpperCase())}));
+      drawDays();extras.push(h('div',{class:'field'},h('span',{class:'label'},'Gjort i denne uge'),box));
+    }
     const l=learned(t),ht=habitTime(t);
     if(l)extras.push(h('div',{class:'hint'},h('span',null,`Du gør det i praksis ca. hver ${l.days}. dag. Skal intervallet være ${everyText(l)}?`),h('button',{type:'button',class:'btn sm',onclick:()=>{every.value=l.every;unit.value=l.unit;how()}},'Brug det')));
     if(ht)extras.push(h('div',{class:'hint'},h('span',null,`Du plejer at gøre det ${ht}.`)));
@@ -616,6 +627,7 @@ function openTask(t){
         if(t.kind!=='chore'){o.start=vals.date||today();o.log=t.done?[t.doneAt||nowStamp()]:[]}
         else if(vals.date&&vals.date!==dueOf(t)){if(!lastDone(t))o.start=vals.date;else o.next=vals.date}
       }
+      if(o.kind==='chore'&&touched.has('log'))o.log=st.log;
       if(touched.has('date')||vals.fixed!==t.fixed)delete o.picked; // nu er dagen valgt af en selv
       const n=normTask(o);
       if(n)DB.tasks[i]=n;

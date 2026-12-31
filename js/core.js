@@ -137,6 +137,9 @@ function normTask(t){
     o.every=Math.max(1,Math.min(365,Math.round(+t.every)||1));o.unit='dwm'.includes(t.unit)&&t.unit?t.unit:'w';
     o.anchor=t.anchor==='fixed'?'fixed':'done';o.start=isDay(t.start)?t.start:(o.date||today());
     o.log=(Array.isArray(t.log)?t.log:[]).filter(x=>typeof x==='string'&&isDay(x.slice(0,10))).sort();
+    if(!t.times&&o.unit==='w'&&o.every===1&&o.anchor==='done'){ // titlen siger "5 ud af 7 dage", men den er gemt som én gang om ugen
+      const p=parseText(o.title);if(p.chore&&p.chore.times){o.title=p.title;t={...t,times:p.chore.times}}
+    }
     if(isTimes(t.times)){o.times=t.times;o.every=1;o.unit='w';o.anchor='done'}
     if(isDay(t.next))o.next=t.next;
     delete o.date; // gøremål har en udregnet næste dato
@@ -164,21 +167,23 @@ function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB));return true}c
 
 /* ---------- Gøremål: næste gang og læring ---------- */
 /* "5 gange om ugen": hvor mange gange man skal være nået til efter ugedag i (mandag er 0), når de fordeles jævnt */
+/* Fra 5 gange om ugen er det noget, der tages stilling til hver dag: den står der alle dage med sit eget kryds, til ugens mål er nået. Færre gange fordeles. */
+const everyDay=t=>t.times>=5;
 const paceAt=(n,i)=>Math.ceil(n*(i+1)/7);
 const weekHits=(t,d=today())=>{const a=mondayOf(d),b=addDays(a,7);return new Set(t.log.map(x=>x.slice(0,10)).filter(x=>x>=a&&x<b)).size};
 function timesDue(t){ // den næste dag, der skal til for at følge med. Den bliver aldrig bagud, for ugen starter forfra
   const T=today(),mon=mondayOf(T),n=weekHits(t);
   if(t.next&&t.next>=T&&t.next>=lastDone(t))return t.next;
   if(t.start>T&&!lastDone(t))return t.start;
-  if(n<t.times)for(let i=diff(mon,T)+(lastDone(t)===T?1:0);i<7;i++)if(paceAt(t.times,i)>n)return addDays(mon,i);
+  if(n<t.times)for(let i=diff(mon,T)+(lastDone(t)===T?1:0);i<7;i++)if(everyDay(t)||paceAt(t.times,i)>n)return addDays(mon,i);
   return addDays(mon,7);
 }
 function nextTime(t,d){ // gangen efter d
   if(!t.times)return stepDate(d,t.every,t.unit);
-  for(let i=0;i<7;i++){d=addDays(d,1);const w=(dt(d).getDay()+6)%7;if(paceAt(t.times,w)>(w?paceAt(t.times,w-1):0))break}
+  for(let i=0;i<7;i++){d=addDays(d,1);const w=(dt(d).getDay()+6)%7;if(everyDay(t)||paceAt(t.times,w)>(w?paceAt(t.times,w-1):0))break}
   return d;
 }
-const often=t=>t.kind==='chore'&&(t.unit==='d'&&t.every===1||t.times>=5); // så tit, at det ikke skal fylde på hver dag i kalenderen
+const often=t=>t.kind==='chore'&&(t.unit==='d'&&t.every===1||everyDay(t)); // så tit, at det ikke skal fylde på hver dag i kalenderen
 const lastDone=t=>t.log&&t.log.length?t.log[t.log.length-1].slice(0,10):'';
 function due(t){ // dato hvor opgaven skal gøres ('' = ingen dato)
   if(t.kind!=='chore')return t.date;
@@ -287,7 +292,7 @@ function parseText(raw,goals=[],dayOnly=false){ // dayOnly: tag kun datoen ud, s
   // gentagelse
   const chore=(every,unit,anchor='done',start='')=>{r.chore={every:Math.max(1,every),unit,anchor};if(start)r.date=start};
   const perWeek=w=>{const n=+w||NUMW[w.toLowerCase()]||1;if(n>=7)chore(1,'d');else{chore(1,'w');if(n>1)r.chore.times=n}},NW='(\\d+|en|én|to|tre|fire|fem|seks|syv)';
-  take(new RegExp(S+'(?:(?:i|på)\\s+)?'+NW+'\\s+(?:ud\\s+)?af\\s+(?:ugens\\s+)?(?:7|syv)\\s+dage(?:\\s+(?:om|i)\\s+ugen)?'+E,'i'),m=>perWeek(m[1]))||
+  take(new RegExp(S+'(?:(?:i|på)\\s+)?'+NW+'(?:\\s+(?:ud\\s+)?af\\s+(?:ugens\\s+)?|\\s*/\\s*)(?:7|syv)\\s+dage(?:\\s+(?:om|i)\\s+ugen)?'+E,'i'),m=>perWeek(m[1]))||
   take(new RegExp(S+'(?:på\\s+)?'+NW+'\\s*(?:gange?|x|dage?)\\s*(?:(?:om|i)\\s+ugen|(?:hver|per|pr\\.?)\\s+uge|ugentligt)'+E,'i'),m=>perWeek(m[1]))||
   take(new RegExp(S+'hver\\s+(\\d+)\\.?\\s*('+wdRe+')'+E,'i'),m=>chore(+m[1],'w','fixed',nextWd(WD.indexOf(m[2].toLowerCase()),true)))||
   take(new RegExp(S+'hver\\s+(anden|andet)\\s+('+wdRe+')'+E,'i'),m=>chore(2,'w','fixed',nextWd(WD.indexOf(m[2].toLowerCase()),true)))||
@@ -494,4 +499,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={boardYear,normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,isLife,lifeWeek,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={boardYear,normApp,kr,normWeek,often,everyDay,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,isLife,lifeWeek,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};

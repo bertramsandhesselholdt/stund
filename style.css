@@ -120,6 +120,15 @@ small,.mut{color:var(--mut)}
 .item .rep,.item .meta a{color:inherit}
 .item .meta .chip{padding:0;border:0;background:none;color:inherit;font-size:inherit}
 .item .meta .chip i{display:none}
+.ugedage{display:flex;gap:.25rem;margin-top:.4rem}
+.ugedage>*{display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:8px;font-size:.72rem;font-weight:700;color:var(--fm);background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.ugedage .now{box-shadow:inset 0 0 0 2px var(--ink)}
+.ugedage .next{opacity:.55}
+.ugedage .on{background:var(--ink);color:var(--bg)}
+.ugedage.ret{margin:0;gap:.4rem}
+.ugedage.ret button{flex:1;max-width:3rem;width:auto;height:2.75rem;border-radius:13px;font-size:.95rem;color:var(--ink);background:var(--so)}
+.ugedage.ret button.on{background:var(--acc);color:var(--on)}
+.ugedage.ret button:disabled{opacity:.4}
 .item.done{opacity:.6}
 .item.done .title{text-decoration:line-through;text-decoration-color:var(--dim)}
 .item .when{flex:none;font-size:.95rem;font-weight:800;text-align:right}

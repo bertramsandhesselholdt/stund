@@ -14,7 +14,7 @@ function timesDue(t, T) { // "5 gange om ugen", samme regler som i js/core.js
   const n = new Set((t.log || []).map(x => x.slice(0, 10)).filter(x => x >= mon && x < end)).size;
   if (t.next && t.next >= T && t.next >= last) return t.next;
   if (t.start > T && !last) return t.start;
-  if (n < t.times) for (let i = i0 + (last === T ? 1 : 0); i < 7; i++) if (pace(t.times, i) > n) return addDays(mon, i);
+  if (n < t.times) for (let i = i0 + (last === T ? 1 : 0); i < 7; i++) if (t.times >= 5 || pace(t.times, i) > n) return addDays(mon, i);
   return end;
 }
 export function due(t, T = iso(new Date())) {
