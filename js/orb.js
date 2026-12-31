@@ -50,7 +50,7 @@ function mountOrb(cv,goals,tasks){
   B.topics.filter(t=>t.keys.some(k=>goals.some(g=>'g:'+g.id===k)||tasks.some(t=>'t:'+t.id===k)||k[0]==='w'||k[0]==='f')).forEach(t=>{const i=nodes.length;nodes.push({p:unit().map(v=>v*.42),c:[190,184,220],s:2});t.keys.forEach(k=>hub.set(k,i))});
   const place=(key,to,n,far)=>{const home=to.length?to:hub.has(key)?[hub.get(key)]:[],i=nodes.length;n.p=home.length?pull(nodes[home[0]].p,far):unit().map(v=>v*(.45+rnd()*.35));home.forEach(h=>nlinks.push([h,i]));at.set(key,i);nodes.push(n);return i};
   goalTree(goals).forEach(g=>{const up=parentOf(g),key='g:'+g.id,to=up&&gi.has(up.id)?[gi.get(up.id)]:[],tiny=isTiny(DB,key,g);
-    gi.set(g.id,place(key,to,{c:hex(fillFor(g.color,farve)),s:tiny?1.8:to.length?4.2:5.4,goal:!tiny},to.length?.42:.5))});
+    gi.set(g.id,place(key,to,{c:hex(fillFor(g.color,farve)),s:tiny?1.8:g.felt?3:to.length?4.2:5.4,goal:!tiny},to.length?.42:.5))});
   const mine=t=>t.goals.map(id=>gi.get(id)).filter(x=>x!=null);
   tasks.slice(0,120).forEach(t=>place('t:'+t.id,mine(t),{c:hex(t.goals.some(goalById)?fillFor(taskColor(t),farve):'#e8e4f5'),s:isTiny(DB,'t:'+t.id,t)?.8:[0,1.6,2.4,4.2][taskWeight(t)]},.28));
   DB.wishes.filter(w=>!w.got).slice(0,60).forEach(w=>place('w:'+w.id,mine(w),{c:hex(fillFor(wishColor(w),farve)),s:isTiny(DB,'w:'+w.id,w)?.8:1.8},.28));

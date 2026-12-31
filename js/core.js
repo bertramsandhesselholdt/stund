@@ -45,8 +45,9 @@ function everyText(c){
 }
 
 /* ---------- Datamodel ----------
-   goal: {id,name,desc,deadline,color,created,archived,rating,parent,top}  rating: {from,to} eller false, se js/rating.js
+   goal: {id,name,desc,deadline,color,created,archived,rating,parent,top,felt,won}  rating: {from,to} eller false, se js/rating.js
          parent: det større mål, det er et delmål af. top: man har selv taget det ud, så Jarvis lægger det ikke tilbage
+         felt: årstal, når det bare er en ting, man vil nå i det år ("Tage i biografen alene"). won: ISO-tid, da målet blev nået
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
@@ -110,6 +111,8 @@ function normWish(w){
 }
 
 const isTimes=n=>Number.isInteger(n)&&n>=2&&n<=6;
+const isYear=n=>Number.isInteger(n)&&n>=2020&&n<=2100;
+const boardYear=()=>{const T=today();return +T.slice(0,4)+(T.slice(5)>='12-25'?1:0)}; // sidst i december handler "i år" om det nye år
 const isElo=n=>Number.isInteger(n)&&n>=100&&n<=3500;
 function normGoal(g){
   if(!g||typeof g.name!=='string'||!g.name.trim())return null;
@@ -117,6 +120,7 @@ function normGoal(g){
     deadline:isDay(g.deadline)?g.deadline:'',color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:COLORS[0],
     created:isDay(g.created)?g.created:today(),archived:!!g.archived,
     ...(g.parent&&String(g.parent)!==String(g.id||'')?{parent:String(g.parent)}:g.top===true?{top:true}:{}),
+    ...(isYear(g.felt)?{felt:g.felt}:{}),...(typeof g.won==='string'&&isDay(g.won.slice(0,10))?{won:g.won}:{}),
     ...(g.rating===false?{rating:false}:g.rating&&isElo(g.rating.from)&&isElo(g.rating.to)&&g.rating.from<g.rating.to?{rating:{from:g.rating.from,to:g.rating.to}}:{})};
 }
 function normTask(t){
@@ -234,10 +238,10 @@ function goalStats(g){
   const done=once.filter(t=>t.done).length;
   const scores=chores.map(choreScore),sum=k=>scores.reduce((a,s)=>a+s[k],0);
   const parts=[];if(once.length)parts.push(done/once.length);if(chores.length)parts.push(scores.reduce((a,s)=>a+s.did/s.want,0)/chores.length);
-  const subs=subGoals(g).map(x=>goalStats(x)).filter(s=>s.counts);if(subs.length)parts.push(subs.reduce((a,s)=>a+s.pct,0)/subs.length/100); // delmålene tæller med, når der er noget at måle på
+  const all=subGoals(g).map(x=>goalStats(x)),any=all.some(s=>s.won),subs=all.filter(s=>s.counts||any);if(subs.length)parts.push(subs.reduce((a,s)=>a+s.pct,0)/subs.length/100); // delmålene tæller med, når der er noget at måle på
   const r=typeof ratingGoal==='function'?ratingGoal(g):null; // skakmål følger ratingen, ikke opgaverne
-  const pct=r?ratingPct(r,Rate.now):parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
-  return {ts,once,chores,done,did:sum('did'),want:sum('want'),pct,counts:!!(r||parts.length),rating:r,left:g.deadline?diff(today(),g.deadline):null};
+  const pct=g.won?100:r?ratingPct(r,Rate.now):parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
+  return {ts,once,chores,done,did:sum('did'),want:sum('want'),pct,won:!!g.won,counts:!!(r||parts.length||g.won||g.felt),rating:r,left:g.deadline?diff(today(),g.deadline):null};
 }
 const goalById=id=>DB.goals.find(g=>g.id===id);
 const taskColor=t=>{const g=t.goals.map(goalById).find(Boolean);return g?g.color:'#8d8a99'}; // grå (NOGOAL i tema.js), når opgaven ikke hører til et mål
@@ -420,14 +424,19 @@ const GOAL_RES=[
   'bestå\\s+\\S','starte?\\s+(?:(?:min|mit|en|et)\\s+)?(?:egen|eget|egne)?\\s*(?:virksomhed|firma|forretning)',
   'holde?\\s+.+\\s(?:ren|rent|ryddelig|ryddeligt|i\\s+orden|ved\\s+lige)\\s*$',
 ].map(r=>new RegExp('^(?:'+r+')'+(/\\S\*?$|\\d$|under$|at$|på$|\\s\*\$$/.test(r)?'':'(?![a-zæøå])'),'i'));
-function parseGoal(raw){ // -> {goal: er det et mål?, name, deadline}. Navn og deadline er også med, når man selv vælger mål
-  const s=String(raw||'').replace(/\s+/g,' ').trim(),said=GOAL_SAID.test(s),core=s.replace(GOAL_SAID,'').replace(GOAL_LEAD,'');
+/* "Tage i biografen alene i år": en ting, man vil nå i løbet af et år, og som bare skal krydses af */
+const YEAR_RE=/(?:^|\s)(?:(i\s+år)|(næste\s+år)|i\s+(20[2-9]\d))(?![0-9a-zæøå])/i;
+function parseGoal(raw){ // -> {goal: er det et mål?, name, deadline, felt?: årstal}. Navn og deadline er også med, når man selv vælger mål
+  const s=String(raw||'').replace(/\s+/g,' ').trim(),said=GOAL_SAID.test(s),m=s.match(YEAR_RE);
+  let year=m?m[1]?boardYear():m[2]?+today().slice(0,4)+1:+m[3]:0;if(year<+today().slice(0,4))year=0;
+  const core=(year?s.replace(YEAR_RE,' ').trim():s).replace(GOAL_SAID,'').replace(GOAL_LEAD,'');
   const p=parseText(core,[],true),all=parseText(core);
   const soon=p.date&&diff(today(),p.date)<=7; // det, der skal være klaret inden for en uge, er en opgave
-  const goal=!!core.trim()&&(said||!all.chore&&!all.time&&!soon&&!isGoods(core)&&GOAL_RES.some(r=>r.test(core)));
-  return {goal,name:p.title,deadline:p.date};
+  const act=!all.chore&&!all.time&&!soon&&!isGoods(core),big=act&&GOAL_RES.some(r=>r.test(core));
+  const felt=!!year&&!!core.trim()&&!big&&act&&!p.date&&!isBuyText(core)&&!/^købe?\s/i.test(core);
+  return {goal:!!core.trim()&&(said||big||felt),name:p.title,deadline:p.date||(year&&!felt?year+'-12-31':''),...(felt?{felt:year}:{})};
 }
-const sameGoal=(goals,name)=>goals.find(g=>!g.archived&&g.name.toLowerCase()===String(name).trim().toLowerCase());
+const sameGoal=(goals,name)=>goals.find(g=>!g.archived&&!g.won&&g.name.toLowerCase()===String(name).trim().toLowerCase());
 /* Rettelse af et forkert gæt. Begge giver det nye tilbage, eller null */
 function taskToGoal(db,id){
   const t=db.tasks.find(t=>t.id===id);if(!t)return null;
@@ -466,4 +475,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={boardYear,normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};

@@ -198,6 +198,32 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 .quick input{flex:1}
 
 .newgoal svg{width:1.4rem;height:1.4rem}
+/* Pladen: tre felter på stribe på telefonen. Et nået felt er fyldt ud, resten er lyse. */
+.plade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+@media(min-width:700px){.plade{grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.75rem}}
+.felt{position:relative;display:grid;min-width:0;aspect-ratio:1/1.08;border-radius:20px;overflow:hidden;background:color-mix(in srgb,var(--f) 34%,var(--bg));color:var(--ink)}
+.felt .open{display:flex;flex-direction:column;justify-content:space-between;gap:.25rem;min-width:0;min-height:0;padding:.65rem .65rem .8rem;text-align:left;border-radius:20px}
+.felt .open:focus-visible,.felt .kryds:focus-visible{outline-offset:-3px}
+.felt b{font-size:.86rem;font-weight:800;line-height:1.16;letter-spacing:-.015em;overflow-wrap:anywhere;hyphens:auto;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.felt:has(.fod small) b{-webkit-line-clamp:3}
+.felt .fod{display:grid;line-height:1.15}
+.felt strong{font-size:1.15rem;font-weight:900;letter-spacing:-.03em}
+.felt small{font-size:.75rem;font-weight:600;color:var(--ink)}
+.felt .maaler{position:absolute;left:0;right:0;bottom:0;height:6px;background:color-mix(in srgb,var(--f) 45%,var(--bg));pointer-events:none}
+.felt .maaler i{display:block;height:100%;background:var(--c);transition:width .5s ease-out}
+.felt .kryds{position:absolute;right:0;bottom:0;width:2.75rem;height:2.75rem;display:grid;place-items:center}
+.felt .kryds>span{width:1.55rem;height:1.55rem;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center}
+.felt .kryds svg{width:.95rem;height:.95rem;opacity:0}
+.felt.won{background:var(--f);color:var(--fk)}
+.felt.won .kryds>span{background:#191720;border-color:#191720;color:#fff}
+.felt.won .kryds svg{opacity:1}
+.felt.pop{animation:feltpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes feltpop{0%{transform:scale(.86)}}
+.felt.nyt{place-items:center;align-content:center;gap:.25rem;background:none;border:2px dashed var(--line2);color:var(--acc2);font-weight:700;font-size:.86rem}
+.felt.nyt svg{width:1.4rem;height:1.4rem}
+@media(max-width:374px){.felt b{font-size:.76rem;-webkit-line-clamp:3}.felt:has(.fod small) b{-webkit-line-clamp:2}.felt .open{padding:.5rem .5rem .7rem}}
+.undermaal{margin-bottom:1.2rem}
+@media(min-width:700px){.felt b{font-size:1.05rem}.felt .open{padding:.9rem .9rem 1rem}.felt strong{font-size:1.5rem}.felt small{font-size:.85rem}}
 /* ---------- Agenda ---------- */
 .agenda .d{display:grid;grid-template-columns:3.3rem 1fr;gap:.8rem;padding:.3rem 0;align-items:center}
 .agenda .d:last-child{border-bottom:0}

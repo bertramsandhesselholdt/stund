@@ -5,7 +5,7 @@
 if(typeof module!=='undefined')Object.assign(globalThis,require('./core.js'),require('./tid.js'),require('./viden.js'));
 
 /* ---------- Fra svar til plan (rene funktioner) ----------
-   plan: {goals:[{key,name,desc,deadline}],items:[{kind:'once'|'chore'|'wish',title,goals:[mål-id eller key],date,time,dur,every,unit,anchor,price}]} */
+   plan: {goals:[{key,name,desc,deadline,felt?}],items:[{kind:'once'|'chore'|'wish',title,goals:[mål-id eller key],date,time,dur,every,unit,anchor,price}]} */
 const lowName=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 const upFirst=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function normPlan(raw,goals=[]){
@@ -14,7 +14,7 @@ function normPlan(raw,goals=[]){
   for(const g of list(raw&&raw.goals).slice(0,20)){
     const name=text(g&&g.name).slice(0,120);if(!name||ref.has(lowName(name)))continue; // findes målet allerede, kobles der til det
     const key='ny:'+plan.goals.length;ref.set(lowName(name),key);
-    plan.goals.push({key,name,desc:text(g.desc),deadline:future(g.deadline)});
+    plan.goals.push({key,name,desc:text(g.desc),deadline:future(g.deadline),...(Number.isInteger(g.year)&&g.year>=+today().slice(0,4)?{felt:g.year}:{})});
   }
   for(const x of list(raw&&raw.items).slice(0,60)){
     const title=text(x&&x.title).slice(0,300);if(!title)continue;
@@ -57,7 +57,7 @@ function localPlan(text,goals=[]){
   for(let s of parts.flatMap(eachDay)){
     s=s.trim().replace(/^(?:(?:og|så|også|derefter|bagefter)\s+)+/i,'').replace(/^skal\s+jeg\s+(?:også\s+)?/i,'jeg skal ').replace(/^jeg\s+skal\s+(?:også\s+|huske\s+(?:at\s+)?)/i,'jeg skal ');
     if(!/[a-zæøå0-9]/i.test(s))continue;
-    const g=parseGoal(s);if(g.goal){raw.goals.push({name:g.name,deadline:g.deadline});continue}
+    const g=parseGoal(s);if(g.goal){raw.goals.push({name:g.name,deadline:g.deadline,year:g.felt});continue}
     const none=FREE.test(s);if(none)s=s.replace(FREE,' ').trim();
     const p=parseText(s,goals),names=p.goals.map(id=>goals.find(g=>g.id===id).name);
     if(isBuyText(s)&&!p.date&&!p.time&&!p.chore){const w=parseWish(s,goals);raw.items.push({type:'buy',title:w.title,price:w.price,goals:names});continue}
@@ -87,7 +87,7 @@ function applyPlan(db,plan){ // lægger planen ind i db og giver de nye id'er ti
    time '' er uændret, 'ingen' fjerner tidspunktet. */
 const openTasks=tasks=>tasks.filter(t=>t.kind==='chore'||!t.done);
 const LISTS={T:'tasks',G:'goals',K:'wishes'};
-const DOES={tasks:['move','done','reopen','delete','rename','repeat','goals','length','note','important','unimportant'],goals:['move','rename','delete'],wishes:['done','reopen','rename','delete']};
+const DOES={tasks:['move','done','reopen','delete','rename','repeat','goals','length','note','important','unimportant'],goals:['move','done','reopen','rename','delete'],wishes:['done','reopen','rename','delete']};
 function normChanges(raw,ids){ // ids: kort navn -> id
   const out=[],seen=new Set();
   for(const c of Array.isArray(raw)?raw.slice(0,200):[]){
@@ -107,7 +107,7 @@ function applyChanges(db,changes,load){
     if(c.do==='delete'){ask.push(t.id);continue}
     if(!before.some(b=>b.x.id===t.id))before.push({k,x:JSON.parse(JSON.stringify(t))});
     const stamp=()=>{const d=new Date();return iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
-    if(k==='goals'){if(c.do==='rename')t.name=c.title.slice(0,120);else t.deadline=c.date==='ingen'?'':c.date||t.deadline;done.push({k,id:t.id,do:c.do});continue}
+    if(k==='goals'){if(c.do==='rename')t.name=c.title.slice(0,120);else if(c.do==='done')t.won=stamp();else if(c.do==='reopen')delete t.won;else t.deadline=c.date==='ingen'?'':c.date||t.deadline;done.push({k,id:t.id,do:c.do});continue}
     if(k==='wishes'){if(c.do==='rename')t.title=c.title;else{t.got=c.do==='done';t.gotAt=t.got?stamp():''}done.push({k,id:t.id,do:c.do});continue}
     const from=due(t),swap=n=>{Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,n)};
     if(c.do==='rename')t.title=c.title;
@@ -194,7 +194,7 @@ function summary(r){ // det, der skete, sagt kort
 /* ---------- Claude Haiku ---------- */
 const orNull=type=>({type:[type,'null']}),obj=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const PLAN_SCHEMA=obj({
-  goals:{type:'array',items:obj({name:{type:'string'},desc:{type:'string'},deadline:orNull('string')})},
+  goals:{type:'array',items:obj({name:{type:'string'},desc:{type:'string'},deadline:orNull('string'),year:orNull('integer')})},
   items:{type:'array',items:obj({type:{type:'string',enum:['task','chore','buy']},title:{type:'string'},goals:{type:'array',items:{type:'string'}},
     day:{type:'string',enum:['said','suggested','none']},date:orNull('string'),time:orNull('string'),event:{type:'boolean'},weight:{type:'integer',enum:[1,2,3]},minutes:orNull('integer'),every:orNull('integer'),times:orNull('integer'),unit:{anyOf:[{type:'string',enum:['d','w','m']},{type:'null'}]},fixed:{type:'boolean'},price:orNull('integer')})},
   changes:{type:'array',items:obj({task:{type:'string'},do:{type:'string',enum:DOES.tasks},day:{type:'string',enum:['said','suggested','none','same']},date:orNull('string'),time:orNull('string'),title:orNull('string'),
@@ -217,7 +217,7 @@ function taskNames(tasks,names){
 function context(db,names,load,learn=true){
   const lines=xs=>xs.length?xs.join('\n'):'ingen';
   return {tasks:taskNames(db.tasks,names),learn,
-    goals:lines(db.goals.filter(g=>!g.archived).map(g=>shortName(names,'G',g.id)+': '+JSON.stringify(g.name)+(g.deadline?' · deadline '+g.deadline:'')+' · '+'fremdrift '+goalStats(g).pct+' %'+(typeof ratingLine==='function'&&ratingLine(g)?' · skakrating '+ratingLine(g):''))),
+    goals:lines(db.goals.filter(g=>!g.archived).map(g=>shortName(names,'G',g.id)+': '+JSON.stringify(g.name)+(g.deadline?' · deadline '+g.deadline:'')+' · '+'fremdrift '+(g.won?'nået':goalStats(g).pct+' %')+(g.felt?' · vil nås i '+g.felt:'')+(typeof ratingLine==='function'&&ratingLine(g)?' · skakrating '+ratingLine(g):''))),
     wishes:lines(db.wishes.filter(w=>!w.got).slice(0,60).map(w=>shortName(names,'K',w.id)+': '+JSON.stringify(w.title))),
     memory:lines((db.settings.memory||[]).map(m=>shortName(names,'M',m.id)+': '+JSON.stringify(m.text))),
     seen:lines([...patterns(db.tasks),...((db.settings.week||{}).log||[]).map(x=>x.text),...ideas(db,load).slice(0,4).map(x=>x.text)]),
@@ -245,6 +245,7 @@ ${c.holidays||'ingen'}
 Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke op.
 
 "goals" er nye mål: noget større, personen vil opnå over tid, fx "Komme i form", "Tabe 5 kg", "Blive 1700 i skak" eller "Få bedre hud", også når personen ikke siger ordet mål. Skriv ikke et nuværende mål igen. En enkelt handling, der kan gøres færdig på én gang, er ikke et mål, fx "Løbe 5 km i morgen" eller "Bestille tid til hudlægen". Noget, der gentages, er en chore. Læg ikke det samme ind både som mål og som punkt. Er du i tvivl, så gør det til en task.
+"year" på et mål er årstallet, når det bare er en enkelt oplevelse eller ting, personen vil nå i løbet af et år, fx "Tage i biografen alene" eller "Prøve at surfe", når de siger "i år", "i ${boardYear()}" eller lignende. "I år" er ${boardYear()}. Så er det et mål og ikke en task, og deadline er null. Ellers er year null.
 "items" er nye ting, der skal gøres eller købes. Læg ikke noget ind, der allerede står på listen:
 - type "task": gøres én gang.
 - type "chore": gentages. Sæt every og unit (d=dag, w=uge, m=måned), fx hver 14. dag er every 2, unit "w". Siger personen en bestemt ugedag, så sæt fixed til true og date til den første dag, det gælder. Flere ugedage bliver til ét punkt pr. ugedag. "Tre gange om ugen" eller "5 ud af 7 dage" uden ugedage er times 3 eller 5 (2 til 6) med every 1 og unit "w". Ellers er times null.
@@ -258,7 +259,7 @@ Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke
 - "done": den er klaret. "reopen": den er ikke klaret alligevel. "delete": den skal væk. "rename": sæt title til den nye titel. "note": skriv title som note på opgaven.
 - "repeat": gentag den. Sæt every og unit, og times (2 til 6), når det er et antal gange om ugen. Unit "none" betyder, at den ikke længere skal gentages. Læg ikke en ny ind i stedet for at rette den, der er der.
 - "goals": sæt goals til navnene på alle de mål, den skal høre til. "length": sæt minutes. "important" og "unimportant": hvor vigtig den er.
-"task" kan også være et mål (G) eller en ting på købelisten (K). På et mål kan du bruge "rename", "delete" og "move", som ændrer deadline. På købelisten kan du bruge "done", når den er købt, "rename" og "delete".
+"task" kan også være et mål (G) eller en ting på købelisten (K). På et mål kan du bruge "done", når personen siger, at det er nået eller oplevet, "reopen", "rename", "delete" og "move", som ændrer deadline. På købelisten kan du bruge "done", når den er købt, "rename" og "delete".
 Felter, ændringen ikke bruger, er null, en tom liste, 0 (også times) og unit "none".
 "De her opgaver" eller "dem, jeg ikke har nået" er alle dem, der er mærket IKKE NÅET. Er der ingen, er det dem, der står til i dag. Det, der er mærket HØRER TIL DAGEN, rykkes kun, når personen nævner netop den. Er du i tvivl om, hvilken opgave der menes, så ændr ikke noget, men spørg i reply.
 
@@ -425,7 +426,7 @@ function openTale(text='',auto=false){
     const draw=()=>{
       const m=turn.made,kids=[];
       m.goals.map(id=>goalById(id)).filter(Boolean).forEach(g=>{const [b,ed]=dayChip(g,g.deadline,g.deadline?'inden '+fmtShort(g.deadline):'ingen deadline',false,v=>g.deadline=v,{none:'Ingen deadline',label:'Deadline'});
-        const el=line(g,'name',I.goal,[h('span',null,'Nyt mål'),b,goalStats(g).ts.length||DB.wishes.some(w=>w.goals.includes(g.id))?null:swap('Gør til opgave',()=>{
+        const el=line(g,'name',I.goal,[h('span',null,g.felt?'Vil nås i '+g.felt:'Nyt mål'),b,goalStats(g).ts.length||DB.wishes.some(w=>w.goals.includes(g.id))?null:swap('Gør til opgave',()=>{
           const t=goalToTask(DB,g.id,g.deadline?'':thinkDay(g.name,parseText(g.name)));turn.made.goals=turn.made.goals.filter(x=>x!==g.id);turn.made.tasks.push(t.id);if(t.picked)turn.guess.add(t.id)})],[],()=>drop('goals',g.id));if(ed)el.querySelector('.body').append(ed);kids.push(el)});
       m.tasks.map(find).filter(Boolean).forEach(t=>kids.push(taskLine(t,'','new',()=>drop('tasks',t.id))));
       m.wishes.map(id=>DB.wishes.find(w=>w.id===id)).filter(Boolean).forEach(w=>kids.push(line(w,'title',I.cart,[h('span',null,'Købelisten'),w.price?h('span',null,kr(w.price)):null],w.goals.map(goalById).filter(Boolean).map(g=>h('span',{class:'chip',style:{'--c':g.color}},h('i'),g.name)),()=>drop('wishes',w.id))));
@@ -433,7 +434,7 @@ function openTale(text='',auto=false){
       turn.done.forEach(c=>{
         if(shownTasks.has(c.id))return;shownTasks.add(c.id);
         if(c.k==='goals'){const g=goalById(c.id);if(g){const [b,ed]=dayChip(g,g.deadline,g.deadline?'inden '+fmtShort(g.deadline):'ingen deadline',false,v=>g.deadline=v,{none:'Ingen deadline',label:'Deadline'});
-          const el=line(g,'name',I.goal,[h('span',null,'Mål'),b],[]);if(ed)el.querySelector('.body').append(ed);kids.push(el)}return}
+          const el=line(g,'name',I.goal,[h('span',{class:g.won?'ok':''},g.won?'Nået':'Mål'),g.won?null:b],[]);if(ed&&!g.won)el.querySelector('.body').append(ed);kids.push(el)}return}
         if(c.k==='wishes'){const w=DB.wishes.find(w=>w.id===c.id);if(w)kids.push(line(w,'title',I.cart,[h('span',{class:w.got?'ok':''},w.got?'Købt':'Købelisten')],[]));return}
         const t=find(c.id);if(t)kids.push(taskLine(t,c.from,t.kind==='once'&&t.done||c.do==='done'?'done':turn.done.some(x=>x.id===c.id&&x.do==='move')?'move':c.do));
       });
