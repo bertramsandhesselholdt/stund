@@ -221,7 +221,7 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 @keyframes feltpop{0%{transform:scale(.86)}}
 .felt.nyt{place-items:center;align-content:center;gap:.25rem;background:none;border:2px dashed var(--line2);color:var(--acc2);font-weight:700;font-size:.86rem}
 .felt.nyt svg{width:1.4rem;height:1.4rem}
-@media(max-width:359px){.felt b{font-size:.76rem}.felt .open{padding:.5rem .5rem .7rem}}
+@media(max-width:374px){.felt b{font-size:.76rem;-webkit-line-clamp:3}.felt:has(.fod small) b{-webkit-line-clamp:2}.felt .open{padding:.5rem .5rem .7rem}}
 .undermaal{margin-bottom:1.2rem}
 @media(min-width:700px){.felt b{font-size:1.05rem}.felt .open{padding:.9rem .9rem 1rem}.felt strong{font-size:1.5rem}.felt small{font-size:.85rem}}
 /* ---------- Agenda ---------- */
