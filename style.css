@@ -190,6 +190,16 @@ dialog.sheet::backdrop{background:rgba(8,18,36,.45)}
 .tank i{position:absolute;left:0;right:0;bottom:0;background:var(--f);transition:height .5s ease-out}
 .tank strong{position:relative;font-size:2rem;font-size:clamp(1.5rem,32cqi,2.7rem);font-weight:900;letter-spacing:-.04em;line-height:1}
 .tank.hi strong{align-self:flex-end;color:var(--fk)}
+/* En livsstil fyldes ikke op. Den har en prik for hver af de seneste 7 dage */
+.tank.liv{flex-direction:column;justify-content:space-between}
+.tank em{font-style:normal;font-weight:800;font-size:1rem;letter-spacing:-.02em;color:var(--ink)}
+.dage{display:grid;grid-template-columns:repeat(7,minmax(0,.62rem));gap:.22rem;--ring:color-mix(in srgb,var(--f) 45%,var(--ink))}
+.dage i,.tank .dage i{position:static;width:100%;height:auto;aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--ring);background:none}
+.dage i.on,.tank .dage i.on{background:var(--ring)}
+.livsstil{margin-top:1.8rem}.livsstil h2{margin-bottom:.2rem}.livsstil p{margin:0 0 .7rem;font-size:.92rem}
+.tanks>.liv{order:1}
+.livuge{display:flex;align-items:center;gap:.6rem;margin-top:.5rem}.livuge .dage{flex:none;grid-template-columns:repeat(7,.75rem)}
+.felt .fod .dage{margin-bottom:.3rem}
 .bar{height:5px;border-radius:9px;background:var(--ln);overflow:hidden;margin-top:.35rem}
 .bar i{display:block;height:100%;background:var(--c,var(--acc2))}
 .newgoal{border:2px dashed var(--line2);align-content:center;font-weight:700;border-radius:var(--r);display:grid;place-items:center;min-height:5rem;color:var(--acc2);gap:.3rem}
@@ -520,7 +530,8 @@ button.example:hover{border-color:var(--line2)}
 .orb.full{animation:full 1.2s ease-out}
 .label::first-letter{text-transform:uppercase}
 .home>.composer{grid-row:2;align-self:end;margin:0 0 1rem;position:relative;z-index:1}
-.tanks{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 1rem)/3);gap:.5rem;margin:1rem -1.25rem 0;padding:0 1.25rem;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:1.25rem}
+.maalene{min-width:0}.maalene h2{margin-bottom:.6rem}
+.tanks{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 1rem)/3);gap:.5rem;margin:0 -1.25rem;padding:0 1.25rem;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:1.25rem}
 .tanks::-webkit-scrollbar{display:none}
 .tanks button{display:grid;gap:.45rem;align-content:start;text-align:left;min-width:0;scroll-snap-align:start}
 .tanks b{font-weight:800;line-height:1.15;font-size:.95rem;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -533,8 +544,9 @@ button.example:hover{border-color:var(--line2)}
   .hero .t{padding-top:2rem}.hero h1{font-size:5.4rem}.hero .sub{font-size:1.15rem}
   .orb{right:-2.5rem;top:-2.6rem;width:30rem;height:30rem}
   .home>.composer{margin:0 2rem 2rem;max-width:26rem}
-  .home>.tanks{grid-column:2;grid-row:1/3;margin:0;padding:0;overflow:visible;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.75rem}
-  .tanks button{grid-template-rows:1fr auto}.tanks .tank{height:auto;min-height:8rem;border-radius:28px;padding:1rem}
+  .home>.hero{grid-column:1/-1}
+  .tanks{margin:0;padding:0;overflow:visible;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.75rem}
+  .tanks .tank{border-radius:24px}
   .tanks .newgoal{grid-column:1/-1;align-content:center}
   .home>.grid2{grid-column:1/-1}
 }
@@ -548,7 +560,7 @@ button.example:hover{border-color:var(--line2)}
 .dagbar span{height:.5rem;border-radius:9px;background:rgb(var(--g)/.22);overflow:hidden}
 .dagbar i{display:block;height:100%;border-radius:9px;background:var(--acc2)}
 .home:has(.dagbar){grid-template-rows:minmax(calc(env(safe-area-inset-top) + 19.6rem),auto) auto}
-@media(min-width:900px){.home>.naeste{grid-column:1/-1}.home:not(:has(.tanks))>.hero{grid-column:1/-1}.home:has(.dagbar){grid-template-rows:minmax(22.5rem,auto) auto}}
+@media(min-width:900px){.home>.naeste{grid-column:1/-1}.home:has(.dagbar){grid-template-rows:minmax(22.5rem,auto) auto}}
 /* På I dag ligger tingene direkte på siden uden kasser */
 .home .panel:not(.composer,.moved,.ideas){background:none;border-radius:0;padding:0}
 .moved .acts{margin-top:.9rem}
