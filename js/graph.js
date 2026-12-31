@@ -27,7 +27,7 @@ function mountGraph(root,{openTask,openGoal}){
   function build(){
     nodes=[];links=[];
     const byId=new Map();
-    DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:tone(g.color),label:g.name,tiny:isTiny(DB,'g:'+g.id,g),up:parentOf(g)};n.r=n.tiny?6:n.up?11:15;byId.set(n.id,n);nodes.push(n)});
+    DB.goals.forEach((g,i)=>{const n={id:'g:'+g.id,type:'goal',ref:g,color:tone(g.color),label:g.name,tiny:isTiny(DB,'g:'+g.id,g),up:parentOf(g)};n.r=n.tiny?6:g.felt?8:n.up?11:15;byId.set(n.id,n);nodes.push(n)});
     nodes.slice().forEach(n=>{const p=n.up&&byId.get('g:'+n.up.id);if(p){links.push({s:n,t:p});p.r+=2.4}}); // delmål
     DB.tasks.forEach(t=>{
       if(t.kind==='once'&&t.done&&!GRAPH.showDone)return;

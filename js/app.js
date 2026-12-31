@@ -166,8 +166,8 @@ function buyMini(){
 const tank=pct=>h('span',{class:'tank'+(pct>=50?' hi':'')},h('i',{style:{height:pct+'%'}}),h('strong',null,pct+'%'));
 const goalTank=(g,s=goalStats(g))=>{const e=tank(s.pct);if(s.rating&&Rate.now==null)e.lastChild.textContent='–';return e}; // skakrating, der ikke er hentet endnu
 function goalTanks(){
-  return h('div',{class:'tanks'},DB.goals.length?goalTree().map(g=>h('button',{style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},goalTank(g),h('b',null,g.name),ratingLine(g)?h('small',null,ratingLine(g)):null)):
-    h('button',{class:'newgoal',onclick:()=>openAdd({kind:'goal'})},svg(I.plus),'Sæt dit første mål'));
+  return h('div',{class:'tanks'},DB.goals.length?[goalTree().filter(g=>!g.won&&!g.archived&&(!g.felt||goalStats(g).ts.length)).map(g=>h('button',{style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},goalTank(g),h('b',null,g.name),ratingLine(g)?h('small',null,ratingLine(g)):null)),boardTank()]:
+    h('button',{class:'newgoal',onclick:()=>openAdd(ONBOARD)},svg(I.plus),'Sæt dit første mål'));
 }
 function itemsOn(d){ // alt der hører til en dag (til agenda og kalender)
   const out=[];
@@ -387,24 +387,6 @@ function dragEvent(e,t,day){
 }
 
 /* ---------- Mål ---------- */
-function goalCard(g){
-  const s=goalStats(g),bits=[],up=parentOf(g),subs=subGoals(g).length;
-  if(subs)bits.push(subs+' delmål');
-  if(ratingLine(g))bits.push(ratingLine(g));
-  if(s.once.length)bits.push(`${s.done}/${s.once.length} opgaver`);
-  if(s.chores.length)bits.push(`${s.did} af ${s.want} gange på 4 uger`);
-  const ws=DB.wishes.filter(w=>!w.got&&w.goals.includes(g.id)).length;if(ws)bits.push(ws+' at købe');
-  if(s.left!=null)bits.push(s.left<0?'deadline overskredet':s.left===0?'deadline i dag':s.left+' dage tilbage');
-  return h('button',{class:'panel goal',style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},
-    goalTank(g,s),
-    h('div',{class:'g'},up?h('small',null,'Del af '+up.name):null,h('div',{class:'name'},g.name),g.desc?h('div',{class:'desc'},g.desc):null,h('small',null,bits.join(' · ')||'Ingen opgaver endnu')));
-}
-function viewGoals(){
-  return h('div',{class:'wrap fade-in'},
-    h('div',{class:'hud'},h('div',{class:'t'},h('div',{class:'label'},'Mål'),h('h1',null,'Det du arbejder hen imod'),h('div',{class:'sub'},'Opgaver, gøremål og ting at købe kobles til et mål, og målet viser fremdriften.'))),
-    h('div',{class:'goals'},goalTree().map(goalCard),h('button',{class:'newgoal',onclick:()=>openAdd({kind:'goal'})},svg(I.plus),'Nyt mål')),
-    unlinked());
-}
 function unlinked(){
   const ts=DB.tasks.filter(t=>!t.goals.length&&!(t.kind==='once'&&t.done));
   if(!ts.length||!DB.goals.length)return null;
@@ -414,25 +396,25 @@ function viewGoal(id){
   const g=goalById(id);if(!g)return viewGoals();
   const s=goalStats(g),open=s.once.filter(t=>!t.done).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),closed=s.once.filter(t=>t.done);
   let tempo='';
-  if(g.deadline&&s.once.length&&!s.rating){const tot=diff(g.created,g.deadline),gone=diff(g.created,today());if(tot>0&&gone>=0){const exp=Math.min(1,gone/tot)*100,real=s.done/s.once.length*100;tempo=real>=exp+10?'Foran tidsplanen':real<=exp-10?'Bagud i forhold til deadline':'På sporet'}}
+  if(g.deadline&&s.once.length&&!s.rating&&!g.won){const tot=diff(g.created,g.deadline),gone=diff(g.created,today());if(tot>0&&gone>=0){const exp=Math.min(1,gone/tot)*100,real=s.done/s.once.length*100;tempo=real>=exp+10?'Foran tidsplanen':real<=exp-10?'Bagud i forhold til deadline':'På sporet'}}
   const q=h('input',{placeholder:'Ny opgave til målet','aria-label':'Ny opgave til målet'});
   const addQ=()=>{if(!q.value.trim())return;quickAdd(q.value,{goals:[g.id]});q.value=''};
   q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addQ()}});
   return h('div',{class:'wrap fade-in',style:{'--c':g.color}},
     h('button',{class:'back',onclick:()=>go('maal')},svg(I.left),'Alle mål'),
     parentOf(g)?h('button',{class:'back upgoal',onclick:()=>go('maal/'+parentOf(g).id)},svg(I.goal),'Del af '+parentOf(g).name):null,
-    h('div',{class:'hud'},ring(s.pct,g.color,s.rating&&Rate.now==null?'–':'',80,5,true),
-      h('div',{class:'t'},h('div',{class:'label',style:{color:g.color}},g.deadline?'Deadline '+fmtShort(g.deadline)+(s.left>=0?' · '+s.left+' dage':''):'Mål'),h('h1',null,g.name),g.desc?h('div',{class:'sub'},g.desc):null,tempo?h('div',{class:'sub',style:{color:g.color}},tempo):null,
-        getKey()?h('button',{class:'btn sm',style:{marginTop:'.5rem'},onclick:()=>planGoal(g)},'Lad Jarvis lave en plan'):null),
+    h('div',{class:'hud'},g.felt&&!g.won&&!s.ts.length&&!subGoals(g).length?null:ring(s.pct,g.color,s.rating&&Rate.now==null&&!g.won?'–':'',80,5,true),
+      h('div',{class:'t'},h('div',{class:'label',style:{color:g.color}},g.deadline?'Deadline '+fmtShort(g.deadline)+(s.left>=0&&!g.won?' · '+s.left+' dage':''):g.felt?'Det vil jeg i '+g.felt:'Mål'),h('h1',null,g.name),g.desc?h('div',{class:'sub'},g.desc):null,tempo?h('div',{class:'sub',style:{color:g.color}},tempo):null,
+        h('div',{class:'row',style:{marginTop:'.7rem'}},wonButton(g),getKey()&&!g.won?h('button',{class:'btn sm',onclick:()=>planGoal(g)},'Lad Jarvis lave en plan'):null)),
       h('button',{class:'icon','aria-label':'Redigér mål',onclick:()=>openGoal(g)},svg(I.edit))),
+    subBoard(g),
     h('div',{class:'grid2'},
       h('div',{class:'stack'},ratingPanel(g),h('div',{class:'panel corner'},
         h('div',{class:'quick'},q,h('button',{class:'btn main',onclick:addQ},'Tilføj')),
         section('Opgaver',open.length,open.length?h('div',{class:'list'},open.map(t=>row(t,{showDate:true}))):h('div',{class:'empty'},'Ingen åbne opgaver.')),
         closed.length?h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret · '+closed.length),h('div',{class:'list'},closed.map(t=>row(t)))):null)),
       h('div',{class:'stack'},
-        subGoals(g).length?h('div',{class:'panel'},section('Delmål',subGoals(g).length,h('div',{class:'ties'},subGoals(g).map(x=>h('button',{class:'tie',style:{'--c':x.color},onclick:()=>go('maal/'+x.id)},svg(I.goal),h('span',null,x.name,h('small',null,goalStats(x).pct+' %'))))))):null,
-        h('div',{class:'panel'},section('Gøremål',s.chores.length,s.chores.length?h('div',{class:'list'},s.chores.map(t=>row(t,{showDate:true}))):h('div',{class:'empty'},'Gøremål, der holder målet ved lige.'))),
+        g.felt&&!s.chores.length?null:h('div',{class:'panel'},section('Gøremål',s.chores.length,s.chores.length?h('div',{class:'list'},s.chores.map(t=>row(t,{showDate:true}))):h('div',{class:'empty'},'Gøremål, der holder målet ved lige.'))),
         goalPhotos(g),
         goalWishes(g),
         (l=>l&&h('div',{class:'panel'},l))(tieList('g:'+g.id)),
@@ -489,7 +471,7 @@ function openWish(w){
   const note=h('textarea',{rows:3,value:w.note,placeholder:'Note, fx størrelse eller farve'});
   const goalsBox=h('div',{class:'chips'}),prioBtn=h('button',{type:'button',class:'chip',style:{'--c':'#ffb547'}});
   const drawP=()=>{prioBtn.setAttribute('aria-pressed',!!st.prio);prioBtn.textContent=st.prio?'★ Vigtig':'☆ Markér som vigtig'};prioBtn.onclick=()=>{st.prio=st.prio?0:1;drawP()};
-  const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)));
+  const drawGoals=()=>goalsBox.replaceChildren(...pickGoals(st.goals).map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)));
   const vals=()=>({...w,title:title.value,price:+price.value||0,est:title.value.trim()===w.title?w.est:undefined,url:link.value,note:note.value,goals:st.goals,loose:w.loose||!!w.goals.length,prio:st.prio}); // loose gemmes kun, når der ikke er et mål tilbage
  
   const save=(fn,msg)=>commit(()=>{const i=DB.wishes.findIndex(x=>x.id===w.id);const n=normWish(vals());if(i>=0&&n)DB.wishes[i]=n;fn&&fn(n)},msg);
@@ -531,13 +513,16 @@ function quickAdd(text,o={}){
 /* Ark: tilføj. Kun ét felt og én knap. Alt andet finder Jarvis ud af, og det kan rettes på tingen bagefter. */
 function openAdd(o={},after){ // after får det nye mål, når arket er åbnet for at lave et
   const dlg=$('#sheet').open?$('#sheet2'):$('#sheet'),g=o.goals&&goalById(o.goals[0]);
-  const text=h('textarea',{class:'big',rows:2,required:true,placeholder:o.kind==='goal'?'Hvad vil du nå?':o.kind==='wish'?'Hvad skal købes?':o.kind==='about'?'Fortæl noget om dig':'Skriv hvad som helst','aria-label':'Tilføj',enterkeyhint:'done'});
+  const text=h('textarea',{class:'big',rows:2,required:true,placeholder:o.parent?'Hvad hjælper dig derhen?':o.board?'Hvad vil du i '+boardYear()+'?':o.kind==='goal'?'Hvad vil du nå?':o.kind==='wish'?'Hvad skal købes?':o.kind==='about'?'Fortæl noget om dig':'Skriv hvad som helst','aria-label':'Tilføj',enterkeyhint:'done'});
+  const said=h('div',{class:'qasaid',role:'status'}); // på pladen bliver arket åbent, så man kan skrive den ene ting efter den anden
   const form=h('form',{method:'dialog'},
-    h('header',null,h('h3',null,o.when?cap(relDay(o.when))+(o.time?' kl. '+o.time:''):g?g.name:'Tilføj'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
-    text,h('div',{class:'acts'},h('button',{class:'btn main'},'Tilføj')));
+    h('header',null,h('h3',null,o.parent?goalById(o.parent).name:o.when?cap(relDay(o.when))+(o.time?' kl. '+o.time:''):g?g.name:'Tilføj'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
+    text,said,h('div',{class:'acts'},h('button',{class:'btn main'},'Tilføj')));
   text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
   form.addEventListener('submit',e=>{
-    e.preventDefault();if(!text.value.trim())return;dlg.close();
+    e.preventDefault();if(!text.value.trim())return;
+    if(o.many){const v=text.value.trim(),ok=quickAdd(v,o);if(ok){text.value='';buzz(8)}said.replaceChildren(...(ok?[svg(I.check),v.includes('\n')?ok:v+(p=>p&&o.board?' · lagt under '+p.name:'')(parentOf(DB.goals[DB.goals.length-1]))]:['Den har du allerede.']));text.focus();return}
+    dlg.close();
     const n=DB.goals.length;if(quickAdd(text.value,o)&&after&&DB.goals.length>n)after(DB.goals[n]);
   });
   dlg.replaceChildren(form);if(!dlg.open)dlg.showModal();text.focus();
@@ -582,7 +567,7 @@ function openTask(t){
     const aim=st.kind==='goal',me=st.kind==='about';timeRow.hidden=goalField.hidden=aim||me;note.hidden=me;weightField.hidden=aim||me||st.kind==='wish';
     date.redraw();choreBox.hidden=st.kind!=='chore';dtBox.hidden=me||st.kind==='wish';dateLab.textContent=st.kind==='chore'?'Næste gang':aim?'Deadline (valgfri)':'Dato';drawFix();
   };
-  const drawGoals=()=>goalsBox.replaceChildren(...DB.goals.map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)),
+  const drawGoals=()=>goalsBox.replaceChildren(...pickGoals(st.goals).map(g=>h('button',{type:'button',class:'chip',style:{'--c':g.color},'aria-pressed':st.goals.includes(g.id),onclick:()=>{st.goals=st.goals.includes(g.id)?st.goals.filter(x=>x!==g.id):[...st.goals,g.id];drawGoals()}},h('i'),g.name)),
     h('button',{type:'button',class:'chip','aria-pressed':'false',style:{opacity:.9},onclick:()=>openAdd({kind:'goal'},g=>{st.goals.push(g.id);drawGoals()})},'+ Nyt mål'));
 
   const extras=[];
@@ -647,11 +632,12 @@ function openGoal(g){
   const dl=dateField({value:g.deadline,label:'Deadline',none:'Ingen deadline'}),rate=ratingField(g,name);
   const sw=h('div',{class:'chips'});
   const drawSw=()=>sw.replaceChildren(...COLORS.map(c=>h('button',{type:'button',class:'chip',style:{'--c':c,width:'2.2rem',height:'2.2rem',justifyContent:'center',padding:0},'aria-pressed':c===color,'aria-label':'Farve '+c,onclick:()=>{color=c;drawSw()}},h('i'))));
-  const ups=DB.goals.filter(x=>x!==g&&!x.archived&&!goalsAbove(x).includes(g)),upBox=h('div',{class:'chips'});
+  const ups=DB.goals.filter(x=>x!==g&&(x===was||!x.archived&&!x.won&&!x.felt)&&!goalsAbove(x).includes(g)),upBox=h('div',{class:'chips'});let felt=g.felt||0;
+  const kind=h('div',{class:'seg'}),drawKind=()=>kind.replaceChildren(...[[0,'Mål'],[g.felt||boardYear(),'Noget jeg vil i '+(g.felt||boardYear())]].map(([v,l])=>h('button',{type:'button','aria-pressed':String(felt===v),onclick:()=>{felt=v;drawKind()}},l)));
   const drawUp=()=>upBox.replaceChildren(...ups.map(x=>h('button',{type:'button',class:'chip',style:{'--c':x.color},'aria-pressed':String(x.id===up),onclick:()=>{up=up===x.id?'':x.id;drawUp()}},h('i'),x.name)));
   const form=h('form',{method:'dialog'},
     h('header',null,h('h3',null,'Redigér mål'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
-    name,h('label',{class:'field'},h('span',{class:'label'},'Beskrivelse'),desc),
+    name,h('div',{class:'field'},h('span',{class:'label'},'Slags'),kind),h('label',{class:'field'},h('span',{class:'label'},'Beskrivelse'),desc),
     h('div',{class:'field'},h('span',{class:'label'},'Deadline (valgfri)'),dl.el),rate.el,
     ups.length?h('div',{class:'field'},h('span',{class:'label'},'Del af et større mål (valgfri)'),upBox):null,
     h('div',{class:'field'},h('span',{class:'label'},'Farve'),sw),
@@ -662,11 +648,11 @@ function openGoal(g){
   form.addEventListener('submit',e=>{
     e.preventDefault();if(!name.value.trim())return;dlg.close();
     commit(()=>{
-      const o=normGoal({...g,name:name.value,desc:desc.value,deadline:dl.value,color,rating:rate.value(),parent:up,top:!up&&(!!was||g.top)});
+      const o=normGoal({...g,name:name.value,desc:desc.value,deadline:dl.value,color,rating:rate.value(),parent:up,felt,top:!up&&(!!was||g.top)});
       DB.goals[DB.goals.findIndex(x=>x.id===g.id)]=o;
     },'Gemt');loadRating();
   });
-  dlg.replaceChildren(form);drawSw();drawUp();
+  dlg.replaceChildren(form);drawSw();drawUp();drawKind();
   if(!dlg.open)dlg.showModal();name.focus();
 }
 
@@ -761,7 +747,7 @@ function render(){
     h('div',{class:'brand'},h('span',{class:'logo',role:'img','aria-label':'Jarvis'})),
     ...Object.entries(ROUTES).filter(([k])=>k!=='om').map(([k,[l,ic]],i)=>{
       const b=h('button',{class:'nav'+(['indstillinger','billeder','skak'].includes(k)?' more':''),'aria-current':base===k||base==='om'&&k==='graf'?'page':null,onclick:()=>go(k)},svg(ic),l);
-      return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openAdd(base==='kob'?{kind:'wish'}:base==='om'?{kind:'about'}:base==='maal'&&arg?{goals:[arg]}:base==='kalender'&&CAL.mode==='day'?{when:CAL.date}:{})},svg(I.plus)),b]:b;
+      return i===2?[h('button',{class:'add','aria-label':'Ny opgave',onclick:()=>openAdd(base==='kob'?{kind:'wish'}:base==='om'?{kind:'about'}:base==='maal'?arg?{goals:[arg]}:ONBOARD:base==='kalender'&&CAL.mode==='day'?{when:CAL.date}:{})},svg(I.plus)),b]:b;
     }).flat(),temaButton('nav more temab',true));
   $('#top').replaceChildren(h('span',{class:'logo','aria-hidden':'true'}),h('b',null,'Jarvis'),temaButton('icon'),h('button',{class:'icon','aria-label':'Indstillinger',onclick:()=>go('indstillinger')},svg(I.set)));
   if(unmount){unmount();unmount=null}

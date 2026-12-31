@@ -37,7 +37,7 @@ function fitsGoal(name,text){
   return ws.some(w=>t.includes(w))||FITS.some(([g,x])=>g.test(name)&&x.test(text));
 }
 function goalsFor(db,text){ // passer en ting både til et mål og til et delmål af det, hører den til delmålet
-  const fit=db.goals.filter(g=>!g.archived&&fitsGoal(g.name,text)),over=new Set(fit.flatMap(g=>goalsAbove(g,db.goals)));
+  const fit=db.goals.filter(g=>!g.archived&&!g.won&&fitsGoal(g.name,text)),over=new Set(fit.flatMap(g=>goalsAbove(g,db.goals)));
   return fit.filter(g=>!over.has(g)).map(g=>g.id);
 }
 /* Store mål og de mindre mål, der plejer at ligge under dem, det snævreste først: "Ren hud" og "Komme i form" ligger under "Se så godt ud som muligt" */
@@ -51,7 +51,7 @@ function bigger(db,g){ // det mindste af de større mål, g plejer at ligge unde
   for(let i=rank+1;i<LADDER.length;i++){const p=LADDER[i][1].test(g.name)&&db.goals.find(x=>x!==g&&!x.archived&&LADDER[i][0].test(x.name)&&LADDER.findIndex(([me])=>me.test(x.name))===i);if(p)return p}
   return null;
 }
-const mayNest=(db,g,p)=>g!==p&&!g.archived&&!p.archived&&!g.top&&!goalsAbove(p,db.goals).includes(g)&&goalsAbove(p,db.goals).length<2; // højst tre lag
+const mayNest=(db,g,p)=>g!==p&&!g.archived&&!p.archived&&!g.felt&&!p.felt&&!g.won&&!p.won&&!g.top&&!goalsAbove(p,db.goals).includes(g)&&goalsAbove(p,db.goals).length<2; // højst tre lag. Det, man bare vil nå i år, bliver på pladen
 function nest(db,ids){ // nye mål finder deres plads, og de mål, der hører under dem, følger med -> antal
   let n=0;
   for(const g of db.goals.filter(g=>!g.archived)){

@@ -51,7 +51,7 @@ test('samtalen må rette mål, gentagelser, købeliste og hukommelse, og det hel
   remember(d,'Er vegetar');const before=JSON.stringify(d),names=new Map(),c=context(d,names,none),k=id=>[...names].find(e=>e[1]===id)[0];
   assert.match(planPrompt(none,c),/G\d+: "Komme i form"/);assert.match(c.memory,/^M\d+: "Er vegetar"/);assert.match(c.tasks,/"Vasket".*KLARET I DAG/);
   const cs=normChanges([{task:k('a'),do:'repeat',every:2,unit:'d'},{task:k('a'),do:'goals',goals:['komme i form']},{task:k('a'),do:'length',minutes:30},{task:k('b'),do:'repeat',every:0,unit:'none'},{task:k('b'),do:'repeat',every:0,unit:'d'},{task:k('Vasket'+T),do:'reopen'},
-    {task:k('g'),do:'move',day:'said',date:'2027-06-01'},{task:k('g'),do:'done'},{task:k('w'),do:'done'},{task:k(d.settings.memory[0].id),do:'delete'}],names);
+    {task:k('g'),do:'move',day:'said',date:'2027-06-01'},{task:k('g'),do:'important'},{task:k('w'),do:'done'},{task:k(d.settings.memory[0].id),do:'delete'}],names);
   assert.equal(cs.length,7);
   const made=applyPlan(d,normPlan({items:[]})),r=applyChanges(d,cs,none),t=id=>d.tasks.find(t=>t.id===id);
   assert.deepEqual([t('a').kind,t('a').every,t('a').dur,t('a').goals],['chore',2,30,['g']]);assert.equal(t('b').kind,'once');assert.equal(t('Vasket'+T).done,false);

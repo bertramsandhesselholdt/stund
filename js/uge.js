@@ -37,7 +37,7 @@ function weekPrompt(db,mon,facts){
 Klaret én gang: ${names(facts.done)}
 Vaner (gjort / planlagt): ${facts.habits.map(x=>JSON.stringify(x.task.title)+' '+x.did+'/'+x.want).join(', ')||'ingen'}
 Udskudt: ${names(facts.moved)}
-Mål: ${db.goals.filter(g=>!g.archived).map(g=>JSON.stringify(g.name)+(g.deadline?' (deadline '+g.deadline+')':'')).join(', ')||'ingen'}
+Mål: ${db.goals.filter(g=>!g.archived&&!g.won).map(g=>JSON.stringify(g.name)+(g.deadline?' (deadline '+g.deadline+')':'')).join(', ')||'ingen'}
 Det, personen har fortalt: ${(db.settings.memory||[]).map(m=>JSON.stringify(m.text)).join(', ')||'intet'}
 Det, du lærte de seneste uger: ${old.map(x=>JSON.stringify(x.text)).join(', ')||'intet'}
 Det, der allerede ligger næste uge: ${db.tasks.filter(t=>t.kind==='chore'||!t.done).map(t=>[t,due(t)]).filter(([,d])=>d&&d<addDays(next,7)).map(([t,d])=>JSON.stringify(t.title)+' '+(t.kind==='chore'?everyText(t):d)).join(', ')||'intet'}

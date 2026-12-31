@@ -22,8 +22,9 @@ const weightOf=(t,goals=[])=>t.prio?3:isWeight(t.weight)?t.weight:guessWeight(t,
 /* when er en dag, man selv har valgt. Noget med en dag er en opgave, også "Køb mælk i morgen". */
 function guessKind(text,{when=null,goals=[],learn=true}={}){
   const tell=learn&&!when&&!goals.length;if(tell&&factIn(text))return 'about';
-  if(!goals.length&&parseGoal(text).goal)return 'goal';
-  if(tell&&tellIn(text))return 'about';
+  const g=goals.length?{}:parseGoal(text);if(g.goal&&!g.felt)return 'goal';
+  if(tell&&tellIn(text))return 'about'; // "Min bror fylder 20 i år"
+  if(g.felt)return 'goal';
   const p=parseText(text);
   return isBuyText(text)&&!p.date&&!p.time&&!p.chore&&!when?'wish':'task';
 }
@@ -79,10 +80,11 @@ function putNew(text,kind,o){ // laver tingen og lægger den på plads. Giver ti
   if(kind==='about'){const id=remember(DB,factIn(text)||text);return id?onShelf('about').find(m=>m.id===id):null}
   const x=makeItem(text,kind,o);if(x)DB[LIST[kind]].push(x);if(x&&kind==='goal')adopt(DB,[x.id]);return x;
 }
-function makeItem(text,kind,{when=null,time='',goals=[]}={}){
+function makeItem(text,kind,{when=null,time='',goals=[],board=false,parent=''}={}){ // board: skrevet på pladen, så det bare er noget, man vil i år, medmindre det ligner et større mål
   if(kind==='goal'){
     const g=parseGoal(text);if(sameGoal(DB.goals,g.name))return null;
-    return normGoal({id:uid(),name:g.name,deadline:when??g.deadline,color:COLORS[DB.goals.length%COLORS.length],created:today()});
+    const felt=g.felt||(board&&!g.goal?boardYear():0);
+    return normGoal({id:uid(),name:g.name,...(parent?{parent}:felt?{felt}:{}),deadline:when??g.deadline,color:COLORS[DB.goals.length%COLORS.length],created:today()});
   }
   const near=gs=>gs.length?gs:goalsFor(DB,text);
   if(kind==='wish'){const w=parseWish(text,DB.goals);return normWish({...w,id:uid(),created:today(),goals:near([...new Set([...goals,...w.goals])])})}
@@ -96,7 +98,7 @@ const noted=(kind,x,text,{when=null,goals=[],sure=false}={})=>({kind,id:x.id,tex
 function addAuto(text,o={}){ // gætter, gemmer i DB og giver det, think() skal bruge
   const kind=o.kind||(o.when?'task':guessKind(text,{...o,learn:may('learn')})),x=putNew(text,kind,o);if(!x)return null;
   if(kind==='task')FRESH.add(x.id);
-  return noted(kind,x,text,{...o,sure:!!(o.kind||o.when||kind==='about'&&factIn(text))});
+  return noted(kind,x,text,{...o,sure:!!(o.kind||o.when||kind==='goal'&&x.felt||kind==='about'&&factIn(text))});
 }
 function wishTo(id,kind,title){ // et køb, der ikke var et køb
   const w=DB.wishes.find(w=>w.id===id);
@@ -107,7 +109,7 @@ function wishTo(id,kind,title){ // et køb, der ikke var et køb
 }
 const canThink=()=>may('think')&&!!getKey()&&navigator.onLine;
 async function askJudge(texts){
-  const goals=DB.goals.filter(g=>!g.archived),ids=texts.map((_,i)=>'N'+(i+1)),c=new AbortController(),slow=setTimeout(()=>c.abort(),30000);
+  const goals=DB.goals.filter(g=>!g.archived&&!g.won),ids=texts.map((_,i)=>'N'+(i+1)),c=new AbortController(),slow=setTimeout(()=>c.abort(),30000);
   try{
     const data=await askClaude({model:'claude-haiku-5-5',max_tokens:8000,system:judgePrompt(goals,DB.settings.memory||[]),
       messages:[{role:'user',content:texts.map((t,i)=>ids[i]+': '+JSON.stringify(t)).join('\n')}],output_config:{effort:'medium',format:{type:'json_schema',schema:JUDGE_SCHEMA}}},c.signal);
