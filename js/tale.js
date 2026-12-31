@@ -250,7 +250,7 @@ Brug det, du ved om personen, når du vælger dage og svarer, men remse det ikke
 - type "task": gøres én gang.
 - type "chore": gentages. Sæt every og unit (d=dag, w=uge, m=måned), fx hver 14. dag er every 2, unit "w". Siger personen en bestemt ugedag, så sæt fixed til true og date til den første dag, det gælder. Flere ugedage bliver til ét punkt pr. ugedag. "Tre gange om ugen" eller "5 ud af 7 dage" uden ugedage er times 3 eller 5 (2 til 6) med every 1 og unit "w". Ellers er times null.
 - type "buy": en ting, der skal købes, uden dag eller tidspunkt. Én ting pr. punkt. Med dag eller tidspunkt er det en task.
-"goals" på et punkt er navnene på de mål, det tydeligt hører til, skrevet præcis som ovenfor eller som i dine nye mål. Ellers en tom liste.
+"goals" på et punkt er navnene på de mål, det tydeligt hører til, skrevet præcis som ovenfor eller som i dine nye mål. Ellers en tom liste. ${GOAL_RULE} Siger personen selv, hvilket mål det hører til, gælder det altid.
 "weight" er, hvor stor betydning det har for personen: 3 får tydelige følger, hvis det ikke bliver gjort (helbred, penge, studie, arbejde, frister), eller flytter et mål mærkbart, 2 er nyttigt, men kan vente lidt, og 1 er småting og rutiner. De fleste ting er 1 eller 2.
 "event" er true, når det hører til en bestemt dag og ikke giver mening at rykke, hvis det ikke blev nået, fx en fødselsdag, et møde eller en aftale. Ellers false.
 

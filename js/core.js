@@ -100,6 +100,9 @@ function normSettings(s){
   if(mine.length)o.apps=mine;if(typeof sky==='string'&&/^[\w-]{6,40}$/.test(sky)){o.sky=sky;const ids=[...new Set((Array.isArray(skyIn)?skyIn:[]).filter(x=>/^sky-[\w-]{1,60}$/.test(x)))].slice(-1000);if(ids.length)o.skyIn=ids}
   return o;
 }
+/* Den prøve, Claude skal bruge, når den lægger noget under et mål. Den samme i alle spørgsmål. */
+const GOAL_RULE=`Prøv sådan: "Når personen har købt eller gjort det her, er målet så kommet tættere på?" Kun ved et klart ja hører tingen til målet. Er du i tvivl, så lad være. De fleste køb hører ikke til noget mål, og det er helt i orden.
+Et mål om udseende eller krop handler om selve kroppen: hud, hår, skæg, tænder, form og holdning. Tøj, hue, pandebånd, smykker, ur og parfume hører ikke til det, medmindre målet selv nævner tøj eller stil. Udstyr til træning, fx løbesko, hører til et mål om træning.`;
 /* wish: {id,title,price,est,url,note,goals:[id],prio,created,got,gotAt} */
 /* est: Jarvis' skøn over prisen, når den ikke er kendt. 0 betyder, at den ikke kunne skønnes, så der ikke spørges igen */
 function normWish(w){
@@ -494,4 +497,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={boardYear,normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,isLife,lifeWeek,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={GOAL_RULE,boardYear,normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,isLife,lifeWeek,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
