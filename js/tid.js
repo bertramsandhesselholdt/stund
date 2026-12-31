@@ -46,7 +46,7 @@ const staysPut=t=>typeof t.fixed==='boolean'?t.fixed:!!t.time||EVENT.test(t.titl
 const boundDay=t=>t.kind==='chore'?t.anchor==='fixed':staysPut(t);
 function aheadTasks(tasks,n=7){ // det, der først skal være gjort de næste n dage, men kan gøres i dag
   const T=today(),end=addDays(T,n);
-  return tasks.filter(t=>!boundDay(t)&&!doneToday(t)&&!(t.times&&weekHits(t)>=t.times)&&!(t.kind==='once'&&t.done)&&due(t)>T&&due(t)<=end)
+  return tasks.filter(t=>!boundDay(t)&&!doneToday(t)&&!(t.times&&!everyDay(t)&&weekHits(t)>=t.times)&&!(t.kind==='once'&&t.done)&&due(t)>T&&due(t)<=end)
     .sort((a,b)=>due(a)<due(b)?-1:due(a)>due(b)?1:b.prio-a.prio);
 }
 

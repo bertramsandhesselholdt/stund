@@ -5,7 +5,7 @@ const real=Date;let now='2026-12-28T12:00:00'; // en mandag
 const at=(s,fn)=>{now=s;global.Date=class extends real{constructor(...a){a.length?super(...a):super(now)}static now(){return new real(now).getTime()}};try{return fn()}finally{global.Date=real}};
 const v=(o={})=>normTask({id:'v',title:'Epiduo',kind:'chore',times:5,start:'2026-12-01',created:'2026-12-01',...o});
 test('"5 ud af 7 dage" og lignende bliver til gange om ugen',()=>{
-  for(const [s,t,n] of [['Bruge epiduo 5 ud af 7 dage om ugen','Bruge epiduo',5],['Træne 3 gange om ugen','Træne',3],['Tage creme på fem dage om ugen','Tage creme',5],['Løbe 2x om ugen','Løbe',2],['Svømme to gange i ugen','Svømme',2]]){
+  for(const [s,t,n] of [['Bruge epiduo 5 ud af 7 dage om ugen','Bruge epiduo',5],['Bruge epiduo 5/7 dage om ugen','Bruge epiduo',5],['Træne 3 gange om ugen','Træne',3],['Tage creme på fem dage om ugen','Tage creme',5],['Løbe 2x om ugen','Løbe',2],['Svømme to gange i ugen','Svømme',2]]){
     const p=parseText(s);assert.deepEqual([p.title,p.chore],[t,{every:1,unit:'w',anchor:'done',times:n}],s)}
   assert.deepEqual(parseText('Læse 7 dage om ugen').chore,{every:1,unit:'d',anchor:'done'});
   assert.deepEqual(parseText('Støvsuge en gang om ugen').chore,{every:1,unit:'w',anchor:'done'});
@@ -18,13 +18,24 @@ test('noget om dagen er hver dag, men en dag er ikke en vane',()=>{
 test('frie dage fordeles over ugen og bliver aldrig bagud',()=>{
   at('2026-12-28T12:00:00',()=>{assert.equal(due(v()),'2026-12-28');assert.equal(due(v({log:['2026-12-28T08:00']})),'2026-12-29');assert.equal(due(v({start:'2026-12-30'})),'2026-12-30')});
   at('2026-12-31T12:00:00',()=>{
-    assert.equal(due(v({log:['2026-12-28','2026-12-29','2026-12-30']})),'2027-01-01'); // foran, så torsdag er fri
+    assert.equal(due(v({log:['2026-12-28','2026-12-29','2026-12-30']})),'2026-12-31'); // foran, men 5 om ugen står der alligevel hver dag
+    assert.equal(due(v({times:3,log:['2026-12-28','2026-12-30']})),'2027-01-01'); // færre gange fordeles
+    assert.equal(due(v({log:['2026-12-31T08:00']})),'2027-01-01');
     assert.equal(due(v({log:['2026-12-28']})),'2026-12-31');
     assert.equal(due(v({log:['2026-12-26','2026-12-27']})),'2026-12-31');
   });
   at('2027-01-02T12:00:00',()=>assert.equal(due(v({log:[28,29,30,31].map(d=>'2026-12-'+d).concat('2027-01-01')})),'2027-01-04'));
   let d='2026-12-28',xs=[d];for(let i=0;i<5;i++)xs.push(d=nextTime(v({times:3}),d));assert.deepEqual(xs,['2026-12-28','2026-12-30','2027-01-01','2027-01-04','2027-01-06','2027-01-08']);
 });
+test('gemt som én gang om ugen, selv om titlen siger 5 ud af 7 dage',()=>{
+  const x=normTask({id:'e',title:'Bruge epiduo 5 ud af 7 dage om ugen',kind:'chore',every:1,unit:'w',anchor:'done',start:'2026-12-29',log:[]});
+  assert.deepEqual([x.title,x.times],['Bruge epiduo',5]);assert.deepEqual(normTask(x),x);
+  const y=normTask({id:'s',title:'Støvsuge',kind:'chore',every:1,unit:'w',start:'2026-12-29'});assert.deepEqual([y.title,y.times],['Støvsuge',undefined]);
+});
+test('når ugens mål er nået, kan den stadig krydses af de sidste dage',()=>at('2027-01-02T12:00:00',()=>{
+  const {aheadTasks}=require('../js/tid.js'),log=['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01'];
+  assert.equal(aheadTasks([v({log})]).length,1);assert.equal(aheadTasks([v({times:3,log})]).length,0);
+}));
 test('serveren regner samme dag ud',async()=>{
   const plan=await import('../supabase/functions/jarvis-push/plan.mjs');
   at('2026-12-31T12:00:00',()=>{for(const times of [2,3,4,5,6])for(const log of [[],['2026-12-28'],['2026-12-28','2026-12-31'],['2026-12-28','2026-12-29','2026-12-30']]){const x=v({times,log});assert.equal(plan.due(x,'2026-12-31'),due(x),times+' '+log)}});
