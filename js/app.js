@@ -156,8 +156,9 @@ function viewToday(){
   if(gone.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Tidspunktet er gået · '+gone.length),h('div',{class:'list'},gone.map(t=>row(t)))));
   if(done.length)main.append(h('details',{class:'sec'},h('summary',{class:'label',style:{cursor:'pointer',padding:'.4rem 0'}},'Klaret i dag · '+done.length),h('div',{class:'list'},done.map(t=>row(t)))));
 
-  const side=h('div',{class:'stack'},weekCard(),proteinCard(),photoCard(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
-  return h('div',{class:'wrap fade-in home'},hud,composer(),next?h('div',{class:'naeste'},h('h2',null,'Næste'),row(next)):null,DB.goals.length||DB.tasks.length||DB.wishes.length?goalTanks():null,h('div',{class:'grid2'},h('div',{class:'stack'},weekReview(),movedCard(),main,gmailCard(),ideaCard()),side));
+  // målene står efter det, der kan gøres: under listen på telefonen og ved siden af den på computeren
+  const side=h('div',{class:'stack'},DB.goals.length||DB.tasks.length||DB.wishes.length?goalTanks():null,weekCard(),proteinCard(),photoCard(),skakCard(),buyMini(),agenda(boundDay,7,'Aftaler næste 7 dage',true),undated());
+  return h('div',{class:'wrap fade-in home'},hud,composer(),next?h('div',{class:'naeste'},h('h2',null,'Næste'),row(next)):null,h('div',{class:'grid2'},h('div',{class:'stack'},weekReview(),movedCard(),main,gmailCard(),ideaCard()),side));
 }
 function buyMini(){
   const open=DB.wishes.filter(w=>!w.got).sort((a,b)=>b.prio-a.prio);
@@ -170,10 +171,10 @@ function buyMini(){
 }
 // hvert mål er en beholder, der fyldes op. Tallet står i den største del, så det altid kan læses
 const tank=pct=>h('span',{class:'tank'+(pct>=50?' hi':'')},h('i',{style:{height:pct+'%'}}),h('strong',null,pct+'%'));
-const goalTank=(g,s=goalStats(g))=>{const e=tank(s.pct);if(s.rating&&Rate.now==null)e.lastChild.textContent='–';return e}; // skakrating, der ikke er hentet endnu
+const goalTank=(g,s=goalStats(g))=>{if(s.life)return h('span',{class:'tank liv'},h('em',null,'Livsstil'),lifeDots(g));const e=tank(s.pct);if(s.rating&&Rate.now==null)e.lastChild.textContent='–';return e}; // skakrating, der ikke er hentet endnu
 function goalTanks(){
-  return h('div',{class:'tanks'},DB.goals.length?[goalTree().filter(g=>!g.won&&!g.archived&&(!g.felt||goalStats(g).ts.length)).map(g=>h('button',{style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},goalTank(g),h('b',null,g.name),ratingLine(g)?h('small',null,ratingLine(g)):null)),boardTank()]:
-    h('button',{class:'newgoal',onclick:()=>openAdd(ONBOARD)},svg(I.plus),'Sæt dit første mål'));
+  return h('div',{class:'maalene'},DB.goals.length?h('h2',null,'Mål'):null,h('div',{class:'tanks'},DB.goals.length?[[...goalTree()].sort((a,b)=>isLife(a)-isLife(b)).filter(g=>!g.won&&!g.archived&&(!g.felt||goalStats(g).ts.length)).map(g=>h('button',{class:isLife(g)?'liv':'',style:{'--c':g.color},onclick:()=>go('maal/'+g.id)},goalTank(g),h('b',null,g.name),ratingLine(g)?h('small',null,ratingLine(g)):null)),boardTank()]:
+    h('button',{class:'newgoal',onclick:()=>openAdd(ONBOARD)},svg(I.plus),'Sæt dit første mål')));
 }
 function itemsOn(d){ // alt der hører til en dag (til agenda og kalender)
   const out=[];
@@ -402,15 +403,15 @@ function viewGoal(id){
   const g=goalById(id);if(!g)return viewGoals();
   const s=goalStats(g),open=s.once.filter(t=>!t.done).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),closed=s.once.filter(t=>t.done);
   let tempo='';
-  if(g.deadline&&s.once.length&&!s.rating&&!g.won){const tot=diff(g.created,g.deadline),gone=diff(g.created,today());if(tot>0&&gone>=0){const exp=Math.min(1,gone/tot)*100,real=s.done/s.once.length*100;tempo=real>=exp+10?'Foran tidsplanen':real<=exp-10?'Bagud i forhold til deadline':'På sporet'}}
+  if(g.deadline&&s.once.length&&!s.life&&!s.rating&&!g.won){const tot=diff(g.created,g.deadline),gone=diff(g.created,today());if(tot>0&&gone>=0){const exp=Math.min(1,gone/tot)*100,real=s.done/s.once.length*100;tempo=real>=exp+10?'Foran tidsplanen':real<=exp-10?'Bagud i forhold til deadline':'På sporet'}}
   const q=h('input',{placeholder:'Ny opgave til målet','aria-label':'Ny opgave til målet'});
   const addQ=()=>{if(!q.value.trim())return;quickAdd(q.value,{goals:[g.id]});q.value=''};
   q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addQ()}});
   return h('div',{class:'wrap fade-in',style:{'--c':g.color}},
     h('button',{class:'back',onclick:()=>go('maal')},svg(I.left),'Alle mål'),
     parentOf(g)?h('button',{class:'back upgoal',onclick:()=>go('maal/'+parentOf(g).id)},svg(I.goal),'Del af '+parentOf(g).name):null,
-    h('div',{class:'hud'},g.felt&&!g.won&&!s.ts.length&&!subGoals(g).length?null:ring(s.pct,g.color,s.rating&&Rate.now==null&&!g.won?'–':'',80,5,true),
-      h('div',{class:'t'},h('div',{class:'label',style:{color:g.color}},g.deadline?'Deadline '+fmtShort(g.deadline)+(s.left>=0&&!g.won?' · '+s.left+' dage':''):g.felt?'Det vil jeg i '+g.felt:'Mål'),h('h1',null,g.name),g.desc?h('div',{class:'sub'},g.desc):null,tempo?h('div',{class:'sub',style:{color:g.color}},tempo):null,
+    h('div',{class:'hud'},s.life||g.felt&&!g.won&&!s.ts.length&&!subGoals(g).length?null:ring(s.pct,g.color,s.rating&&Rate.now==null&&!g.won?'–':'',80,5,true),
+      h('div',{class:'t'},h('div',{class:'label',style:{color:g.color}},g.deadline?'Deadline '+fmtShort(g.deadline)+(s.left>=0&&!g.won?' · '+s.left+' dage':''):g.felt?'Det vil jeg i '+g.felt:s.life?'Livsstil':'Mål'),h('h1',null,g.name),g.desc?h('div',{class:'sub'},g.desc):null,s.life&&lifeWeek(g).any?h('div',{class:'livuge'},lifeDots(g),h('span',null,'Gjort '+lifeText(g))):null,tempo?h('div',{class:'sub',style:{color:g.color}},tempo):null,
         h('div',{class:'row',style:{marginTop:'.7rem'}},wonButton(g),getKey()&&!g.won?h('button',{class:'btn sm',onclick:()=>planGoal(g)},'Lad Jarvis lave en plan'):null)),
       h('button',{class:'icon','aria-label':'Redigér mål',onclick:()=>openGoal(g)},svg(I.edit))),
     subBoard(g),
@@ -644,12 +645,13 @@ function openGoal(g){
   const dl=dateField({value:g.deadline,label:'Deadline',none:'Ingen deadline'}),rate=ratingField(g,name);
   const sw=h('div',{class:'chips'});
   const drawSw=()=>sw.replaceChildren(...COLORS.map(c=>h('button',{type:'button',class:'chip',style:{'--c':c,width:'2.2rem',height:'2.2rem',justifyContent:'center',padding:0},'aria-pressed':c===color,'aria-label':'Farve '+c,onclick:()=>{color=c;drawSw()}},h('i'))));
-  const ups=DB.goals.filter(x=>x!==g&&(x===was||!x.archived&&!x.won&&!x.felt)&&!goalsAbove(x).includes(g)),upBox=h('div',{class:'chips'});let felt=g.felt||0;
-  const kind=h('div',{class:'seg'}),drawKind=()=>kind.replaceChildren(...[[0,'Mål'],[g.felt||boardYear(),'Noget jeg vil i '+(g.felt||boardYear())]].map(([v,l])=>h('button',{type:'button','aria-pressed':String(felt===v),onclick:()=>{felt=v;drawKind()}},l)));
+  const ups=DB.goals.filter(x=>x!==g&&(x===was||!x.archived&&!x.won&&!x.felt)&&!goalsAbove(x).includes(g)),upBox=h('div',{class:'chips'});let felt=g.felt||0,life=isLife(g),own=typeof g.life==='boolean';
+  const kindHint=h('small'),kind=h('div',{class:'seg'}),drawKind=()=>(kind.replaceChildren(...[[0,'Mål'],[0,'Livsstil',true],[g.felt||boardYear(),'I '+(g.felt||boardYear())]].map(([v,l,liv=false])=>h('button',{type:'button','aria-pressed':String(felt===v&&life===liv),onclick:()=>{felt=v;life=liv;own=true;drawKind()}},l))),
+    kindHint.textContent=felt?'Noget, du bare vil nå i løbet af året, og som krydses af.':life?'Noget, du bliver ved med. Det har ingen procent og bliver aldrig færdigt.':'Kan nås, og viser fremdrift i procent.');
   const drawUp=()=>upBox.replaceChildren(...ups.map(x=>h('button',{type:'button',class:'chip',style:{'--c':x.color},'aria-pressed':String(x.id===up),onclick:()=>{up=up===x.id?'':x.id;drawUp()}},h('i'),x.name)));
   const form=h('form',{method:'dialog'},
     h('header',null,h('h3',null,'Redigér mål'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
-    name,h('div',{class:'field'},h('span',{class:'label'},'Slags'),kind),h('label',{class:'field'},h('span',{class:'label'},'Beskrivelse'),desc),
+    name,h('div',{class:'field'},h('span',{class:'label'},'Slags'),kind,kindHint),h('label',{class:'field'},h('span',{class:'label'},'Beskrivelse'),desc),
     h('div',{class:'field'},h('span',{class:'label'},'Deadline (valgfri)'),dl.el),rate.el,
     ups.length?h('div',{class:'field'},h('span',{class:'label'},'Del af et større mål (valgfri)'),upBox):null,
     h('div',{class:'field'},h('span',{class:'label'},'Farve'),sw),
@@ -660,7 +662,7 @@ function openGoal(g){
   form.addEventListener('submit',e=>{
     e.preventDefault();if(!name.value.trim())return;dlg.close();
     commit(()=>{
-      const o=normGoal({...g,name:name.value,desc:desc.value,deadline:dl.value,color,rating:rate.value(),parent:up,felt,top:!up&&(!!was||g.top)});
+      const o=normGoal({...g,name:name.value,desc:desc.value,deadline:dl.value,color,rating:rate.value(),parent:up,felt,life:own&&!felt?life:undefined,top:!up&&(!!was||g.top)});
       DB.goals[DB.goals.findIndex(x=>x.id===g.id)]=o;
     },'Gemt');loadRating();
   });
