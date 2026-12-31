@@ -217,7 +217,7 @@ function taskNames(tasks,names){
 function context(db,names,load,learn=true){
   const lines=xs=>xs.length?xs.join('\n'):'ingen';
   return {tasks:taskNames(db.tasks,names),learn,
-    goals:lines(db.goals.filter(g=>!g.archived).map(g=>shortName(names,'G',g.id)+': '+JSON.stringify(g.name)+(g.deadline?' · deadline '+g.deadline:'')+' · '+'fremdrift '+(g.won?'nået':goalStats(g).pct+' %')+(g.felt?' · vil nås i '+g.felt:'')+(typeof ratingLine==='function'&&ratingLine(g)?' · skakrating '+ratingLine(g):''))),
+    goals:lines(db.goals.filter(g=>!g.archived).map(g=>shortName(names,'G',g.id)+': '+JSON.stringify(g.name)+(g.deadline?' · deadline '+g.deadline:'')+' · '+'fremdrift '+(g.won?'nået':isLife(g)?'livsstil, bliver aldrig færdig':goalStats(g).pct+' %')+(g.felt?' · vil nås i '+g.felt:'')+(typeof ratingLine==='function'&&ratingLine(g)?' · skakrating '+ratingLine(g):''))),
     wishes:lines(db.wishes.filter(w=>!w.got).slice(0,60).map(w=>shortName(names,'K',w.id)+': '+JSON.stringify(w.title))),
     memory:lines((db.settings.memory||[]).map(m=>shortName(names,'M',m.id)+': '+JSON.stringify(m.text))),
     seen:lines([...patterns(db.tasks),...((db.settings.week||{}).log||[]).map(x=>x.text),...ideas(db,load).slice(0,4).map(x=>x.text)]),
