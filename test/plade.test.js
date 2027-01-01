@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert');
-const {parseGoal,normGoal,normTask,today,boardYear,DB,goalStats,sameGoal}=require('../js/core.js');
+const {parseGoal,normGoal,normTask,today,boardYear,DB,goalStats,sameGoal,onBoard,isLife}=require('../js/core.js');
 const {guessKind}=require('../js/vurder.js'),{nest}=require('../js/grene.js'),{ideas}=require('../js/viden.js');
 const {localPlan,normPlan,applyChanges}=require('../js/tale.js');
 const Y=boardYear();
@@ -24,9 +24,15 @@ test('et nået mål er 100 %, og det store mål tæller resten med',()=>{
   assert.equal(goalStats(DB.goals[0]).counts,false);DB.goals[1].won=today();
   assert.equal(goalStats(DB.goals[1]).pct,100);assert.equal(goalStats(DB.goals[0]).pct,50);assert.equal(sameGoal(DB.goals,'a'),undefined);DB.goals=was;
 });
-test('felter bliver på pladen og giver ikke forslag om næste skridt',()=>{
+test('det, der er skrevet på pladen, bliver på den, også som undermål',()=>{
+  const big=normGoal({id:'k',name:'Have en trænet krop'}),d={goals:[big,normGoal({id:'h',name:'Løbe et halvmarathon',board:true}),normGoal({id:'f',name:'Bænke en masse',felt:Y}),normGoal({id:'x',name:'Tabe 5 kg'})],tasks:[],wishes:[],settings:{}};
+  nest(d,['h','f','x']);assert.deepEqual(d.goals.slice(1).map(g=>[g.parent,onBoard(g,d.goals)]),[['k',true],['k',true],['k',false]]);
+  const old=o=>normGoal({id:'o',name:'o',parent:'k',...o}).board;assert.deepEqual([old({created:'2027-01-01'}),old({created:'2027-01-01',board:false}),old({created:'2026-12-27'}),old({created:'2027-01-02'})],[true,false,undefined,undefined]);
+  const was=[DB.goals,DB.settings];DB.goals=d.goals;DB.settings={map:{life:['g:h','g:x']}};assert.deepEqual([isLife(d.goals[1]),isLife({id:'x',name:'Xyz'})],[false,true]);[DB.goals,DB.settings]=was;
+});
+test('felter giver ikke forslag om næste skridt',()=>{
   const d={goals:[normGoal({id:'f',name:'Få ren hud',felt:Y,created:'2026-01-01'}),normGoal({id:'s',name:'Se så godt ud som muligt',created:'2026-01-01'})],tasks:[],wishes:[],settings:{}};
-  assert.equal(nest(d,['f','s']),0);assert.deepEqual(ideas(d,()=>0).map(x=>x.goal),['s']);
+  assert.deepEqual(ideas(d,()=>0).map(x=>x.goal),['s']);assert.equal(nest(d,['f','s']),1);assert.ok(onBoard(d.goals[0],d.goals));assert.equal(ideas(d,()=>0).length,0);
 });
 test('samtalen kan lave felter og krydse dem af',()=>{
   assert.equal(localPlan('Tage i biografen alene i år').goals[0].felt,Y);assert.equal(normPlan({goals:[{name:'Surfe',year:null}]}).goals[0].felt,undefined);

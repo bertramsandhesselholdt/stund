@@ -56,7 +56,7 @@ function bigger(db,g){ // det mindste af de større mål, g plejer at ligge unde
   for(let i=rank+1;i<LADDER.length;i++){const p=LADDER[i][1].test(g.name)&&db.goals.find(x=>x!==g&&!x.archived&&LADDER[i][0].test(x.name)&&LADDER.findIndex(([me])=>me.test(x.name))===i);if(p)return p}
   return null;
 }
-const mayNest=(db,g,p)=>g!==p&&!g.archived&&!p.archived&&!g.felt&&!p.felt&&!g.won&&!p.won&&!g.top&&!goalsAbove(p,db.goals).includes(g)&&goalsAbove(p,db.goals).length<2; // højst tre lag. Det, man bare vil nå i år, bliver på pladen
+const mayNest=(db,g,p)=>g!==p&&!g.archived&&!p.archived&&!p.felt&&!g.won&&!p.won&&!g.top&&!goalsAbove(p,db.goals).includes(g)&&goalsAbove(p,db.goals).length<2; // højst tre lag. Det, der er skrevet på pladen, bliver også stående dér (onBoard)
 function nest(db,ids){ // nye mål finder deres plads, og de mål, der hører under dem, følger med -> antal
   let n=0;
   for(const g of db.goals.filter(g=>!g.archived)){

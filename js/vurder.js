@@ -87,7 +87,7 @@ function makeItem(text,kind,{when=null,time='',goals=[],board=false,parent=''}={
   if(kind==='goal'){
     const g=parseGoal(text);if(sameGoal(DB.goals,g.name))return null;
     const felt=g.felt||(board&&!g.goal&&!isLife({id:'',name:g.name})?boardYear():0);
-    return normGoal({id:uid(),name:g.name,...(parent?{parent}:felt?{felt}:{}),deadline:when??g.deadline,color:COLORS[DB.goals.length%COLORS.length],created:today()});
+    return normGoal({id:uid(),name:g.name,...(parent?{parent}:felt?{felt}:{}),...(board?{board:true}:{}),deadline:when??g.deadline,color:COLORS[DB.goals.length%COLORS.length],created:today()});
   }
   const near=gs=>gs.length?gs:goalsFor(DB,text);
   if(kind==='wish'){const w=parseWish(text,DB.goals);return normWish({...w,id:uid(),created:today(),goals:near([...new Set([...goals,...w.goals])])})}

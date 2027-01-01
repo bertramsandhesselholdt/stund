@@ -45,10 +45,11 @@ function everyText(c){
 }
 
 /* ---------- Datamodel ----------
-   goal: {id,name,desc,deadline,color,created,archived,rating,parent,top,felt,won,life}  rating: {from,to} eller false, se js/rating.js
+   goal: {id,name,desc,deadline,color,created,archived,rating,parent,top,felt,won,life,board}  rating: {from,to} eller false, se js/rating.js
          parent: det større mål, det er et delmål af. top: man har selv taget det ud, så Jarvis lægger det ikke tilbage
          felt: årstal, når det bare er en ting, man vil nå i det år ("Tage i biografen alene"). won: ISO-tid, da målet blev nået
          life: true/false, når man selv har valgt, om målet er en livsstil, der aldrig bliver færdig. Ellers afgør isLife det
+         board: skrevet på pladen, så målet bliver stående dér, også når det er et undermål
    task: {id,title,kind:'once'|'chore',goals:[id],date,time,dur,note,prio,created,
           once:  done, doneAt, fixed (hører til dagen; mangler den, gættes der), moved {from,to,on,n,seen,why} når Jarvis har rykket den,
                 picked: den dag, Jarvis selv valgte. Er den lig date, må Jarvis flytte den igen
@@ -126,6 +127,7 @@ function normGoal(g){
     created:isDay(g.created)?g.created:today(),archived:!!g.archived,
     ...(g.parent&&String(g.parent)!==String(g.id||'')?{parent:String(g.parent)}:g.top===true?{top:true}:{}),
     ...(isYear(g.felt)?{felt:g.felt}:{}),...(typeof g.won==='string'&&isDay(g.won.slice(0,10))?{won:g.won}:{}),...(typeof g.life==='boolean'?{life:g.life}:{}),
+    ...(b=>typeof b==='boolean'?{board:b}:{})(g.board??(g.parent&&(g.created==='2026-12-31'||g.created==='2027-01-01')||undefined)), // de to dage blev det ikke gemt, og målene forsvandt fra pladen
     ...(g.rating===false?{rating:false}:g.rating&&isElo(g.rating.from)&&isElo(g.rating.to)&&g.rating.from<g.rating.to?{rating:{from:g.rating.from,to:g.rating.to}}:{})};
 }
 function normTask(t){
@@ -228,6 +230,7 @@ function parentOf(g,goals=DB.goals){ // det mål, g ligger under, eller null. To
   while(x&&!seen.includes(x)){seen.push(x);x=up(x)}
   return x===g&&seen.every(y=>y.id>=g.id)?null:p;
 }
+const onBoard=(g,goals=DB.goals)=>!g.archived&&(!!g.felt||g.board===true||!parentOf(g,goals)); // et undermål står også på pladen, når det er skrevet dér
 const goalsAbove=(g,goals=DB.goals)=>{const out=[];for(let p=parentOf(g,goals);p&&!out.includes(p);p=parentOf(p,goals))out.push(p);return out};
 const subGoals=(g,goals=DB.goals)=>goals.filter(x=>!x.archived&&parentOf(x,goals)===g);
 const goalTree=(goals=DB.goals)=>{const out=[],add=g=>{if(!out.includes(g)){out.push(g);subGoals(g,goals).forEach(add)}};goals.filter(g=>!parentOf(g,goals)).forEach(add);return [...out,...goals.filter(g=>!out.includes(g))]}; // delmål lige efter det mål, de hører til
@@ -242,7 +245,7 @@ function E0(){return '(?![0-9a-zæøå])'}
 function isLife(g){
   if(g.won||g.felt||typeof ratingGoal==='function'&&ratingGoal(g))return false;
   if(typeof g.life==='boolean')return g.life;
-  return !g.deadline&&!/\d/.test(g.name)&&(LIFE.test(g.name)||((DB.settings.map||{}).life||[]).includes('g:'+g.id));
+  return !g.deadline&&!/\d/.test(g.name)&&(LIFE.test(g.name)||!g.board&&((DB.settings.map||{}).life||[]).includes('g:'+g.id));
 }
 function lifeWeek(g){ // de seneste 7 dage, i dag sidst: blev der gjort noget for målet eller dets undermål?
   const ids=[g,...DB.goals.filter(x=>goalsAbove(x).includes(g))].map(x=>x.id),ts=DB.tasks.filter(t=>t.goals.some(id=>ids.includes(id)));
@@ -497,4 +500,4 @@ function migrateStund(){
   return n;
 }
 
-if(typeof module!=='undefined')module.exports={GOAL_RULE,boardYear,normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,isLife,lifeWeek,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
+if(typeof module!=='undefined')module.exports={onBoard,GOAL_RULE,boardYear,normApp,kr,normWeek,often,weekHits,paceAt,nextTime,choreScore,isTimes,fmtDay,parentOf,subGoals,goalsAbove,goalTree,isLife,lifeWeek,holiday,diff,mins,pad,iso,doneToday,lastDone,parseDay,parseClock,isDay,isTime,dt,WD,COLORS,uid,mondayOf,parseText,parseGoal,sameGoal,taskToGoal,taskToWish,goalToTask,parseWish,isWishText,isBuyText,normWish,due,occurrences,learned,stepDate,addDays,addMonths,today,normTask,normGoal,DB,goalStats,goalById,everyText,weekNo,habitTime,normSettings,normMap,median,relDay,fmtShort,unitDays};
