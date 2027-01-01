@@ -27,9 +27,9 @@ function goalTile(g){
 // de mål, en opgave eller et køb kan høre til: ikke dem, der er nået, og årets felter til sidst
 const pickGoals=(mine=[])=>DB.goals.filter(g=>!g.won||mine.includes(g.id)).sort((a,b)=>!!a.felt-!!b.felt);
 const plusTile=(label,o)=>h('button',{class:'felt nyt',onclick:()=>openAdd(o)},svg(I.plus),label);
-/* Pladen er det, der kan nås: de større mål først og derefter det, man bare vil i år. En livsstil står for sig selv. Et felt bliver på sin plads, når det krydses af. */
+/* Det, der er skrevet på pladen, bliver på den, også når det samtidig er et undermål. Pladen er det, der kan nås: de større mål først og derefter det, man bare vil i år. En livsstil står for sig selv. Et felt bliver på sin plads, når det krydses af. */
 function boardGoals(){
-  const year=today().slice(0,4),top=DB.goals.filter(g=>!g.archived&&!parentOf(g)),old=g=>g.won&&(g.felt?String(g.felt):g.won.slice(0,4))<year;
+  const year=today().slice(0,4),top=DB.goals.filter(g=>onBoard(g)),old=g=>g.won&&(g.felt?String(g.felt):g.won.slice(0,4))<year;
   const now=top.filter(g=>!old(g)&&!isLife(g));
   return {now:[...now.filter(g=>!g.felt),...now.filter(g=>g.felt)],life:top.filter(isLife),old:top.filter(old)};
 }

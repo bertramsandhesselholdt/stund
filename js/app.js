@@ -522,7 +522,7 @@ function openAdd(o={},after){ // after får det nye mål, når arket er åbnet f
   text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
   form.addEventListener('submit',e=>{
     e.preventDefault();if(!text.value.trim())return;
-    if(o.many){const v=text.value.trim(),ok=quickAdd(v,o);if(ok){text.value='';buzz(8)}said.replaceChildren(...(ok?[svg(I.check),v.includes('\n')?ok:v+(p=>p&&o.board?' · lagt under '+p.name:'')(parentOf(DB.goals[DB.goals.length-1]))]:['Den har du allerede.']));text.focus();return}
+    if(o.many){const v=text.value.trim(),ok=quickAdd(v,o);if(ok){text.value='';buzz(8)}said.replaceChildren(...(ok?[svg(I.check),v.includes('\n')?ok:v+(p=>p&&o.board?' · også under '+p.name:'')(parentOf(DB.goals[DB.goals.length-1]))]:['Den har du allerede.']));text.focus();return}
     dlg.close();
     const n=DB.goals.length;if(quickAdd(text.value,o)&&after&&DB.goals.length>n)after(DB.goals[n]);
   });
@@ -633,15 +633,16 @@ function openGoal(g){
   const dl=dateField({value:g.deadline,label:'Deadline',none:'Ingen deadline'}),rate=ratingField(g,name);
   const sw=h('div',{class:'chips'});
   const drawSw=()=>sw.replaceChildren(...COLORS.map(c=>h('button',{type:'button',class:'chip',style:{'--c':c,width:'2.2rem',height:'2.2rem',justifyContent:'center',padding:0},'aria-pressed':c===color,'aria-label':'Farve '+c,onclick:()=>{color=c;drawSw()}},h('i'))));
-  const ups=DB.goals.filter(x=>x!==g&&(x===was||!x.archived&&!x.won&&!x.felt)&&!goalsAbove(x).includes(g)),upBox=h('div',{class:'chips'});let felt=g.felt||0,life=isLife(g),own=typeof g.life==='boolean';
-  const kindHint=h('small'),kind=h('div',{class:'seg'}),drawKind=()=>(kind.replaceChildren(...[[0,'Mål'],[0,'Livsstil',true],[g.felt||boardYear(),'I '+(g.felt||boardYear())]].map(([v,l,liv=false])=>h('button',{type:'button','aria-pressed':String(felt===v&&life===liv),onclick:()=>{felt=v;life=liv;own=true;drawKind()}},l))),
+  const ups=DB.goals.filter(x=>x!==g&&(x===was||!x.archived&&!x.won&&!x.felt)&&!goalsAbove(x).includes(g)),upBox=h('div',{class:'chips'}),showBox=h('div',{class:'chips'});let show=g.board===true,felt=g.felt||0,life=isLife(g),own=typeof g.life==='boolean';
+  const kindHint=h('small'),kind=h('div',{class:'seg'}),drawKind=()=>(kind.replaceChildren(...[[0,'Mål'],[0,'Livsstil',true],[g.felt||boardYear(),'I '+(g.felt||boardYear())]].map(([v,l,liv=false])=>h('button',{type:'button','aria-pressed':String(felt===v&&life===liv),onclick:()=>{felt=v;life=liv;own=true;drawKind();drawShow()}},l))),
     kindHint.textContent=felt?'Noget, du bare vil nå i løbet af året, og som krydses af.':life?'Noget, du bliver ved med. Det har ingen procent og bliver aldrig færdigt.':'Kan nås, og viser fremdrift i procent.');
-  const drawUp=()=>upBox.replaceChildren(...ups.map(x=>h('button',{type:'button',class:'chip',style:{'--c':x.color},'aria-pressed':String(x.id===up),onclick:()=>{up=up===x.id?'':x.id;drawUp()}},h('i'),x.name)));
+  const drawUp=()=>upBox.replaceChildren(...ups.map(x=>h('button',{type:'button',class:'chip',style:{'--c':x.color},'aria-pressed':String(x.id===up),onclick:()=>{up=up===x.id?'':x.id;drawUp();drawShow()}},h('i'),x.name))),
+    drawShow=()=>{showBox.hidden=!up||!!felt;showBox.replaceChildren(h('button',{type:'button',class:'chip','aria-pressed':String(show),onclick:()=>{show=!show;drawShow()}},'Vis også på pladen'))};
   const form=h('form',{method:'dialog'},
     h('header',null,h('h3',null,'Redigér mål'),h('button',{type:'button',class:'icon','aria-label':'Luk',onclick:()=>dlg.close()},svg(I.x))),
     name,h('div',{class:'field'},h('span',{class:'label'},'Slags'),kind,kindHint),h('label',{class:'field'},h('span',{class:'label'},'Beskrivelse'),desc),
     h('div',{class:'field'},h('span',{class:'label'},'Deadline (valgfri)'),dl.el),rate.el,
-    ups.length?h('div',{class:'field'},h('span',{class:'label'},'Del af et større mål (valgfri)'),upBox):null,
+    ups.length?h('div',{class:'field'},h('span',{class:'label'},'Del af et større mål (valgfri)'),upBox,showBox):null,
     h('div',{class:'field'},h('span',{class:'label'},'Farve'),sw),
     h('div',{class:'acts'},
       h('button',{type:'button',class:'btn danger grow',onclick:()=>{dlg.close();commit(()=>{DB.goals=DB.goals.filter(x=>x.id!==g.id);DB.goals.forEach(x=>{if(x.parent===g.id)delete x.parent});DB.tasks.forEach(t=>t.goals=t.goals.filter(x=>x!==g.id));DB.wishes.forEach(w=>w.goals=w.goals.filter(x=>x!==g.id))},'Målet er slettet. Opgaverne er beholdt.');go('maal')}},'Slet mål'),
@@ -650,11 +651,11 @@ function openGoal(g){
   form.addEventListener('submit',e=>{
     e.preventDefault();if(!name.value.trim())return;dlg.close();
     commit(()=>{
-      const o=normGoal({...g,name:name.value,desc:desc.value,deadline:dl.value,color,rating:rate.value(),parent:up,felt,life:own&&!felt?life:undefined,top:!up&&(!!was||g.top)});
+      const o=normGoal({...g,name:name.value,desc:desc.value,deadline:dl.value,color,rating:rate.value(),parent:up,board:up&&!felt?show:g.board,felt,life:own&&!felt?life:undefined,top:!up&&(!!was||g.top)});
       DB.goals[DB.goals.findIndex(x=>x.id===g.id)]=o;
     },'Gemt');loadRating();
   });
-  dlg.replaceChildren(form);drawSw();drawUp();drawKind();
+  dlg.replaceChildren(form);drawSw();drawUp();drawKind();drawShow();
   if(!dlg.open)dlg.showModal();name.focus();
 }
 
